@@ -9,7 +9,7 @@ on:
       - "video-automation/tests/**"
       - "video-automation/scripts/**"
       - "video-automation/config/**"
-      - "video-automation/requirements.txt"
+      - "video-automation/requirements-cloud.txt"
   pull_request:
     branches: [main]
     paths:
@@ -18,7 +18,7 @@ on:
       - "video-automation/tests/**"
       - "video-automation/scripts/**"
       - "video-automation/config/**"
-      - "video-automation/requirements.txt"
+      - "video-automation/requirements-cloud.txt"
   schedule:
     # 09h, 13h e 19h em America/Sao_Paulo (UTC-3)
     - cron: "0 12,16,22 * * *"
@@ -73,6 +73,7 @@ jobs:
       - name: Checkout da automação pública
         uses: actions/checkout@v6
       - name: Verificar acesso ao catálogo privado
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         shell: bash
         run: |
           if [ -z "$VIVALEVE_SOURCE_TOKEN" ]; then
@@ -80,6 +81,7 @@ jobs:
             exit 1
           fi
       - name: Buscar somente o catálogo no repositório privado
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         uses: actions/checkout@v6
         with:
           repository: marketingdigitalmkt24-code/emagrecer-vivaleve
@@ -97,8 +99,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg tesseract-ocr
           python -m pip install --upgrade pip
-          python -m pip install -r video-automation/requirements.txt
+          python -m pip install -r video-automation/requirements-cloud.txt
       - name: Disponibilizar catálogo somente no runner
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         run: |
           mkdir -p video-automation/data
           cp private-source/video-automation/data/recipes.json video-automation/data/recipes.json
@@ -106,6 +109,7 @@ jobs:
       - name: Testes unitários
         run: python -m unittest discover -s video-automation/tests -v
       - name: Validar catálogo privado
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         run: python video-automation/scripts/validate_recipe_catalog.py
       - name: Gerar vídeo horizontal 16:9
         if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
