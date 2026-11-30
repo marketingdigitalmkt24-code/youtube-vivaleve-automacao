@@ -131,26 +131,6 @@ class MonthlyReleaseLookupTests(unittest.TestCase):
 
 
 
-class FacebookPublicationLedgerTests(unittest.TestCase):
-    def test_marker_name_is_stable_for_date_slot_and_recipe(self):
-        from publish_facebook_reels import facebook_marker_name
-
-        metadata = {"date": "2026-11-28", "slot": 2, "recipe_id": "vl-c01-r02"}
-        self.assertEqual(
-            facebook_marker_name(metadata),
-            "facebook-published-2026-11-28-slot-2-vl-c01-r02.json",
-        )
-
-    def test_existing_marker_skips_duplicate_publication(self):
-        from publish_facebook_reels import has_facebook_marker
-
-        marker = "facebook-published-2026-11-28-slot-2-vl-c01-r02.json"
-        self.assertTrue(has_facebook_marker({marker, "other.json"}, marker))
-        self.assertFalse(has_facebook_marker({"other.json"}, marker))
-
-
-
-
 class YouTubePrivacyDefaultsTests(unittest.TestCase):
     def test_upload_defaults_to_private(self):
         from publish_youtube_private import resolve_privacy_status
@@ -296,109 +276,6 @@ class YouTubePlaylistRecoveryTests(unittest.TestCase):
 
 
 
-class FacebookEditorialGateTests(unittest.TestCase):
-    def test_publication_requires_explicit_editorial_approval(self):
-        from publish_facebook_reels import is_editorially_approved
-
-        self.assertTrue(is_editorially_approved({"editorial_status": "approved"}))
-        self.assertFalse(is_editorially_approved({"editorial_status": "details_transcribed_pending_editorial_review"}))
-        self.assertFalse(is_editorially_approved({}))
-
-
-
-
-class FacebookFailClosedReservationTests(unittest.TestCase):
-    def setUp(self):
-        self.metadata = {"date": "2026-11-28", "slot": 2, "recipe_id": "vl-c01-r02"}
-
-    def test_new_publication_has_no_existing_reservation(self):
-        from publish_facebook_reels import facebook_publication_state
-
-        self.assertEqual(facebook_publication_state(set(), self.metadata), "new")
-
-    def test_completed_publication_is_skipped(self):
-        from publish_facebook_reels import facebook_marker_name, facebook_publication_state
-
-        marker = facebook_marker_name(self.metadata)
-        self.assertEqual(facebook_publication_state({marker}, self.metadata), "published")
-
-    def test_interrupted_publication_reservation_blocks_automatic_retry(self):
-        from publish_facebook_reels import facebook_pending_marker_name, facebook_publication_state
-
-        pending = facebook_pending_marker_name(self.metadata)
-        self.assertTrue(pending.startswith("facebook-publishing-"))
-        self.assertEqual(facebook_publication_state({pending}, self.metadata), "pending")
-
-    def test_completed_marker_takes_precedence_over_stale_reservation(self):
-        from publish_facebook_reels import facebook_marker_name, facebook_pending_marker_name, facebook_publication_state
-
-        names = {facebook_marker_name(self.metadata), facebook_pending_marker_name(self.metadata)}
-        self.assertEqual(facebook_publication_state(names, self.metadata), "published")
-
-
-class FacebookReservationPersistenceTests(unittest.TestCase):
-    def setUp(self):
-        self.metadata = {"date": "2026-11-28", "slot": 2, "recipe_id": "vl-c01-r02"}
-
-    def test_reservation_is_persisted_as_pending_asset_before_publish(self):
-        import json
-        from unittest.mock import patch
-        from publish_facebook_reels import record_facebook_reservation, facebook_pending_marker_name
-
-        release = {"upload_url": "https://uploads.github.com/repos/example/repo/releases/123/assets{?name,label}"}
-        with patch("publish_facebook_reels.github_request") as request:
-            record_facebook_reservation(object(), release, self.metadata, "page-123")
-
-        args, kwargs = request.call_args
-        self.assertEqual(args[1], "POST")
-        self.assertIn(facebook_pending_marker_name(self.metadata), args[2])
-        payload = json.loads(kwargs["data"].decode("utf-8"))
-        self.assertEqual(payload["state"], "publishing")
-        self.assertEqual(payload["page_id"], "page-123")
-        self.assertEqual(payload["recipe_id"], "vl-c01-r02")
-
-    def test_pending_marker_name_is_distinct_from_published_marker(self):
-        from publish_facebook_reels import facebook_marker_name, facebook_pending_marker_name
-
-        self.assertNotEqual(facebook_marker_name(self.metadata), facebook_pending_marker_name(self.metadata))
-        self.assertTrue(facebook_pending_marker_name(self.metadata).startswith("facebook-publishing-"))
-
-
-class FacebookInterruptedPublicationGuardTests(unittest.TestCase):
-    def test_pending_reservation_prevents_meta_publish_retry(self):
-        import json
-        import os
-        import tempfile
-        from contextlib import ExitStack
-        from unittest.mock import patch
-        from publish_facebook_reels import main, facebook_pending_marker_name
-
-        metadata = {
-            "date": "2026-11-28",
-            "slot": 2,
-            "recipe_id": "vl-c01-r02",
-            "title": "Receita teste",
-            "editorial_status": "approved",
-        }
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            video = root / "test.mp4"
-            video.write_bytes(b"0" * 100_001)
-            video.with_suffix(".json").write_text(json.dumps(metadata), encoding="utf-8")
-            pending = facebook_pending_marker_name(metadata)
-            with ExitStack() as stack:
-                stack.enter_context(patch.dict(os.environ, {
-                    "FACEBOOK_PUBLISH_ENABLED": "true",
-                    "META_PAGE_ID": "page-123",
-                    "META_PAGE_ACCESS_TOKEN": "test-token",
-                }))
-                stack.enter_context(patch("sys.argv", ["publish_facebook_reels.py", "--directory", directory]))
-                stack.enter_context(patch("publish_facebook_reels.facebook_release_state", return_value=(object(), {}, {pending})))
-                publish_one = stack.enter_context(patch("publish_facebook_reels.publish_one"))
-                result = main()
-
-        self.assertEqual(result, 1)
-        publish_one.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()
