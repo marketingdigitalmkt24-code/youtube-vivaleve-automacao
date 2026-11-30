@@ -12,20 +12,20 @@ class WorkflowEventGuardTests(unittest.TestCase):
         cls.schedule = (root / "video-automation" / "config" / "schedule.json").read_text(encoding="utf-8")
         cls.publisher = (root / "video-automation" / "cloud" / "publish_youtube_private.py").read_text(encoding="utf-8")
 
-    def test_five_daily_brasilia_publication_slots_are_scheduled(self):
+    def test_six_daily_brasilia_publication_slots_are_scheduled(self):
         self.assertIn('cron: "*/5 * * * *"', self.workflow)
         self.assertIn("def verify_uploaded_video(", self.publisher)
         self.assertIn("YOUTUBE_UPLOAD_VERIFIED:", self.publisher)
         self.assertIn("videos().list", self.publisher)
         self.assertIn('YOUTUBE_UPLOAD_ENABLED: "true"', self.workflow)
-        self.assertIn('times = [(8,0),(11,0),(14,0),(17,0),(20,0)]', self.workflow)
-        for slot in ('"08:00"', '"11:00"', '"14:00"', '"17:00"', '"20:00"'):
+        self.assertIn('times = [(8,0),(11,0),(14,0),(16,30),(17,0),(20,0)]', self.workflow)
+        for slot in ('"08:00"', '"11:00"', '"14:00"', '"16:30"', '"17:00"', '"20:00"'):
             self.assertIn(slot, self.schedule)
-        self.assertIn('"daily_videos": 5', self.schedule)
+        self.assertIn('"daily_videos": 6', self.schedule)
 
-    def test_all_five_slots_are_forwarded_to_youtube_publisher(self):
+    def test_all_six_slots_are_forwarded_to_youtube_publisher(self):
         publish_step = self.workflow.split("- name: Validar ou publicar no YouTube", 1)[1]
-        self.assertIn('[[ "$VIDEO_SLOT" =~ ^[1-5]$ ]]', publish_step)
+        self.assertIn('[[ "$VIDEO_SLOT" =~ ^[1-6]$ ]]', publish_step)
         self.assertNotIn('[[ "$VIDEO_SLOT" =~ ^[1-3]$ ]]', publish_step)
 
     def test_public_repo_never_stores_private_catalog_or_video_artifacts(self):
