@@ -13,7 +13,7 @@ class WorkflowEventGuardTests(unittest.TestCase):
         cls.publisher = (root / "video-automation" / "cloud" / "publish_youtube_private.py").read_text(encoding="utf-8")
 
     def test_six_daily_brasilia_publication_slots_are_scheduled(self):
-        self.assertIn('cron: "*/5 * * * *"', self.workflow)
+        self.assertIn('cron: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *"', self.workflow)
         self.assertIn("def verify_uploaded_video(", self.publisher)
         self.assertIn("YOUTUBE_UPLOAD_VERIFIED:", self.publisher)
         self.assertIn("videos().list", self.publisher)
@@ -22,6 +22,8 @@ class WorkflowEventGuardTests(unittest.TestCase):
         for slot in ('"08:00"', '"11:00"', '"14:00"', '"16:30"', '"17:00"', '"20:00"'):
             self.assertIn(slot, self.schedule)
         self.assertIn('"daily_videos": 6', self.schedule)
+        self.assertIn("<= 35", self.workflow)
+        self.assertIn("due.sort(key=lambda item: item[1])", self.workflow)
 
     def test_all_six_slots_are_forwarded_to_youtube_publisher(self):
         publish_step = self.workflow.split("- name: Validar ou publicar no YouTube", 1)[1]
