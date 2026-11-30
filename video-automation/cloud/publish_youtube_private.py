@@ -20,6 +20,18 @@ import requests
 from archive_github_release import find_release_by_tag, find_releases_by_tag, list_release_asset_names, request as github_request
 
 
+def validate_spoken_keyword(video: Path, metadata: dict) -> None:
+    keyword = str(metadata.get("primary_keyword") or "").strip()
+    spoken = str(metadata.get("spoken_keyword") or "").strip()
+    subtitles = video.with_suffix(".srt")
+    if not keyword or spoken.casefold() != keyword.casefold():
+        raise RuntimeError("Palavra-chave principal ausente ou diferente da palavra-chave planejada para a narração.")
+    if not subtitles.is_file():
+        raise RuntimeError("Legenda sincronizada ausente para validar a palavra-chave falada.")
+    if keyword.casefold() not in subtitles.read_text(encoding="utf-8").casefold():
+        raise RuntimeError(f"A palavra-chave principal não aparece na legenda/narração: {keyword}")
+
+
 def load_batch(root: Path, date_filter: str = "", slot_filter: str = "") -> list[tuple[Path, dict]]:
     """Select only this run's generated date/slot, not historical MP4s."""
     date_filter = date_filter or datetime.now(ZoneInfo("America/Sao_Paulo")).date().isoformat()
@@ -37,6 +49,7 @@ def load_batch(root: Path, date_filter: str = "", slot_filter: str = "") -> list
             raise ValueError(f"Invalid metadata: {metadata_path}")
         if video.stat().st_size < 100_000:
             raise ValueError(f"Video is unexpectedly small: {video}")
+        validate_spoken_keyword(video, metadata)
         batch.append((video, metadata))
     if not slot_filter and batch:
         batch.sort(key=lambda item: item[0].stat().st_mtime, reverse=True)
