@@ -114,6 +114,11 @@ def _recipe_footage_compatible(title, description, recipe_title, ingredients):
         "boil", "boiling", "pour", "pouring", "chop", "chopping", "fry",
         "frying", "stir", "stirring", "bake", "baking", "simmer", "simmering",
         "vegetable", "vegetables", "fruit", "fruits", "meat", "fish",
+        "carrot", "carrots", "onion", "onions", "garlic", "tomato", "tomatoes",
+        "zucchini", "potato", "potatoes", "celery", "lentil", "lentils",
+        "broccoli", "spinach", "pumpkin", "ginger", "cucumber", "corn",
+        "mushroom", "mushrooms", "chicken", "beef", "salmon", "shrimp",
+        "cinnamon", "apple", "banana", "strawberry", "lemon", "lime",
     }
     if not (tokens & food_context):
         return False
