@@ -12,8 +12,8 @@ class WorkflowEventGuardTests(unittest.TestCase):
         cls.schedule = (root / "video-automation" / "config" / "schedule.json").read_text(encoding="utf-8")
 
     def test_five_daily_brasilia_publication_slots_are_scheduled(self):
-        for cron in ('0 11 * * *', '0 14 * * *', '0 17 * * *', '0 20 * * *', '0 23 * * *'):
-            self.assertIn(f'cron: "{cron}"', self.workflow)
+        self.assertIn('cron: "*/15 * * * *"', self.workflow)
+        self.assertIn('times = [(8,0),(11,0),(14,0),(17,0),(20,0)]', self.workflow)
         for slot in ('"08:00"', '"11:00"', '"14:00"', '"17:00"', '"20:00"'):
             self.assertIn(slot, self.schedule)
         self.assertIn('"daily_videos": 5', self.schedule)
