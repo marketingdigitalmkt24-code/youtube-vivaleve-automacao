@@ -525,18 +525,20 @@ def select_recipe_for_slot(recipes: list[dict], local_date, slot: int) -> dict:
 
 
 def build_narration(recipe: dict, trend_references: list[dict] | None = None) -> str:
-    """Create a teaser only; complete quantities and steps remain in the e-book."""
+    """Create a teaser with the exact recipe title spoken at the beginning."""
     hook_types = [item.get("hook_type") for item in (trend_references or [])]
     if "curiosity" in hook_types:
-        opening = f"Você já experimentou uma combinação assim? Hoje é dia de {recipe['title']}!"
+        hook = "Você já experimentou uma combinação assim?"
     elif "transformation" in hook_types:
-        opening = f"Olha o resultado dessa ideia deliciosa: {recipe['title']}!"
+        hook = "Olha o resultado dessa ideia deliciosa."
     elif "speed" in hook_types:
-        opening = f"Está procurando uma ideia prática para variar o cardápio? Conheça {recipe['title']}!"
+        hook = "Uma ideia prática para variar o cardápio."
     else:
-        opening = f"No VivaLeve de hoje, uma inspiração leve e cheia de cor: {recipe['title']}."
+        hook = "Uma inspiração leve e cheia de cor no VivaLeve."
+    opening = f"{recipe['title']}. {hook}"
     return " ".join([
         opening,
+        f"Hoje a receita em destaque é {recipe['title']}.",
         "Neste vídeo, você confere uma prévia do prato e a inspiração por trás dessa combinação.",
         "Quer preparar em casa? No nosso e-book você encontra a lista completa de ingredientes, as quantidades e o passo a passo detalhado.",
         "Acesse o link que está na descrição, conheça o e-book VivaLeve e veja a receita completa.",
@@ -636,7 +638,7 @@ def main():
     render_video_clips(clips, audio, video, duration, subtitles)
     (day_dir / f"{slot:02d}-{recipe['id']}.json").write_text(
         json.dumps({"date": local_date.isoformat(), "slot": slot, "recipe_id": recipe["id"],
-                    "title": recipe["title"], "voice": VOICE, "video": video.name,
+                    "title": recipe["title"], "primary_keyword": recipe["title"], "spoken_keyword": recipe["title"], "voice": VOICE, "video": video.name,
                     "video_format": "landscape_16_9",
                     "video_width": 1920, "video_height": 1080,
                     "content_type": "recipe_teaser", "ebook_cta": True, "full_recipe_disclosed": False,
