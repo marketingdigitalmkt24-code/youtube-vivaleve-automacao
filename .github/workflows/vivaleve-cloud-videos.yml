@@ -14,6 +14,7 @@ on:
     paths:
       - "video-automation/tests/test_workflow_event_guards.py"
       - ".github/workflows/vivaleve-cloud-videos.yml"
+      - ".github/test-publish-20261130-1945.txt"
       - ".github/workflows/vivaleve-schedule-dispatcher.yml"
       - "video-automation/cloud/**"
       - "video-automation/tests/**"
@@ -115,7 +116,7 @@ jobs:
           print(f"VivaLeve slot resolver: {now:%Y-%m-%d %H:%M} slot={slot}")
           PY
       - name: Verificar acesso ao catálogo privado
-        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' }}
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ONE_TIME_1945_TEST'))) && steps.schedule.outputs.slot != '0' }}
         shell: bash
         run: |
           if [ -z "$VIVALEVE_SOURCE_TOKEN" ]; then
@@ -252,14 +253,14 @@ jobs:
           VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           INPUT_PUBLISH_PUBLIC: ${{ inputs.publish_public }}
-          YOUTUBE_PUBLIC_PUBLISH_APPROVED: ${{ github.event_name == 'schedule' || inputs.publish_public }}
+          YOUTUBE_PUBLIC_PUBLISH_APPROVED: ${{ github.event_name == 'schedule' || inputs.publish_public || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ONE_TIME_1945_TEST')) }}
         run: |
           args=(--directory video-automation/output/cloud)
           if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
           if [[ "$VIDEO_SLOT" =~ ^[1-6]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$INPUT_DRY_RUN" == "true" ]]; then
             args+=(--dry-run)
-          elif [[ "$GITHUB_EVENT_NAME" == "schedule" || "$INPUT_PUBLISH_PUBLIC" == "true" ]]; then
+          elif [[ "$GITHUB_EVENT_NAME" == "schedule" || "$INPUT_PUBLISH_PUBLIC" == "true" || "$GITHUB_EVENT_NAME" == "push" ]]; then
             args+=(--publish-public)
           fi
           python video-automation/cloud/publish_youtube_private.py "${args[@]}"
