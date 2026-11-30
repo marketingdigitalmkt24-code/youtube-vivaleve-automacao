@@ -64,8 +64,8 @@ def youtube_marker_name(metadata: dict) -> str:
     date = str(metadata.get("date", ""))
     slot = int(metadata.get("slot", 0))
     recipe_id = str(metadata.get("recipe_id", ""))
-    if len(date) != 10 or slot not in (1, 2, 3) or not recipe_id:
-        raise ValueError("YouTube idempotency requires ISO date, slot 1-3 and recipe_id")
+    if len(date) != 10 or slot not in (1, 2, 3, 4, 5) or not recipe_id:
+        raise ValueError("YouTube idempotency requires ISO date, slot 1-5 and recipe_id")
     safe_recipe_id = re.sub(r"[^A-Za-z0-9_-]", "-", recipe_id)
     format_suffix = "-landscape" if metadata.get("video_format") == "landscape_16_9" else ""
     return f"youtube-uploaded-{date}-slot-{slot}-{safe_recipe_id}{format_suffix}.json"
