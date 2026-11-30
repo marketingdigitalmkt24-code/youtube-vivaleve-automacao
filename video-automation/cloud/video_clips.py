@@ -230,19 +230,20 @@ def find_food_videos(recipe, directory, limit=5):
     directory.mkdir(parents=True, exist_ok=True)
     translations={"lentilha":"lentil","lentilhas":"lentils","cenoura":"carrot","cebola":"onion",
       "alho":"garlic","tomate":"tomato","tomates":"tomato","frango":"chicken",
-      "abobrinha":"zucchini","batata":"potato","arroz":"rice","feijão":"beans","peixe":"fish",
+      "abobrinha":"zucchini","batata":"potato","arroz":"rice","feijao":"beans","peixe":"fish",
       "carne":"beef","ovo":"egg","ovos":"eggs","banana":"banana","morango":"strawberry",
-      "aveia":"oats","brócolis":"broccoli","espinafre":"spinach","abóbora":"pumpkin",
-      "grão-de-bico":"chickpea","queijo":"cheese","macarrão":"pasta","sopa":"soup",
-      "salsão":"celery","aipo":"celery","legumes":"vegetables","caldo":"broth",
+      "aveia":"oats","brocolis":"broccoli","espinafre":"spinach","abobora":"pumpkin",
+      "grao-de-bico":"chickpea","queijo":"cheese","macarrao":"pasta","sopa":"soup",
+      "salsao":"celery","aipo":"celery","legumes":"vegetables","caldo":"broth",
       "cenouras":"carrot","cebolas":"onion","alhos":"garlic","batatas":"potato",
-      "maçã":"apple","maçãs":"apple","limões":"lemon","limão":"lemon",
-      "abacaxi":"pineapple","gengibre":"ginger","pepino":"cucumber","pimentão":"bellpepper",
+      "maca":"apple","macas":"apple","limoes":"lemon","limao":"lemon",
+      "abacaxi":"pineapple","gengibre":"ginger","pepino":"cucumber","pimentao":"bellpepper",
       "couve":"kale","iogurte":"yogurt","leite":"milk","milho":"corn",
       "pimenta":"pepper","coentro":"cilantro","salsinha":"parsley","cogumelos":"mushrooms",
-      "cogumelo":"mushroom","cúrcuma":"turmeric","curcuma":"turmeric","berinjela":"eggplant",
+      "cogumelo":"mushroom","curcuma":"turmeric","berinjela":"eggplant",
       "vagem":"green beans","beterraba":"beet","abacate":"avocado","farinha":"flour",
-      "mel":"honey","canela":"cinnamon","curry":"curry","chia":"chia","quinoa":"quinoa",
+      "mel":"honey","canela":"cinnamon","curry":"curry","cha":"tea",
+      "sache":"tea bag","agua":"water","chia":"chia","quinoa":"quinoa",
       "homus":"hummus","edamame":"edamame"}
     # Search ingredients only; dish labels must never become ingredient anchors.
     raw_ingredients=_normalize_search_text(" ".join(str(x) for x in recipe.get("ingredients",[]))).lower()
@@ -256,7 +257,7 @@ def find_food_videos(recipe, directory, limit=5):
         "col","colher","colheres","xic","xíc","xícara","xicaras","xícaras","unidade",
         "unidades","medio","media","médio","média","madura","maduro","para","cobrir",
         "fit","integral","light","po","pó","em","e","de","do","da","dos","das",
-        "natural","caseiro","caseira","picante","termogenico","termogênico"}
+        "natural","caseiro","caseira","picante","termogenico","termogênico","pau","sache","bag"}
     ))
     if not ingredient_tokens:
         raise RuntimeError("Recipe ingredients did not yield searchable food terms")
@@ -275,7 +276,7 @@ def find_food_videos(recipe, directory, limit=5):
     query_terms=list(dict.fromkeys([primary_anchor]+ingredient_tokens))[:8]
     # Include the dish category in the lead query so the discovery stage
     # prioritizes footage of the actual recipe rather than unrelated dishes.
-    dish_terms={"soup","stew","salad","curry","pasta","bread","cake","smoothie","juice","rice"}
+    dish_terms={"soup","stew","salad","curry","pasta","bread","cake","smoothie","juice","rice","tea","coffee","infusion","drink","beverage"}
     dish_kind=next((w for w in title_words if w in dish_terms), "")
     # Prioritize action-specific searches for the defining ingredient. Generic
     # ingredient searches were returning branded institutional recipe videos
