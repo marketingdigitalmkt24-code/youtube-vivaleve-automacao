@@ -58,6 +58,30 @@ class InternetArchiveFootageTests(unittest.TestCase):
             "Pork Giniling", "Pork cooking with carrot", "soup", ingredients
         ))
 
+    def test_rejects_music_and_children_entertainment_as_recipe_footage(self):
+        ingredients = ["tea", "cinnamon", "lemon"]
+        title = "Alvin And The Chipmunks Sing Along Ragtime Cowboy Joe"
+        matched, actions = _candidate_match(title, "A VHS music performance with scene cuts", ingredients, "tea", False)
+        self.assertEqual(matched, [])
+        self.assertFalse(_recipe_footage_compatible(
+            title, "A VHS music performance with scene cuts",
+            "Chá Verde com Canela e Limão", ingredients
+        ))
+
+    def test_accepts_tea_preparation_only_with_matching_ingredient_and_action(self):
+        ingredients = ["tea", "cinnamon", "lemon"]
+        matched, actions = _candidate_match(
+            "Green tea steeping with cinnamon and lemon",
+            "Pouring hot water into a cup", ingredients, "tea"
+        )
+        self.assertIn("tea", matched)
+        self.assertTrue(set(actions) & {"steeping", "pouring"})
+        self.assertTrue(_recipe_footage_compatible(
+            "Green tea steeping with cinnamon and lemon",
+            "Pouring hot water into a cup",
+            "Chá Verde com Canela e Limão", ingredients
+        ))
+
     def test_only_downloadable_video_files_with_safe_sizes(self):
         files = [
             {"name": "clip.mp4", "format": "MPEG4", "size": "500000", "source": "original"},
