@@ -88,6 +88,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           REQUESTED_SLOT: ${{ inputs.slot }}
           SCHEDULE_CRON: ${{ github.event.schedule }}
+          HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           python - <<'PY'
           import os
@@ -98,7 +99,7 @@ jobs:
           now = datetime.now(ZoneInfo("America/Sao_Paulo"))
           cron = os.environ.get("SCHEDULE_CRON", "")
           minute = now.hour * 60 + now.minute
-          if event == "schedule" and cron == "45 22 30 11 *" and now.date().isoformat() == "2026-11-30":
+          if ((event == "schedule" and cron == "45 22 30 11 *") or (event == "push" and "ONE_TIME_1945_TEST" in os.getenv("HEAD_COMMIT_MESSAGE", ""))) and now.date().isoformat() == "2026-11-30":
               slot = 6 if 19 * 60 + 45 <= minute <= 20 * 60 + 45 else 0
               print(f"One-time VivaLeve test gate: date={now.date()} slot={slot}")
           else:
@@ -124,7 +125,7 @@ jobs:
             exit 1
           fi
       - name: Buscar somente o catálogo no repositório privado
-        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' }}
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ONE_TIME_1945_TEST'))) && steps.schedule.outputs.slot != '0' }}
         uses: actions/checkout@v6
         with:
           repository: marketingdigitalmkt24-code/emagrecer-vivaleve
