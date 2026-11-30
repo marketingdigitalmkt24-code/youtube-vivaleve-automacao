@@ -147,6 +147,37 @@ def sanitize_public_description(description: str) -> str:
     ).strip()
 
 
+def build_seo_title(metadata: dict) -> str:
+    """Keep the exact recipe search phrase at the beginning of the YouTube title."""
+    keyword = str(metadata.get("primary_keyword") or metadata.get("title") or "receita prática").strip()
+    suffix = ": receita prática e colorida | VivaLeve"
+    if len(keyword) + len(suffix) > 100:
+        keyword = keyword[:100 - len(suffix)].rstrip()
+    return f"{keyword}{suffix}"[:100]
+
+
+def build_seo_tags(metadata: dict) -> list[str]:
+    """Create recipe-specific tags instead of unrelated fixed food keywords."""
+    title = str(metadata.get("primary_keyword") or metadata.get("title") or "").strip()
+    ingredients = metadata.get("ingredients") or []
+    candidates = [
+        "VivaLeve", title, f"receita de {title}", f"como fazer {title}",
+        "receita fácil", "receita prática", "receitas saudáveis", "alimentação equilibrada",
+        *[str(item).strip() for item in ingredients[:10]],
+    ]
+    tags = []
+    seen = set()
+    for candidate in candidates:
+        candidate = re.sub(r"\s+", " ", candidate).strip()
+        key = candidate.casefold()
+        if candidate and key not in seen and len(candidate) <= 100:
+            seen.add(key)
+            tags.append(candidate)
+    while sum(len(tag) + 1 for tag in tags) > 480 and len(tags) > 5:
+        tags.pop()
+    return tags[:20]
+
+
 def build_description(metadata: dict) -> str:
     """SEO teaser description; internal IDs and stock credits are never public."""
     title = str(metadata.get("title") or "receita prática")
@@ -160,7 +191,7 @@ def build_description(metadata: dict) -> str:
         "",
         "Inscreva-se no canal VivaLeve para mais ideias de receitas e alimentação equilibrada.",
         "",
-        "#VivaLeve #ReceitasFaceis #ReceitasPraticas #SaladaDeLegumes"
+        "#VivaLeve #ReceitasFaceis #ReceitasPraticas " + "#" + re.sub(r"[^A-Za-z0-9À-ÿ]", "", title.replace(" ", ""))[:45]
     ]
     return sanitize_public_description("\n".join(parts))
 
@@ -255,13 +286,12 @@ def main() -> int:
             channel_id = channel["id"]
 
         for video, metadata in batch:
-            title = f"{metadata['title']}: receita prática e colorida | VivaLeve"
+            title = build_seo_title(metadata)
             description = build_description(metadata)
             thumbnail = video.with_suffix(".jpg")
             if not thumbnail.is_file():
                 raise FileNotFoundError(f"Missing YouTube thumbnail: {thumbnail}")
-            title_words = re.findall(r"[A-Za-zÀ-ÿ0-9]+", str(metadata["title"]).lower())
-            tags = list(dict.fromkeys(["VivaLeve", "receita fácil", "receitas fáceis", "receita prática", "receitas saudáveis", "salada de legumes", "legumes grelhados", str(metadata["title"]), *title_words]))
+            tags = build_seo_tags(metadata)
             print(f"READY: {video.name} | {title} | thumbnail={thumbnail.name} | {video.stat().st_size} bytes")
             if args.dry_run:
                 continue
