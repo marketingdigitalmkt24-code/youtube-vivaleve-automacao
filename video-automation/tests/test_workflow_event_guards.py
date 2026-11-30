@@ -10,9 +10,13 @@ class WorkflowEventGuardTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         cls.workflow = (root / ".github" / "workflows" / "vivaleve-cloud-videos.yml").read_text(encoding="utf-8")
         cls.schedule = (root / "video-automation" / "config" / "schedule.json").read_text(encoding="utf-8")
+        cls.publisher = (root / "video-automation" / "cloud" / "publish_youtube_private.py").read_text(encoding="utf-8")
 
     def test_five_daily_brasilia_publication_slots_are_scheduled(self):
-        self.assertIn('cron: "0,7,15,22,30,37,45,52 * * * *"', self.workflow)
+        self.assertIn('cron: "*/5 * * * *"', self.workflow)
+        self.assertIn("def verify_uploaded_video(", self.publisher)
+        self.assertIn("YOUTUBE_UPLOAD_VERIFIED:", self.publisher)
+        self.assertIn("videos().list", self.publisher)
         self.assertIn('YOUTUBE_UPLOAD_ENABLED: "true"', self.workflow)
         self.assertIn('times = [(8,0),(11,0),(14,0),(17,0),(20,0)]', self.workflow)
         for slot in ('"08:00"', '"11:00"', '"14:00"', '"17:00"', '"20:00"'):
