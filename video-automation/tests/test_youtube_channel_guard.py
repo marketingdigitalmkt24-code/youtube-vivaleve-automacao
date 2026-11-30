@@ -222,6 +222,15 @@ class YouTubePublicationLedgerTests(unittest.TestCase):
             "youtube-uploaded-2026-11-28-slot-3-vl-c01-r02.json",
         )
 
+    def test_sixth_daily_slot_has_a_valid_publication_marker(self):
+        from publish_youtube_private import youtube_marker_name
+
+        metadata = {"date": "2026-11-30", "slot": 6, "recipe_id": "vl-c06-r01"}
+        self.assertEqual(
+            youtube_marker_name(metadata),
+            "youtube-uploaded-2026-11-30-slot-6-vl-c06-r01.json",
+        )
+
     def test_landscape_video_has_a_separate_publication_marker(self):
         from publish_youtube_private import youtube_marker_name
 
