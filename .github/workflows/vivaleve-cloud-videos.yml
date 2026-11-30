@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "video-automation/tests/test_workflow_event_guards.py"
+      - "video-automation/tests/test_youtube_channel_guard.py"
       - ".github/workflows/vivaleve-cloud-videos.yml"
       - "video-automation/cloud/**"
       - "video-automation/tests/**"
