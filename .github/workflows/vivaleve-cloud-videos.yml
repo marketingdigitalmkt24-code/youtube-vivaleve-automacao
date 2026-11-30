@@ -20,12 +20,8 @@ on:
       - "video-automation/config/**"
       - "video-automation/requirements-cloud.txt"
   schedule:
-    # Horários de Brasília: 08h, 11h, 14h, 17h e 20h (UTC-3).
-    - cron: "0 11 * * *"
-    - cron: "0 14 * * *"
-    - cron: "0 17 * * *"
-    - cron: "0 20 * * *"
-    - cron: "0 23 * * *"
+    # Verifica a cada 15 minutos e recupera atrasos de até 29 minutos.
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       date:
@@ -77,8 +73,33 @@ jobs:
     steps:
       - name: Checkout da automação pública
         uses: actions/checkout@v6
+      - name: Resolver slot de publicação em São Paulo
+        id: schedule
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REQUESTED_SLOT: ${{ inputs.slot }}
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          event = os.environ.get("EVENT_NAME", "")
+          requested = os.environ.get("REQUESTED_SLOT", "").strip()
+          now = datetime.now(ZoneInfo("America/Sao_Paulo"))
+          slot = int(requested) if event == "workflow_dispatch" and requested else 0
+          if event == "schedule":
+              times = [(8,0),(11,0),(14,0),(17,0),(20,0)]
+              current = now.hour * 60 + now.minute
+              due = [(i + 1, h * 60 + m) for i, (h, m) in enumerate(times)
+                     if 0 <= current - (h * 60 + m) <= 29]
+              slot = due[0][0] if len(due) == 1 else 0
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"slot={slot}\n")
+              out.write(f"date={now.date().isoformat()}\n")
+          print(f"VivaLeve slot resolver: {now:%Y-%m-%d %H:%M} slot={slot}")
+          PY
       - name: Verificar acesso ao catálogo privado
-        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        if: ${{ (github.event_name == 'schedule' && steps.schedule.outputs.slot != '0') || github.event_name == 'workflow_dispatch' }}
         shell: bash
         run: |
           if [ -z "$VIVALEVE_SOURCE_TOKEN" ]; then
@@ -86,7 +107,7 @@ jobs:
             exit 1
           fi
       - name: Buscar somente o catálogo no repositório privado
-        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        if: ${{ (github.event_name == 'schedule' && steps.schedule.outputs.slot != '0') || github.event_name == 'workflow_dispatch' }}
         uses: actions/checkout@v6
         with:
           repository: marketingdigitalmkt24-code/emagrecer-vivaleve
@@ -106,7 +127,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r video-automation/requirements-cloud.txt
       - name: Disponibilizar catálogo somente no runner
-        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        if: ${{ (github.event_name == 'schedule' && steps.schedule.outputs.slot != '0') || github.event_name == 'workflow_dispatch' }}
         run: |
           mkdir -p video-automation/data
           cp private-source/video-automation/data/recipes.json video-automation/data/recipes.json
@@ -114,14 +135,14 @@ jobs:
       - name: Testes unitários
         run: python -m unittest discover -s video-automation/tests -v
       - name: Validar catálogo privado
-        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        if: ${{ (github.event_name == 'schedule' && steps.schedule.outputs.slot != '0') || github.event_name == 'workflow_dispatch' }}
         run: python video-automation/scripts/validate_recipe_catalog.py
       - name: Gerar vídeo horizontal 16:9
-        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        if: ${{ (github.event_name == 'schedule' && steps.schedule.outputs.slot != '0') || github.event_name == 'workflow_dispatch' }}
         env:
           VIVALEVE_TTS_VOICE: pt-BR-FranciscaNeural
           VIDEO_DATE: ${{ inputs.date }}
-          VIDEO_SLOT: ${{ inputs.slot || (github.event.schedule == '0 11 * * *' && '1') || (github.event.schedule == '0 14 * * *' && '2') || (github.event.schedule == '0 17 * * *' && '3') || (github.event.schedule == '0 20 * * *' && '4') || (github.event.schedule == '0 23 * * *' && '5') }}
+          VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
           VIDEO_RECIPE_ID: ${{ inputs.recipe_id }}
         run: |
           args=()
@@ -130,13 +151,13 @@ jobs:
           if [ -n "$VIDEO_RECIPE_ID" ]; then args+=(--recipe-id "$VIDEO_RECIPE_ID"); fi
           python video-automation/cloud/generate_slideshow.py "${args[@]}"
       - name: Gerar thumbnail
-        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        if: ${{ (github.event_name == 'schedule' && steps.schedule.outputs.slot != '0') || github.event_name == 'workflow_dispatch' }}
         run: python video-automation/cloud/generate_thumbnail.py --directory video-automation/output/cloud
       - name: Validar MP4, áudio, legenda e evidências de geração
-        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        if: ${{ (github.event_name == 'schedule' && steps.schedule.outputs.slot != '0') || github.event_name == 'workflow_dispatch' }}
         env:
           VIDEO_DATE: ${{ inputs.date }}
-          VIDEO_SLOT: ${{ inputs.slot || (github.event.schedule == '0 11 * * *' && '1') || (github.event.schedule == '0 14 * * *' && '2') || (github.event.schedule == '0 17 * * *' && '3') || (github.event.schedule == '0 20 * * *' && '4') || (github.event.schedule == '0 23 * * *' && '5') }}
+          VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
         run: |
           python - <<'PY'
           import json, os, subprocess
@@ -197,10 +218,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Arquivar vídeo e ledger no repositório privado
-        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        if: ${{ (github.event_name == 'schedule' && steps.schedule.outputs.slot != '0') || github.event_name == 'workflow_dispatch' }}
         env:
           VIDEO_DATE: ${{ inputs.date }}
-          VIDEO_SLOT: ${{ inputs.slot || (github.event.schedule == '0 11 * * *' && '1') || (github.event.schedule == '0 14 * * *' && '2') || (github.event.schedule == '0 17 * * *' && '3') || (github.event.schedule == '0 20 * * *' && '4') || (github.event.schedule == '0 23 * * *' && '5') }}
+          VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
           args=(--directory video-automation/output/cloud)
@@ -209,10 +230,10 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$INPUT_DRY_RUN" == "true" ]]; then args+=(--dry-run); fi
           python video-automation/cloud/archive_github_release.py "${args[@]}"
       - name: Validar ou publicar no YouTube
-        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        if: ${{ (github.event_name == 'schedule' && steps.schedule.outputs.slot != '0') || github.event_name == 'workflow_dispatch' }}
         env:
           VIDEO_DATE: ${{ inputs.date }}
-          VIDEO_SLOT: ${{ inputs.slot || (github.event.schedule == '0 11 * * *' && '1') || (github.event.schedule == '0 14 * * *' && '2') || (github.event.schedule == '0 17 * * *' && '3') || (github.event.schedule == '0 20 * * *' && '4') || (github.event.schedule == '0 23 * * *' && '5') }}
+          VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           INPUT_PUBLISH_PUBLIC: ${{ inputs.publish_public }}
           YOUTUBE_PUBLIC_PUBLISH_APPROVED: ${{ github.event_name == 'schedule' || inputs.publish_public }}
