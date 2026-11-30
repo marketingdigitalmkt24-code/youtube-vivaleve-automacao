@@ -145,7 +145,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r video-automation/requirements-cloud.txt
       - name: Disponibilizar catálogo somente no runner
-        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' }}
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ONE_TIME_1945_TEST'))) && steps.schedule.outputs.slot != '0' }}
         run: |
           mkdir -p video-automation/data
           cp private-source/video-automation/data/recipes.json video-automation/data/recipes.json
@@ -153,10 +153,10 @@ jobs:
       - name: Testes unitários
         run: python -m unittest discover -s video-automation/tests -v
       - name: Validar catálogo privado
-        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' }}
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ONE_TIME_1945_TEST'))) && steps.schedule.outputs.slot != '0' }}
         run: python video-automation/scripts/validate_recipe_catalog.py
       - name: Gerar vídeo horizontal 16:9
-        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' }}
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ONE_TIME_1945_TEST'))) && steps.schedule.outputs.slot != '0' }}
         env:
           VIVALEVE_TTS_VOICE: pt-BR-FranciscaNeural
           VIDEO_DATE: ${{ inputs.date }}
@@ -169,10 +169,10 @@ jobs:
           if [ -n "$VIDEO_RECIPE_ID" ]; then args+=(--recipe-id "$VIDEO_RECIPE_ID"); fi
           python video-automation/cloud/generate_slideshow.py "${args[@]}"
       - name: Gerar thumbnail
-        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' }}
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ONE_TIME_1945_TEST'))) && steps.schedule.outputs.slot != '0' }}
         run: python video-automation/cloud/generate_thumbnail.py --directory video-automation/output/cloud
       - name: Validar MP4, áudio, legenda e evidências de geração
-        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' }}
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ONE_TIME_1945_TEST'))) && steps.schedule.outputs.slot != '0' }}
         env:
           VIDEO_DATE: ${{ inputs.date }}
           VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
@@ -225,7 +225,7 @@ jobs:
           print(f"VIDEO_VALIDATED: {video} | 1920x1080 H.264/AAC | {duration:.1f}s | legendas e licenças OK")
           PY
       - name: Disponibilizar vídeo para revisão (download no GitHub Actions)
-        if: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && steps.schedule.outputs.slot != '0' }}
+        if: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ONE_TIME_1945_TEST'))) && steps.schedule.outputs.slot != '0' }}
         uses: actions/upload-artifact@v4
         with:
           name: vivaleve-video-review-${{ github.run_number }}
@@ -236,7 +236,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Arquivar vídeo e ledger no repositório privado
-        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' }}
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ONE_TIME_1945_TEST'))) && steps.schedule.outputs.slot != '0' }}
         env:
           VIDEO_DATE: ${{ inputs.date }}
           VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
@@ -248,7 +248,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$INPUT_DRY_RUN" == "true" ]]; then args+=(--dry-run); fi
           python video-automation/cloud/archive_github_release.py "${args[@]}"
       - name: Validar ou publicar no YouTube
-        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' }}
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ONE_TIME_1945_TEST'))) && steps.schedule.outputs.slot != '0' }}
         env:
           VIDEO_DATE: ${{ inputs.date }}
           VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
