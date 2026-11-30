@@ -41,7 +41,7 @@ class VideoSlideLayoutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             video = Path(directory) / "recipe.mp4"
             subtitles = video.with_suffix(".srt")
-            subtitles.write_text("1\\n00:00:00,000 --> 00:00:03,000\\nSopa Cremosa de Brócolis.\\n", encoding="utf-8")
+            subtitles.write_text("1\n00:00:00,000 --> 00:00:03,000\nSopa Cremosa de Brócolis.\n", encoding="utf-8")
             metadata = {"primary_keyword": "Sopa Cremosa de Brócolis", "spoken_keyword": "Sopa Cremosa de Brócolis"}
             validate_spoken_keyword(video, metadata)
             with self.assertRaisesRegex(RuntimeError, "não aparece na legenda"):
