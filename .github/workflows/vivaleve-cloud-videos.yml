@@ -179,6 +179,17 @@ jobs:
               raise SystemExit("É necessário comprovar licença e origem de ao menos dois clipes")
           print(f"VIDEO_VALIDATED: {video} | 1920x1080 H.264/AAC | {duration:.1f}s | legendas e licenças OK")
           PY
+      - name: Disponibilizar vídeo para revisão (download no GitHub Actions)
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivaleve-video-review-${{ github.run_number }}
+          path: |
+            video-automation/output/cloud/**/*.mp4
+            video-automation/output/cloud/**/*.jpg
+            video-automation/output/cloud/**/*.srt
+          if-no-files-found: error
+          retention-days: 7
       - name: Arquivar vídeo e ledger no repositório privado
         if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         env:
