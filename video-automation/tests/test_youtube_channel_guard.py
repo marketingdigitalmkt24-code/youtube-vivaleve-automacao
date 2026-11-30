@@ -16,8 +16,8 @@ class SpokenKeywordValidationTests(unittest.TestCase):
             video = Path(directory) / "video.mp4"
             video.write_bytes(b"placeholder")
             video.with_suffix(".srt").write_text(
-                "1\\n00:00:00,000 --> 00:00:02,000\\nChá Verde com\\n\\n"
-                "2\\n00:00:02,000 --> 00:00:04,000\\nCanela e Limão.\\n",
+                "1\n00:00:00,000 --> 00:00:02,000\nChá Verde com\n\n"
+                "2\n00:00:02,000 --> 00:00:04,000\nCanela e Limão.\n",
                 encoding="utf-8",
             )
             keyword = "Chá Verde com Canela e Limão"
