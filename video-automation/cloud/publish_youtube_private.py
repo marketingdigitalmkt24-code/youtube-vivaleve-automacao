@@ -310,7 +310,7 @@ def main() -> int:
             tags = build_seo_tags(metadata)
             # Use only relevant YouTube autocomplete phrases as additional tags.
             for suggestion in research.get("suggestions", []):
-                candidate = re.sub(r"\\s+", " ", str(suggestion)).strip()
+                candidate = re.sub(r"\s+", " ", str(suggestion)).strip()
                 if candidate and len(candidate) <= 100 and candidate.casefold() not in {tag.casefold() for tag in tags}:
                     tags.append(candidate)
                 if len(tags) >= 20:
