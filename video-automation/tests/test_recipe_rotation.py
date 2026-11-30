@@ -20,21 +20,21 @@ class RecipeRotationTests(unittest.TestCase):
             select_recipe_for_slot(self.recipes, day, 2),
         )
 
-    def test_five_slots_select_five_distinct_recipes(self):
+    def test_six_slots_select_six_distinct_recipes(self):
         day = date(2026, 11, 29)
-        selected = [select_recipe_for_slot(self.recipes, day, slot)["id"] for slot in (1, 2, 3, 4, 5)]
-        self.assertEqual(len(set(selected)), 5)
+        selected = [select_recipe_for_slot(self.recipes, day, slot)["id"] for slot in (1, 2, 3, 4, 5, 6)]
+        self.assertEqual(len(set(selected)), 6)
 
     def test_rotation_continues_across_new_year(self):
         before = date(2026, 12, 31)
         after = date(2027, 1, 1)
-        last_slot = select_recipe_for_slot(self.recipes, before, 5)
+        last_slot = select_recipe_for_slot(self.recipes, before, 6)
         first_slot = select_recipe_for_slot(self.recipes, after, 1)
         self.assertNotEqual(last_slot["id"], first_slot["id"])
 
     def test_rejects_invalid_slot_and_empty_catalog(self):
         with self.assertRaises(ValueError):
-            select_recipe_for_slot(self.recipes, date(2026, 11, 29), 6)
+            select_recipe_for_slot(self.recipes, date(2026, 11, 29), 7)
         with self.assertRaises(ValueError):
             select_recipe_for_slot([], date(2026, 11, 29), 1)
 
