@@ -518,9 +518,9 @@ def select_recipe_for_slot(recipes: list[dict], local_date, slot: int) -> dict:
     """Rotate deterministically across the full calendar, including year boundaries."""
     if not recipes:
         raise ValueError("Recipe catalog is empty")
-    if slot not in (1, 2, 3):
-        raise ValueError("Slot must be 1, 2 or 3")
-    index = (local_date.toordinal() * 3 + slot - 1) % len(recipes)
+    if slot not in (1, 2, 3, 4, 5):
+        raise ValueError("Slot must be between 1 and 5")
+    index = (local_date.toordinal() * 5 + slot - 1) % len(recipes)
     return recipes[index]
 
 
@@ -552,13 +552,13 @@ def normalize_recipe_id_env(value: str | None) -> str:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", default=None, help="Local Sao Paulo date YYYY-MM-DD")
-    parser.add_argument("--slot", type=int, choices=(1, 2, 3), default=None, help="Daily publication slot: 1=09h, 2=13h, 3=19h")
+    parser.add_argument("--slot", type=int, choices=(1, 2, 3, 4, 5), default=None, help="Daily publication slot: 1=08h, 2=11h, 3=14h, 4=17h, 5=20h")
     recipe_id_env = normalize_recipe_id_env(os.getenv("VIDEO_RECIPE_ID", ""))
     parser.add_argument("--recipe-id", default=recipe_id_env, help="Optional exact recipe ID")
     args = parser.parse_args()
     now = datetime.now(ZoneInfo("America/Sao_Paulo"))
     local_date = datetime.strptime(args.date, "%Y-%m-%d").date() if args.date else now.date()
-    slot = args.slot or (1 if now.hour < 11 else 2 if now.hour < 16 else 3)
+    slot = args.slot or (1 if now.hour < 10 else 2 if now.hour < 13 else 3 if now.hour < 16 else 4 if now.hour < 19 else 5)
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
     recipes = sorted(catalog["recipes"], key=lambda r: r["global_position"])
     requested_recipe = select_recipe_for_slot(recipes, local_date, slot)
