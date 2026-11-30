@@ -247,7 +247,7 @@ class YouTubePublicationLedgerTests(unittest.TestCase):
         from publish_youtube_private import youtube_marker_name
 
         with self.assertRaisesRegex(ValueError, "ISO date"):
-            youtube_marker_name({"date": "28-11-2026", "slot": 4, "recipe_id": ""})
+            youtube_marker_name({"date": "28-11-2026", "slot": 6, "recipe_id": ""})
 
 
 class FakeYouTubeListRequest:
