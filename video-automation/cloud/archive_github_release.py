@@ -101,8 +101,8 @@ def main() -> int:
         sidecar = video.with_suffix(".json")
         date = str(metadata.get("date", ""))
         slot = int(metadata.get("slot", 0))
-        if len(date) != 10 or slot not in (1, 2, 3):
-            raise ValueError("Metadata must contain an ISO date and slot 1, 2 or 3")
+        if len(date) != 10 or slot not in (1, 2, 3, 4, 5):
+            raise ValueError("Metadata must contain an ISO date and slot 1 through 5")
         month = date[:7]
         tag = f"vivaleve-archive-{month}"
         thumbnail = video.with_suffix(".jpg")
