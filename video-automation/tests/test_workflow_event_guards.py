@@ -22,7 +22,7 @@ class WorkflowEventGuardTests(unittest.TestCase):
         for slot in ('"08:00"', '"11:00"', '"14:00"', '"16:30"', '"17:00"', '"20:00"'):
             self.assertIn(slot, self.schedule)
         self.assertIn('"daily_videos": 6', self.schedule)
-        self.assertIn("<= 35", self.workflow)
+        self.assertIn("<= 60", self.workflow)
         self.assertIn("due.sort(key=lambda item: item[1], reverse=True)", self.workflow)
 
     def test_all_six_slots_are_forwarded_to_youtube_publisher(self):
