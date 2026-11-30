@@ -17,6 +17,8 @@ from urllib.parse import quote
 from pathlib import Path
 
 import requests
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "affiliate"))
+from youtube_agent_research import research_keyword
 from archive_github_release import find_release_by_tag, find_releases_by_tag, list_release_asset_names, request as github_request
 
 
@@ -299,12 +301,21 @@ def main() -> int:
             channel_id = channel["id"]
 
         for video, metadata in batch:
+            research = research_keyword(metadata.get("primary_keyword") or metadata.get("title", ""), "vivaleve")
             title = build_seo_title(metadata)
             description = build_description(metadata)
             thumbnail = video.with_suffix(".jpg")
             if not thumbnail.is_file():
                 raise FileNotFoundError(f"Missing YouTube thumbnail: {thumbnail}")
             tags = build_seo_tags(metadata)
+            # Use only relevant YouTube autocomplete phrases as additional tags.
+            for suggestion in research.get("suggestions", []):
+                candidate = re.sub(r"\\s+", " ", str(suggestion)).strip()
+                if candidate and len(candidate) <= 100 and candidate.casefold() not in {tag.casefold() for tag in tags}:
+                    tags.append(candidate)
+                if len(tags) >= 20:
+                    break
+            print(f"YOUTUBE_AGENT_RESEARCH: {len(research.get('suggestions', []))} autocomplete ideas; {len(research.get('competitors', []))} public competitor metadata records")
             print(f"READY: {video.name} | {title} | thumbnail={thumbnail.name} | {video.stat().st_size} bytes")
             if args.dry_run:
                 continue
