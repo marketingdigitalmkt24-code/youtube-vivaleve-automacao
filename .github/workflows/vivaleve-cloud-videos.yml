@@ -252,3 +252,4 @@ jobs:
             args+=(--publish-public)
           fi
           python video-automation/cloud/publish_youtube_private.py "${args[@]}"
+# End-to-end push test trigger: public upload enabled only for the dedicated test path.
