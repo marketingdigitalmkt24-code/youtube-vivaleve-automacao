@@ -18,6 +18,7 @@ Configure em Settings → Secrets and variables → Actions:
 3. `YOUTUBE_CLIENT_ID`.
 4. `YOUTUBE_CLIENT_SECRET`.
 5. `YOUTUBE_REFRESH_TOKEN`.
+6. `PEXELS_API_KEY` (opcional; habilita a fonte gratuita do Pexels).
 
 Não coloque valores de secrets em arquivos deste repositório. O canal está fixado no código como `UCY3xA7DHiiD-8gTeVAcWNgg`; o upload falha se o OAuth apontar para outro canal.
 
