@@ -13,7 +13,7 @@ class WorkflowEventGuardTests(unittest.TestCase):
         cls.publisher = (root / "video-automation" / "cloud" / "publish_youtube_private.py").read_text(encoding="utf-8")
 
     def test_six_daily_brasilia_publication_slots_are_scheduled(self):
-        self.assertIn('cron: "2,7,12,15,17,22,27,32,37,42,47,52,57 * * * *"', self.workflow)
+        self.assertIn('cron: "*/5 * * * *"', self.workflow)
         self.assertIn("def verify_uploaded_video(", self.publisher)
         self.assertIn("YOUTUBE_UPLOAD_VERIFIED:", self.publisher)
         self.assertIn("videos().list", self.publisher)
