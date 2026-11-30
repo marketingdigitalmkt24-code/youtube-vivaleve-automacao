@@ -171,10 +171,14 @@ def resolve_privacy_status(publish_public: bool, explicit_approval: bool) -> str
 
 
 def require_real_uploads_enabled() -> None:
-    """Fail closed unless the repository workflow explicitly enables real uploads."""
-    if os.getenv("YOUTUBE_REAL_UPLOADS_ALLOWED", "").strip().lower() != "true":
+    """Fail closed unless both independent upload gates are explicitly enabled."""
+    required_gates = ("YOUTUBE_UPLOAD_ENABLED", "YOUTUBE_REAL_UPLOADS_ALLOWED")
+    disabled = [name for name in required_gates if os.getenv(name, "").strip().lower() != "true"]
+    if disabled:
         raise PermissionError(
-            "Uploads reais do YouTube estão desativados; mantenha o dry-run até uma reativação humana explícita."
+            "Uploads reais do YouTube estão desativados; habilite explicitamente os gates: "
+            + ", ".join(disabled)
+            + ". Mantenha o dry-run até a autorização humana."
         )
 
 
