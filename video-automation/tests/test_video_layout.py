@@ -7,13 +7,35 @@ from PIL import Image, ImageDraw
 CLOUD_DIR = Path(__file__).resolve().parents[1] / "cloud"
 sys.path.insert(0, str(CLOUD_DIR))
 
-from generate_slideshow import fit_slide_content
+from generate_slideshow import fit_slide_content, build_narration
+from publish_youtube_private import build_seo_title, build_seo_tags
 
 
 class VideoSlideLayoutTests(unittest.TestCase):
     def setUp(self):
         self.image = Image.new("RGB", (1080, 1920))
         self.draw = ImageDraw.Draw(self.image)
+
+    def test_recipe_title_keyword_is_spoken_at_the_start(self):
+        recipe = {"title": "Overnight Oats Emagrecedor"}
+        narration = build_narration(recipe)
+        self.assertTrue(narration.startswith("Overnight Oats Emagrecedor."))
+        self.assertIn("a receita em destaque é Overnight Oats Emagrecedor", narration)
+
+    def test_vivaleve_seo_uses_recipe_specific_title_and_tags(self):
+        metadata = {
+            "title": "Sopa Cremosa de Brócolis",
+            "primary_keyword": "Sopa Cremosa de Brócolis",
+            "ingredients": ["brócolis", "batata", "cebola"],
+        }
+        title = build_seo_title(metadata)
+        tags = build_seo_tags(metadata)
+        self.assertTrue(title.startswith("Sopa Cremosa de Brócolis"))
+        self.assertLessEqual(len(title), 100)
+        self.assertIn("Sopa Cremosa de Brócolis", tags)
+        self.assertIn("brócolis", tags)
+        self.assertNotIn("salada de legumes", [tag.lower() for tag in tags])
+        self.assertNotIn("legumes grelhados", [tag.lower() for tag in tags])
 
     def test_short_content_keeps_standard_typography(self):
         layout = fit_slide_content(self.draw, "Receita do dia", ["Uma receita simples e saborosa."], 850)
