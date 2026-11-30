@@ -21,7 +21,7 @@ on:
       - "video-automation/requirements-cloud.txt"
   schedule:
     # Verifica a cada cinco minutos para recuperar slots quando o GitHub atrasar eventos.
-    # Recupera slots com até 29 min de atraso; ledger bloqueia duplicidades.
+    # Recupera slots com até 35 min de atraso; ledger bloqueia duplicidades.
     - cron: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *"
   workflow_dispatch:
     inputs:
@@ -93,8 +93,9 @@ jobs:
               times = [(8,0),(11,0),(14,0),(16,30),(17,0),(20,0)]
               current = now.hour * 60 + now.minute
               due = [(i + 1, h * 60 + m) for i, (h, m) in enumerate(times)
-                     if 0 <= current - (h * 60 + m) <= 29]
-              slot = due[0][0] if len(due) == 1 else 0
+                     if 0 <= current - (h * 60 + m) <= 35]
+              due.sort(key=lambda item: item[1])
+              slot = due[0][0] if due else 0
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"slot={slot}\n")
               out.write(f"date={now.date().isoformat()}\n")
