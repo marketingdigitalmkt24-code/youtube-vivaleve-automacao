@@ -1,10 +1,12 @@
 {
   "timezone": "America/Sao_Paulo",
-  "daily_videos": 3,
+  "daily_videos": 5,
   "publish_times": [
-    "09:00",
-    "13:00",
-    "19:00"
+    "08:00",
+    "11:00",
+    "14:00",
+    "17:00",
+    "20:00"
   ],
   "destinations": [
     "youtube"
