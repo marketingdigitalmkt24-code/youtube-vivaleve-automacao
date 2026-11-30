@@ -20,8 +20,9 @@ on:
       - "video-automation/config/**"
       - "video-automation/requirements-cloud.txt"
   schedule:
-    # Verifica a cada 15 minutos e recupera atrasos de até 29 minutos.
-    - cron: "*/15 * * * *"
+    # Verifica em minutos deslocados para reduzir atrasos do agendador do GitHub.
+    # Recupera slots com até 29 min de atraso; ledger bloqueia duplicidades.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
       date:
