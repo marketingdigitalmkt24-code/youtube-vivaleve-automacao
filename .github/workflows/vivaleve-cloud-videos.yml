@@ -6,6 +6,7 @@ on:
     paths:
       - "video-automation/tests/test_workflow_event_guards.py"
       - ".github/workflows/vivaleve-cloud-videos.yml"
+      - ".github/workflows/vivaleve-schedule-dispatcher.yml"
       - "video-automation/cloud/**"
       - "video-automation/tests/**"
       - "video-automation/scripts/**"
