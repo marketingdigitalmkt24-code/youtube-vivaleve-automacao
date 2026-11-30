@@ -20,10 +20,6 @@ on:
       - "video-automation/scripts/**"
       - "video-automation/config/**"
       - "video-automation/requirements-cloud.txt"
-  schedule:
-    # Verifica a cada cinco minutos para recuperar slots quando o GitHub atrasar eventos.
-    # Recupera slots com até 60 min de atraso; ledger bloqueia duplicidades.
-    - cron: "3,8,13,18,23,28,33,38,43,48,53,58 * * * *"
   workflow_dispatch:
     inputs:
       date:
