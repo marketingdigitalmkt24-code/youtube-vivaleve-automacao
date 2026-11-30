@@ -149,7 +149,7 @@ jobs:
         run: |
           args=()
           if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
-          if [[ "$VIDEO_SLOT" =~ ^[1-5]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$VIDEO_SLOT" =~ ^[1-6]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
           if [ -n "$VIDEO_RECIPE_ID" ]; then args+=(--recipe-id "$VIDEO_RECIPE_ID"); fi
           python video-automation/cloud/generate_slideshow.py "${args[@]}"
       - name: Gerar thumbnail
@@ -228,7 +228,7 @@ jobs:
         run: |
           args=(--directory video-automation/output/cloud)
           if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
-          if [[ "$VIDEO_SLOT" =~ ^[1-5]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$VIDEO_SLOT" =~ ^[1-6]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$INPUT_DRY_RUN" == "true" ]]; then args+=(--dry-run); fi
           python video-automation/cloud/archive_github_release.py "${args[@]}"
       - name: Validar ou publicar no YouTube
@@ -242,7 +242,7 @@ jobs:
         run: |
           args=(--directory video-automation/output/cloud)
           if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
-          if [[ "$VIDEO_SLOT" =~ ^[1-5]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$VIDEO_SLOT" =~ ^[1-6]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$INPUT_DRY_RUN" == "true" ]]; then
             args+=(--dry-run)
           elif [[ "$GITHUB_EVENT_NAME" == "schedule" || "$INPUT_PUBLISH_PUBLIC" == "true" ]]; then
