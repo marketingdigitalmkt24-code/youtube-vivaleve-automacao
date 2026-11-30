@@ -27,6 +27,9 @@ class WorkflowEventGuardTests(unittest.TestCase):
         publish_step = self.workflow.split("- name: Validar ou publicar no YouTube", 1)[1]
         self.assertIn('[[ "$VIDEO_SLOT" =~ ^[1-6]$ ]]', publish_step)
         self.assertNotIn('[[ "$VIDEO_SLOT" =~ ^[1-3]$ ]]', publish_step)
+        archive = (Path(__file__).resolve().parents[2] / "video-automation" / "cloud" / "archive_github_release.py").read_text(encoding="utf-8")
+        self.assertIn("slot not in (1, 2, 3, 4, 5, 6)", self.publisher)
+        self.assertIn("slot not in (1, 2, 3, 4, 5, 6)", archive)
 
     def test_public_repo_never_stores_private_catalog_or_video_artifacts(self):
         self.assertIn("sparse-checkout: video-automation/data/recipes.json", self.workflow)
