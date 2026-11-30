@@ -31,7 +31,16 @@ def validate_spoken_keyword(video: Path, metadata: dict) -> None:
         raise RuntimeError("Palavra-chave principal ausente ou diferente da palavra-chave planejada para a narração.")
     if not subtitles.is_file():
         raise RuntimeError("Legenda sincronizada ausente para validar a palavra-chave falada.")
-    if keyword.casefold() not in subtitles.read_text(encoding="utf-8").casefold():
+    # SRT cue numbers and timestamps may split a phrase across subtitle blocks.
+    # Validate the spoken text after removing timing markup and normalizing punctuation.
+    import re
+    subtitle_lines = [
+        line.strip() for line in subtitles.read_text(encoding="utf-8").splitlines()
+        if line.strip() and "-->" not in line and not line.strip().isdigit()
+    ]
+    spoken_text = " ".join(subtitle_lines)
+    normalize = lambda value: re.sub(r"\\s+", " ", re.sub(r"[^\\w]+", " ", value.casefold())).strip()
+    if normalize(keyword) not in normalize(spoken_text):
         raise RuntimeError(f"A palavra-chave principal não aparece na legenda/narração: {keyword}")
 
 
