@@ -19,7 +19,13 @@ on:
       - "video-automation/scripts/**"
       - "video-automation/config/**"
       - "video-automation/requirements-cloud.txt"
-  # Agendamento automático será reativado após o teste manual dry-run.
+  schedule:
+    # Horários de Brasília: 08h, 11h, 14h, 17h e 20h (UTC-3).
+    - cron: "0 11 * * *"
+    - cron: "0 14 * * *"
+    - cron: "0 17 * * *"
+    - cron: "0 20 * * *"
+    - cron: "0 23 * * *"
   workflow_dispatch:
     inputs:
       date:
@@ -27,10 +33,10 @@ on:
         required: false
         type: string
       slot:
-        description: "1=09h, 2=13h, 3=19h"
+        description: "1=08h, 2=11h, 3=14h, 4=17h, 5=20h"
         required: false
         type: choice
-        options: ["1", "2", "3"]
+        options: ["1", "2", "3", "4", "5"]
       recipe_id:
         description: "ID opcional de receita"
         required: false
@@ -115,7 +121,7 @@ jobs:
         env:
           VIVALEVE_TTS_VOICE: pt-BR-FranciscaNeural
           VIDEO_DATE: ${{ inputs.date }}
-          VIDEO_SLOT: ${{ inputs.slot }}
+          VIDEO_SLOT: ${{ inputs.slot || (github.event.schedule == '0 11 * * *' && '1') || (github.event.schedule == '0 14 * * *' && '2') || (github.event.schedule == '0 17 * * *' && '3') || (github.event.schedule == '0 20 * * *' && '4') || (github.event.schedule == '0 23 * * *' && '5') }}
           VIDEO_RECIPE_ID: ${{ inputs.recipe_id }}
         run: |
           args=()
@@ -130,7 +136,7 @@ jobs:
         if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         env:
           VIDEO_DATE: ${{ inputs.date }}
-          VIDEO_SLOT: ${{ inputs.slot }}
+          VIDEO_SLOT: ${{ inputs.slot || (github.event.schedule == '0 11 * * *' && '1') || (github.event.schedule == '0 14 * * *' && '2') || (github.event.schedule == '0 17 * * *' && '3') || (github.event.schedule == '0 20 * * *' && '4') || (github.event.schedule == '0 23 * * *' && '5') }}
         run: |
           python - <<'PY'
           import json, os, subprocess
@@ -194,7 +200,7 @@ jobs:
         if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         env:
           VIDEO_DATE: ${{ inputs.date }}
-          VIDEO_SLOT: ${{ inputs.slot }}
+          VIDEO_SLOT: ${{ inputs.slot || (github.event.schedule == '0 11 * * *' && '1') || (github.event.schedule == '0 14 * * *' && '2') || (github.event.schedule == '0 17 * * *' && '3') || (github.event.schedule == '0 20 * * *' && '4') || (github.event.schedule == '0 23 * * *' && '5') }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
           args=(--directory video-automation/output/cloud)
@@ -206,7 +212,7 @@ jobs:
         if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         env:
           VIDEO_DATE: ${{ inputs.date }}
-          VIDEO_SLOT: ${{ inputs.slot }}
+          VIDEO_SLOT: ${{ inputs.slot || (github.event.schedule == '0 11 * * *' && '1') || (github.event.schedule == '0 14 * * *' && '2') || (github.event.schedule == '0 17 * * *' && '3') || (github.event.schedule == '0 20 * * *' && '4') || (github.event.schedule == '0 23 * * *' && '5') }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           INPUT_PUBLISH_PUBLIC: ${{ inputs.publish_public }}
           YOUTUBE_PUBLIC_PUBLISH_APPROVED: ${{ github.event_name == 'schedule' || inputs.publish_public }}
