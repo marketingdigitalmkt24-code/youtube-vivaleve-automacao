@@ -147,25 +147,47 @@ class YouTubePrivacyDefaultsTests(unittest.TestCase):
 
 
 class YouTubeRealUploadSafetyTests(unittest.TestCase):
-    def test_real_uploads_are_disabled_without_explicit_gate(self):
+    def test_real_uploads_are_disabled_without_both_explicit_gates(self):
         import os
         from unittest.mock import patch
         from publish_youtube_private import require_real_uploads_enabled
 
-        with patch.dict(os.environ, {}, clear=True):
-            with self.assertRaisesRegex(PermissionError, "desativados"):
-                require_real_uploads_enabled()
-
-    def test_real_uploads_require_exact_true_gate(self):
-        import os
-        from unittest.mock import patch
-        from publish_youtube_private import require_real_uploads_enabled
-
-        for value in ("", "false", "1", "yes"):
-            with self.subTest(value=value), patch.dict(os.environ, {"YOUTUBE_REAL_UPLOADS_ALLOWED": value}, clear=True):
-                with self.assertRaises(PermissionError):
+        cases = [
+            {},
+            {"YOUTUBE_UPLOAD_ENABLED": "true"},
+            {"YOUTUBE_REAL_UPLOADS_ALLOWED": "true"},
+        ]
+        for env in cases:
+            with self.subTest(env=env), patch.dict(os.environ, env, clear=True):
+                with self.assertRaisesRegex(PermissionError, "desativados"):
                     require_real_uploads_enabled()
-        with patch.dict(os.environ, {"YOUTUBE_REAL_UPLOADS_ALLOWED": "true"}, clear=True):
+
+    def test_each_upload_gate_requires_exact_true(self):
+        import os
+        from unittest.mock import patch
+        from publish_youtube_private import require_real_uploads_enabled
+
+        for gate in ("YOUTUBE_UPLOAD_ENABLED", "YOUTUBE_REAL_UPLOADS_ALLOWED"):
+            for value in ("", "false", "1", "yes"):
+                env = {
+                    "YOUTUBE_UPLOAD_ENABLED": "true",
+                    "YOUTUBE_REAL_UPLOADS_ALLOWED": "true",
+                }
+                env[gate] = value
+                with self.subTest(gate=gate, value=value), patch.dict(os.environ, env, clear=True):
+                    with self.assertRaises(PermissionError):
+                        require_real_uploads_enabled()
+
+    def test_real_uploads_are_enabled_only_when_both_gates_are_true(self):
+        import os
+        from unittest.mock import patch
+        from publish_youtube_private import require_real_uploads_enabled
+
+        env = {
+            "YOUTUBE_UPLOAD_ENABLED": "true",
+            "YOUTUBE_REAL_UPLOADS_ALLOWED": "true",
+        }
+        with patch.dict(os.environ, env, clear=True):
             require_real_uploads_enabled()
 
     def test_only_validated_teaser_is_publication_eligible(self):
