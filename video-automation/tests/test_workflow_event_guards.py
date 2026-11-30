@@ -27,6 +27,9 @@ class WorkflowEventGuardTests(unittest.TestCase):
         self.assertIn('"daily_videos": 6', self.schedule)
         self.assertIn("<= 60", self.workflow)
         self.assertIn("due.sort(key=lambda item: item[1], reverse=True)", self.workflow)
+        self.assertIn('cron: "45 22 30 11 *"', self.workflow)
+        self.assertIn("SCHEDULE_CRON", self.workflow)
+        self.assertIn("2026-11-30", self.workflow)
 
     def test_all_six_slots_are_forwarded_to_youtube_publisher(self):
         publish_step = self.workflow.split("- name: Validar ou publicar no YouTube", 1)[1]
