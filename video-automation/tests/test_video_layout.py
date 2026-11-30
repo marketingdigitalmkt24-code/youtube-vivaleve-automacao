@@ -8,7 +8,7 @@ CLOUD_DIR = Path(__file__).resolve().parents[1] / "cloud"
 sys.path.insert(0, str(CLOUD_DIR))
 
 from generate_slideshow import fit_slide_content, build_narration
-from publish_youtube_private import build_seo_title, build_seo_tags
+from publish_youtube_private import build_seo_title, build_seo_tags, validate_spoken_keyword
 
 
 class VideoSlideLayoutTests(unittest.TestCase):
@@ -36,6 +36,16 @@ class VideoSlideLayoutTests(unittest.TestCase):
         self.assertIn("brócolis", tags)
         self.assertNotIn("salada de legumes", [tag.lower() for tag in tags])
         self.assertNotIn("legumes grelhados", [tag.lower() for tag in tags])
+
+    def test_upload_requires_recipe_keyword_in_synchronized_subtitles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            video = Path(directory) / "recipe.mp4"
+            subtitles = video.with_suffix(".srt")
+            subtitles.write_text("1\\n00:00:00,000 --> 00:00:03,000\\nSopa Cremosa de Brócolis.\\n", encoding="utf-8")
+            metadata = {"primary_keyword": "Sopa Cremosa de Brócolis", "spoken_keyword": "Sopa Cremosa de Brócolis"}
+            validate_spoken_keyword(video, metadata)
+            with self.assertRaisesRegex(RuntimeError, "não aparece na legenda"):
+                validate_spoken_keyword(video, {"primary_keyword": "receita de peixe", "spoken_keyword": "receita de peixe"})
 
     def test_short_content_keeps_standard_typography(self):
         layout = fit_slide_content(self.draw, "Receita do dia", ["Uma receita simples e saborosa."], 850)
