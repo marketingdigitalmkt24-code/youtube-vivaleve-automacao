@@ -8,6 +8,8 @@ CATALOG = Path(__file__).resolve().parents[1] / "data" / "recipes.json"
 class RecipeCatalogIntegrityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if not CATALOG.is_file():
+            raise unittest.SkipTest("Catálogo completo é privado; validado no workflow com checkout temporário.")
         cls.data = json.loads(CATALOG.read_text(encoding="utf-8"))
         cls.recipes = cls.data["recipes"]
 
