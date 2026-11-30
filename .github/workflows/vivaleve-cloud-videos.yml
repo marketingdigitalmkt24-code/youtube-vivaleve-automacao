@@ -62,6 +62,7 @@ jobs:
     env:
       VIVALEVE_PRIVATE_REPOSITORY: marketingdigitalmkt24-code/emagrecer-vivaleve
       VIVALEVE_SOURCE_TOKEN: ${{ secrets.VIVALEVE_SOURCE_TOKEN }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
       YOUTUBE_UPLOAD_ENABLED: ${{ secrets.YOUTUBE_UPLOAD_ENABLED }}
       YOUTUBE_REAL_UPLOADS_ALLOWED: "true"
       YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
