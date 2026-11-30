@@ -19,9 +19,7 @@ on:
       - "video-automation/scripts/**"
       - "video-automation/config/**"
       - "video-automation/requirements-cloud.txt"
-  schedule:
-    # 09h, 13h e 19h em America/Sao_Paulo (UTC-3)
-    - cron: "0 12,16,22 * * *"
+  # Agendamento automático será reativado após o teste manual dry-run.
   workflow_dispatch:
     inputs:
       date:
