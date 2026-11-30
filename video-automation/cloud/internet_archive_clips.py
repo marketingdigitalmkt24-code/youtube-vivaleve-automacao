@@ -32,6 +32,8 @@ ACTIONS = {
     "slicing", "peel", "peeled", "peeling", "dice", "diced", "steamed",
     "steam", "simmer", "simmering", "simmered", "whisk", "whisking",
     "blend", "blending", "blended", "pour", "pouring",
+    "steep", "steeping", "steeped", "brew", "brewing", "brewed",
+    "infuse", "infusing", "infused", "squeeze", "squeezing", "squeezed",
 }
 
 
@@ -58,36 +60,72 @@ def _tokens(value):
 
 
 def _recipe_footage_compatible(title, description, recipe_title, ingredients):
-    tokens=_tokens(str(title)+" "+str(description))
-    # Reject catalog noise that mentions an ingredient/action but is not cooking footage.
-    suspicious={"aumsum","zoo","shorts","short","animation","animated",
-      "cartoon","illustration","hermaphrodite","gameplay","toy","kids",
-      "children","commercial","advert"}
+    """Require real food-preparation context; licenses and loose word matches are insufficient."""
+    source = str(title) + " " + str(description)
+    tokens = _tokens(source)
+    suspicious = {
+        "aumsum", "zoo", "shorts", "short", "animation", "animated", "cartoon",
+        "illustration", "hermaphrodite", "gameplay", "toy", "kids", "children",
+        "commercial", "advert", "music", "musical", "song", "songs", "sing",
+        "singing", "singer", "soundtrack", "concert", "radio", "television",
+        "movie", "movies", "film", "vhs", "ragtime", "cowboy", "chipmunks",
+        "instrument", "instrumental", "band", "album", "performance", "theatre",
+        "theater", "sports", "football", "basketball", "baseball", "wrestling",
+        "wildlife", "animal", "animals", "bird", "birds", "tiger", "lion",
+    }
     if tokens & suspicious:
         return False
-    recipe_tokens=_tokens(recipe_title)
-    translated={"sopa":"soup","sopas":"soup","ensopado":"stew","salada":"salad",
-      "saladas":"salad","vitamina":"smoothie","suco":"juice","macarrao":"pasta",
-      "arroz":"rice","paella":"rice","pao":"bread","bolo":"cake"}
-    recipe_tokens |= {translated[token] for token in list(recipe_tokens) if token in translated}
-    dish_terms={"soup","stew","salad","smoothie","juice","pasta","rice","curry","bread","cake"}
-    dish=next((term for term in recipe_tokens if term in dish_terms),"")
-    incompatible={
-      "soup":{"salad","fries","burger","pizza","sandwich","picadillo","giniling","casserole"},
-      "stew":{"salad","fries","burger","pizza","sandwich","smoothie","juice"},
-      "salad":{"soup","stew","fries","burger","pizza","casserole"},
-      "smoothie":{"soup","stew","salad","fries","roast","grilled"},
-      "juice":{"soup","stew","salad","fries","roast","grilled"},
-      "pasta":{"salad","smoothie","juice","fries"},
-      "rice":{"salad","smoothie","juice","fries","cake"},
+
+    recipe_tokens = _tokens(recipe_title)
+    translated = {
+        "sopa": "soup", "sopas": "soup", "ensopado": "stew",
+        "salada": "salad", "saladas": "salad", "vitamina": "smoothie",
+        "suco": "juice", "macarrao": "pasta", "arroz": "rice",
+        "pa": "bread", "bolo": "cake", "cha": "tea", "cafe": "coffee",
     }
-    if dish and tokens & incompatible.get(dish,set()):
+    recipe_tokens |= {translated[token] for token in list(recipe_tokens) if token in translated}
+    dish_terms = {
+        "soup", "stew", "salad", "smoothie", "juice", "pasta", "rice",
+        "curry", "bread", "cake", "tea", "coffee", "infusion", "drink",
+    }
+    dish = next((term for term in recipe_tokens if term in dish_terms), "")
+
+    incompatible = {
+        "soup": {"salad", "fries", "burger", "pizza", "sandwich", "picadillo", "giniling", "casserole"},
+        "stew": {"salad", "fries", "burger", "pizza", "sandwich", "smoothie", "juice"},
+        "salad": {"soup", "stew", "fries", "burger", "pizza", "casserole"},
+        "smoothie": {"soup", "stew", "salad", "fries", "roast", "grilled"},
+        "juice": {"soup", "stew", "salad", "fries", "roast", "grilled"},
+        "pasta": {"salad", "smoothie", "juice", "fries"},
+        "rice": {"salad", "smoothie", "juice", "fries", "cake"},
+        "tea": {"soup", "stew", "salad", "burger", "pizza", "fries", "pasta", "cake"},
+        "coffee": {"soup", "stew", "salad", "burger", "pizza", "fries", "pasta"},
+    }
+    if dish and tokens & incompatible.get(dish, set()):
         return False
-    aliases={"pork":{"pork","pig","ham","bacon","sausage","giniling"},
-      "beef":{"beef","steak","cow","veal"},"chicken":{"chicken","poultry"},
-      "turkey":{"turkey"},"fish":{"fish","salmon","tuna","cod"},
-      "shrimp":{"shrimp","prawn"},"lamb":{"lamb","mutton"}}
-    declared=set(ingredients)
+
+    # A source must describe food, a kitchen, a recipe ingredient, or a cooking action.
+    # A random occurrence of "cut" in a movie/children's program is not cooking evidence.
+    food_context = {
+        "food", "foods", "recipe", "recipes", "kitchen", "cooking", "cook",
+        "cooked", "cooks", "ingredient", "ingredients", "meal", "meals",
+        "dish", "dishes", "tea", "coffee", "cinnamon", "lemon", "kettle",
+        "water", "infusion", "steep", "steeping", "brew", "brewing",
+        "boil", "boiling", "pour", "pouring", "chop", "chopping", "fry",
+        "frying", "stir", "stirring", "bake", "baking", "simmer", "simmering",
+        "vegetable", "vegetables", "fruit", "fruits", "meat", "fish",
+    }
+    if not (tokens & food_context):
+        return False
+
+    aliases = {
+        "pork": {"pork", "pig", "ham", "bacon", "sausage", "giniling"},
+        "beef": {"beef", "steak", "cow", "veal"},
+        "chicken": {"chicken", "poultry"}, "turkey": {"turkey"},
+        "fish": {"fish", "salmon", "tuna", "cod"},
+        "shrimp": {"shrimp", "prawn"}, "lamb": {"lamb", "mutton"},
+    }
+    declared = set(ingredients)
     for protein, words in aliases.items():
         if tokens & words and not (declared & words) and protein not in declared:
             return False
