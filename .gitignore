@@ -1,0 +1,12 @@
+.env
+*.token
+*.jsonl
+credentials.json
+token.json
+output/
+video-automation/output/
+video-automation/data/recipes.json
+private-source/
+__pycache__/
+.venv/
+*.pyc

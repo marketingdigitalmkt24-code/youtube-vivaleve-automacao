@@ -1,0 +1,208 @@
+name: VivaLeve — automação de vídeos
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/vivaleve-cloud-videos.yml"
+      - "video-automation/cloud/**"
+      - "video-automation/tests/**"
+      - "video-automation/scripts/**"
+      - "video-automation/config/**"
+      - "video-automation/requirements.txt"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/vivaleve-cloud-videos.yml"
+      - "video-automation/cloud/**"
+      - "video-automation/tests/**"
+      - "video-automation/scripts/**"
+      - "video-automation/config/**"
+      - "video-automation/requirements.txt"
+  schedule:
+    # 09h, 13h e 19h em America/Sao_Paulo (UTC-3)
+    - cron: "0 12,16,22 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Data local (YYYY-MM-DD); vazio = hoje"
+        required: false
+        type: string
+      slot:
+        description: "1=09h, 2=13h, 3=19h"
+        required: false
+        type: choice
+        options: ["1", "2", "3"]
+      recipe_id:
+        description: "ID opcional de receita"
+        required: false
+        type: string
+      dry_run:
+        description: "Apenas gerar e validar; não enviar ao YouTube"
+        required: true
+        type: boolean
+        default: true
+      publish_public:
+        description: "Autorizar publicação pública (somente se dry_run=false)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vivaleve-video-generation
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VIVALEVE_PRIVATE_REPOSITORY: marketingdigitalmkt24-code/emagrecer-vivaleve
+      VIVALEVE_SOURCE_TOKEN: ${{ secrets.VIVALEVE_SOURCE_TOKEN }}
+      YOUTUBE_UPLOAD_ENABLED: ${{ secrets.YOUTUBE_UPLOAD_ENABLED }}
+      YOUTUBE_REAL_UPLOADS_ALLOWED: "true"
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_CHANNEL_ID: UCY3xA7DHiiD-8gTeVAcWNgg
+      VIVALEVE_SITE_URL: https://viverleve.site/?utm_source=youtube
+    steps:
+      - name: Checkout da automação pública
+        uses: actions/checkout@v6
+      - name: Verificar acesso ao catálogo privado
+        shell: bash
+        run: |
+          if [ -z "$VIVALEVE_SOURCE_TOKEN" ]; then
+            echo "::error::Configure VIVALEVE_SOURCE_TOKEN com acesso Contents read/write ao repositório privado emagrecer-vivaleve."
+            exit 1
+          fi
+      - name: Buscar somente o catálogo no repositório privado
+        uses: actions/checkout@v6
+        with:
+          repository: marketingdigitalmkt24-code/emagrecer-vivaleve
+          ref: main
+          token: ${{ secrets.VIVALEVE_SOURCE_TOKEN }}
+          path: private-source
+          sparse-checkout: video-automation/data/recipes.json
+          sparse-checkout-cone-mode: false
+      - name: Preparar Python e dependências do sistema
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Instalar FFmpeg e Tesseract
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg tesseract-ocr
+          python -m pip install --upgrade pip
+          python -m pip install -r video-automation/requirements.txt
+      - name: Disponibilizar catálogo somente no runner
+        run: |
+          mkdir -p video-automation/data
+          cp private-source/video-automation/data/recipes.json video-automation/data/recipes.json
+          test -s video-automation/data/recipes.json
+      - name: Testes unitários
+        run: python -m unittest discover -s video-automation/tests -v
+      - name: Validar catálogo privado
+        run: python video-automation/scripts/validate_recipe_catalog.py
+      - name: Gerar vídeo horizontal 16:9
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        env:
+          VIVALEVE_TTS_VOICE: pt-BR-FranciscaNeural
+          VIDEO_DATE: ${{ inputs.date }}
+          VIDEO_SLOT: ${{ inputs.slot }}
+          VIDEO_RECIPE_ID: ${{ inputs.recipe_id }}
+        run: |
+          args=()
+          if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
+          if [[ "$VIDEO_SLOT" =~ ^[1-3]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [ -n "$VIDEO_RECIPE_ID" ]; then args+=(--recipe-id "$VIDEO_RECIPE_ID"); fi
+          python video-automation/cloud/generate_slideshow.py "${args[@]}"
+      - name: Gerar thumbnail
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        run: python video-automation/cloud/generate_thumbnail.py --directory video-automation/output/cloud
+      - name: Validar MP4, áudio, legenda e evidências de geração
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        env:
+          VIDEO_DATE: ${{ inputs.date }}
+          VIDEO_SLOT: ${{ inputs.slot }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from datetime import datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          root = Path("video-automation/output/cloud")
+          day = os.environ.get("VIDEO_DATE") or datetime.now(ZoneInfo("America/Sao_Paulo")).date().isoformat()
+          slot = os.environ.get("VIDEO_SLOT", "").strip()
+          candidates = []
+          for video in (root / day).glob("*.mp4"):
+              sidecar = video.with_suffix(".json")
+              if not sidecar.is_file():
+                  continue
+              meta = json.loads(sidecar.read_text(encoding="utf-8"))
+              if not slot or str(meta.get("slot")) == slot:
+                  candidates.append((video, meta))
+          if not candidates:
+              raise SystemExit(f"Nenhum MP4 encontrado para data={day}, slot={slot or 'automático'}")
+          if slot and len(candidates) != 1:
+              raise SystemExit(f"Esperado 1 MP4 para slot={slot}; encontrados {len(candidates)}")
+          candidates.sort(key=lambda item: item[0].stat().st_mtime, reverse=True)
+          video, meta = candidates[0]
+          probe = json.loads(subprocess.check_output([
+              "ffprobe", "-v", "error", "-show_entries",
+              "format=duration:stream=codec_type,codec_name,width,height",
+              "-of", "json", str(video)
+          ], text=True))
+          streams = probe.get("streams", [])
+          image = next((s for s in streams if s.get("codec_type") == "video"), None)
+          audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
+          duration = float(probe.get("format", {}).get("duration", 0))
+          if not image or image.get("codec_name") != "h264" or (image.get("width"), image.get("height")) != (1920,1080):
+              raise SystemExit("Vídeo deve ser H.264 1920x1080")
+          if not audio or audio.get("codec_name") != "aac" or duration <= 0:
+              raise SystemExit("Áudio AAC ou duração inválida")
+          srt = video.with_suffix(".srt")
+          if not srt.is_file() or srt.stat().st_size < 20 or not meta.get("captions_synced"):
+              raise SystemExit("Legenda sincronizada ausente")
+          for field in ("trend_report", "cookcut_shot_plan"):
+              path = video.parent / str(meta.get(field, ""))
+              if not meta.get(field) or not path.is_file():
+                  raise SystemExit(f"Evidência ausente: {field}")
+          credits = meta.get("video_credits") or []
+          if len(credits) < 2 or any(not x.get("license") or not x.get("url") for x in credits):
+              raise SystemExit("É necessário comprovar licença e origem de ao menos dois clipes")
+          print(f"VIDEO_VALIDATED: {video} | 1920x1080 H.264/AAC | {duration:.1f}s | legendas e licenças OK")
+          PY
+      - name: Arquivar vídeo e ledger no repositório privado
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        env:
+          VIDEO_DATE: ${{ inputs.date }}
+          VIDEO_SLOT: ${{ inputs.slot }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(--directory video-automation/output/cloud)
+          if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
+          if [[ "$VIDEO_SLOT" =~ ^[1-3]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$INPUT_DRY_RUN" == "true" ]]; then args+=(--dry-run); fi
+          python video-automation/cloud/archive_github_release.py "${args[@]}"
+      - name: Validar ou publicar no YouTube
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        env:
+          VIDEO_DATE: ${{ inputs.date }}
+          VIDEO_SLOT: ${{ inputs.slot }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_PUBLISH_PUBLIC: ${{ inputs.publish_public }}
+          YOUTUBE_PUBLIC_PUBLISH_APPROVED: ${{ github.event_name == 'schedule' || inputs.publish_public }}
+        run: |
+          args=(--directory video-automation/output/cloud)
+          if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
+          if [[ "$VIDEO_SLOT" =~ ^[1-3]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$INPUT_DRY_RUN" == "true" ]]; then
+            args+=(--dry-run)
+          elif [[ "$GITHUB_EVENT_NAME" == "schedule" || "$INPUT_PUBLISH_PUBLIC" == "true" ]]; then
+            args+=(--publish-public)
+          fi
+          python video-automation/cloud/publish_youtube_private.py "${args[@]}"

@@ -1,0 +1,19 @@
+{
+  "timezone": "America/Sao_Paulo",
+  "daily_videos": 3,
+  "publish_times": [
+    "09:00",
+    "13:00",
+    "19:00"
+  ],
+  "destinations": [
+    "youtube"
+  ],
+  "require_review_before_first_live_publish": true,
+  "format": {
+    "aspect_ratio": "16:9",
+    "width": 1920,
+    "height": 1080,
+    "container": "mp4"
+  }
+}

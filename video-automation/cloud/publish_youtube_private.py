@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""Validate and publish VivaLeve landscape recipe teasers after automated quality gates.
+
+Scheduled releases publish publicly; validation pushes remain private.
+Use --dry-run to validate the batch without OAuth credentials or API calls.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+from urllib.parse import quote
+from pathlib import Path
+
+import requests
+from archive_github_release import find_release_by_tag, find_releases_by_tag, list_release_asset_names, request as github_request
+
+
+def load_batch(root: Path, date_filter: str = "", slot_filter: str = "") -> list[tuple[Path, dict]]:
+    """Select only this run's generated date/slot, not historical MP4s."""
+    date_filter = date_filter or datetime.now(ZoneInfo("America/Sao_Paulo")).date().isoformat()
+    batch = []
+    for video in sorted(root.rglob("*.mp4")):
+        metadata_path = video.with_suffix(".json")
+        if not metadata_path.is_file():
+            continue
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        if date_filter and str(metadata.get("date", "")) != date_filter:
+            continue
+        if slot_filter and str(metadata.get("slot", "")) != slot_filter:
+            continue
+        if not metadata.get("title") or not metadata.get("recipe_id"):
+            raise ValueError(f"Invalid metadata: {metadata_path}")
+        if video.stat().st_size < 100_000:
+            raise ValueError(f"Video is unexpectedly small: {video}")
+        batch.append((video, metadata))
+    if not slot_filter and batch:
+        batch.sort(key=lambda item: item[0].stat().st_mtime, reverse=True)
+        batch = batch[:1]
+    if len(batch) != 1:
+        raise ValueError(f"Expected exactly 1 MP4 for date={date_filter or 'any'} slot={slot_filter or 'any'} in {root}; found {len(batch)}")
+    return batch
+
+
+def select_target_channel(channels: list[dict], expected_channel_id: str) -> dict:
+    """Return only the configured channel; never fall back to the first OAuth result."""
+    if not expected_channel_id:
+        raise ValueError("YOUTUBE_CHANNEL_ID is required for real uploads")
+    matches = [item for item in channels if item.get("id") == expected_channel_id]
+    if len(matches) != 1:
+        available = [item.get("id", "<missing-id>") for item in channels]
+        raise RuntimeError(
+            f"OAuth did not return configured channel {expected_channel_id}; "
+            f"available channel IDs: {available}. No video was uploaded."
+        )
+    return matches[0]
+
+
+def youtube_marker_name(metadata: dict) -> str:
+    date = str(metadata.get("date", ""))
+    slot = int(metadata.get("slot", 0))
+    recipe_id = str(metadata.get("recipe_id", ""))
+    if len(date) != 10 or slot not in (1, 2, 3) or not recipe_id:
+        raise ValueError("YouTube idempotency requires ISO date, slot 1-3 and recipe_id")
+    safe_recipe_id = re.sub(r"[^A-Za-z0-9_-]", "-", recipe_id)
+    format_suffix = "-landscape" if metadata.get("video_format") == "landscape_16_9" else ""
+    return f"youtube-uploaded-{date}-slot-{slot}-{safe_recipe_id}{format_suffix}.json"
+
+
+def has_youtube_marker(existing_names: set[str], marker_name: str) -> bool:
+    return marker_name in existing_names
+
+
+def youtube_release_state(metadata: dict):
+    repository = os.getenv("VIVALEVE_PRIVATE_REPOSITORY", "marketingdigitalmkt24-code/emagrecer-vivaleve").strip()
+    token = os.getenv("VIVALEVE_SOURCE_TOKEN", "").strip() or os.getenv("GITHUB_TOKEN", "").strip()
+    if not repository or not token:
+        raise RuntimeError("GITHUB_REPOSITORY and GITHUB_TOKEN are required for YouTube duplicate protection")
+    month_tag = f"vivaleve-archive-{str(metadata['date'])[:7]}"
+    session = requests.Session()
+    session.headers.update({
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    })
+    releases = find_releases_by_tag(session, repository, month_tag)
+    drafts = [item for item in releases if item.get("draft")]
+    if not drafts:
+        raise RuntimeError(f"Private draft archive {month_tag} not found; refusing YouTube upload")
+    release = max(drafts, key=lambda item: item.get("created_at", ""))
+    # Preserve the duplicate-upload ledger across all releases sharing this tag.
+    names = list_release_asset_names(session, repository, releases)
+    return session, release, names
+
+
+def record_youtube_upload(session, release: dict, marker_name: str, metadata: dict, video_id: str, channel_id: str, privacy_status: str):
+    payload = {
+        "date": metadata["date"],
+        "slot": int(metadata["slot"]),
+        "recipe_id": metadata["recipe_id"],
+        "channel_id": channel_id,
+        "video_id": video_id,
+        "privacy_status": privacy_status,
+        "uploaded_at": datetime.now(timezone.utc).isoformat(),
+    }
+    upload_base = release["upload_url"].split("{", 1)[0]
+    upload_url = f"{upload_base}?name={quote(marker_name, safe='')}"
+    github_request(
+        session, "POST", upload_url,
+        headers={"Content-Type": "application/json"},
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+    )
+
+
+def find_uploaded_marker(youtube, uploads_playlist: str, marker: str) -> str | None:
+    page_token = None
+    while True:
+        response = youtube.playlistItems().list(
+            part="snippet", playlistId=uploads_playlist, maxResults=50, pageToken=page_token
+        ).execute()
+        for item in response.get("items", []):
+            snippet = item.get("snippet", {})
+            if marker in snippet.get("description", ""):
+                resource = snippet.get("resourceId", {})
+                return resource.get("videoId")
+        page_token = response.get("nextPageToken")
+        if not page_token:
+            return None
+
+
+PUBLIC_SITE_URL = "https://viverleve.site/?utm_source=youtube"
+
+
+def sanitize_public_description(description: str) -> str:
+    """Remove internal upload/ledger identifiers from any public-facing description."""
+    forbidden = re.compile(
+        r"VIVALEVE_UPLOAD_ID|UPLOAD_ID|Código interno|youtube-uploaded-",
+        flags=re.IGNORECASE,
+    )
+    return "\n".join(
+        line for line in str(description).splitlines()
+        if not forbidden.search(line)
+    ).strip()
+
+
+def build_description(metadata: dict) -> str:
+    """SEO teaser description; internal IDs and stock credits are never public."""
+    title = str(metadata.get("title") or "receita prática")
+    parts = [
+        f"Conheça esta inspiração de {title}, uma receita prática para variar o cardápio.",
+        "",
+        "Este vídeo é uma prévia. A receita completa, com ingredientes, quantidades e modo de preparo detalhado, está no e-book VivaLeve.",
+        "",
+        "📘 ACESSE O E-BOOK E VEJA A RECEITA COMPLETA:",
+        PUBLIC_SITE_URL,
+        "",
+        "Inscreva-se no canal VivaLeve para mais ideias de receitas e alimentação equilibrada.",
+        "",
+        "#VivaLeve #ReceitasFaceis #ReceitasPraticas #SaladaDeLegumes"
+    ]
+    return sanitize_public_description("\n".join(parts))
+
+def resolve_privacy_status(publish_public: bool, explicit_approval: bool) -> str:
+    if publish_public and not explicit_approval:
+        raise PermissionError("Publicação pública exige autorização explícita nesta execução.")
+    return "public" if publish_public else "private"
+
+
+def require_real_uploads_enabled() -> None:
+    """Fail closed unless the repository workflow explicitly enables real uploads."""
+    if os.getenv("YOUTUBE_REAL_UPLOADS_ALLOWED", "").strip().lower() != "true":
+        raise PermissionError(
+            "Uploads reais do YouTube estão desativados; mantenha o dry-run até uma reativação humana explícita."
+        )
+
+
+def is_publication_eligible(metadata: dict) -> bool:
+    """Only a validated, captioned landscape teaser with an ebook CTA can publish automatically."""
+    return (
+        metadata.get("content_type") == "recipe_teaser"
+        and metadata.get("ebook_cta") is True
+        and metadata.get("video_format") == "landscape_16_9"
+        and metadata.get("video_width") == 1920
+        and metadata.get("video_height") == 1080
+        and metadata.get("captions_synced") is True
+        and metadata.get("full_recipe_disclosed") is False
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--directory", type=Path, required=True)
+    parser.add_argument("--date", default=os.getenv("VIDEO_DATE", ""))
+    parser.add_argument("--slot", default=os.getenv("VIDEO_SLOT", ""))
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--publish-public", action="store_true", help="Publicar publicamente; exige autorização explícita do workflow_dispatch.")
+    args = parser.parse_args()
+    if not args.dry_run:
+        try:
+            require_real_uploads_enabled()
+        except PermissionError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+    try:
+        privacy_status = resolve_privacy_status(args.publish_public, os.getenv("YOUTUBE_PUBLIC_PUBLISH_APPROVED", "").strip().lower() == "true")
+    except PermissionError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    try:
+        batch = load_batch(args.directory, args.date, args.slot)
+        # Public auto-publishing is allowed only for validated teaser assets.
+        # Full recipes, missing ebook CTAs, wrong format, or unsynchronized captions fail closed.
+        if not args.dry_run and privacy_status == "public":
+            ineligible = [
+                str(metadata.get("recipe_id") or video.name)
+                for video, metadata in batch
+                if not is_publication_eligible(metadata)
+            ]
+            if ineligible:
+                raise PermissionError(
+                    "Publicação automática bloqueada: vídeos fora dos critérios de teaser validado: "
+                    + ", ".join(ineligible)
+                )
+        youtube = None
+        if not args.dry_run:
+            from google.oauth2.credentials import Credentials
+            from googleapiclient.discovery import build
+
+            credentials = Credentials(
+                token=None,
+                refresh_token=os.environ["YOUTUBE_REFRESH_TOKEN"],
+                token_uri="https://oauth2.googleapis.com/token",
+                client_id=os.environ["YOUTUBE_CLIENT_ID"],
+                client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],
+                scopes=[
+                    "https://www.googleapis.com/auth/youtube.upload",
+                    "https://www.googleapis.com/auth/youtube.readonly",
+                ],
+            )
+            youtube = build("youtube", "v3", credentials=credentials, cache_discovery=False)
+            expected_channel_id = os.environ.get("YOUTUBE_CHANNEL_ID", "").strip()
+            channels = youtube.channels().list(part="id,contentDetails", mine=True).execute()
+            channel = select_target_channel(channels.get("items", []), expected_channel_id)
+            uploads_playlist = channel["contentDetails"]["relatedPlaylists"]["uploads"]
+            print(f"YOUTUBE_TARGET_CHANNEL_OK: {expected_channel_id}")
+            channel_id = channel["id"]
+
+        for video, metadata in batch:
+            title = f"{metadata['title']}: receita prática e colorida | VivaLeve"
+            description = build_description(metadata)
+            thumbnail = video.with_suffix(".jpg")
+            if not thumbnail.is_file():
+                raise FileNotFoundError(f"Missing YouTube thumbnail: {thumbnail}")
+            title_words = re.findall(r"[A-Za-zÀ-ÿ0-9]+", str(metadata["title"]).lower())
+            tags = list(dict.fromkeys(["VivaLeve", "receita fácil", "receitas fáceis", "receita prática", "receitas saudáveis", "salada de legumes", "legumes grelhados", str(metadata["title"]), *title_words]))
+            print(f"READY: {video.name} | {title} | thumbnail={thumbnail.name} | {video.stat().st_size} bytes")
+            if args.dry_run:
+                continue
+
+            marker_name = youtube_marker_name(metadata)
+            marker = f"VIVALEVE_UPLOAD_ID:{metadata['date']}:{int(metadata['slot'])}:{metadata['recipe_id']}"
+            if metadata.get("video_format") == "landscape_16_9":
+                marker += ":landscape"
+            session, release, existing_names = youtube_release_state(metadata)
+            if has_youtube_marker(existing_names, marker_name):
+                print(f"YOUTUBE_SKIP_DUPLICATE: {marker_name}")
+                continue
+
+            existing_video_id = find_uploaded_marker(youtube, uploads_playlist, marker)
+            if existing_video_id:
+                record_youtube_upload(session, release, marker_name, metadata, existing_video_id, channel_id, privacy_status)
+                print(f"YOUTUBE_LEDGER_REPAIRED: {existing_video_id} ({marker_name})")
+                continue
+
+            from googleapiclient.http import MediaFileUpload
+
+            # The upload ID stays only in the private GitHub Release ledger.
+            # Sanitize again at the final boundary before sending data to YouTube.
+            description = sanitize_public_description(description)[:5000]
+            upload_request = youtube.videos().insert(
+                part="snippet,status",
+                body={
+                    "snippet": {
+                        "title": title[:100],
+                        "description": description[:5000],
+                        "categoryId": "26",
+                        "tags": tags[:20],
+                    },
+                    "status": {
+                        "privacyStatus": privacy_status,
+                        "selfDeclaredMadeForKids": False,
+                    },
+                },
+                media_body=MediaFileUpload(str(video), mimetype="video/mp4", resumable=True),
+                notifySubscribers=False,
+            )
+            response = upload_request.execute()
+            video_id = response.get("id")
+            if not video_id:
+                raise RuntimeError(f"YouTube did not return a video ID for {video.name}")
+            youtube.thumbnails().set(
+                videoId=video_id,
+                media_body=MediaFileUpload(str(thumbnail), mimetype="image/jpeg"),
+            ).execute()
+            print(f"YOUTUBE_THUMBNAIL_SET: {video_id}")
+            record_youtube_upload(session, release, marker_name, metadata, video_id, channel_id, privacy_status)
+            print(f"YOUTUBE_{privacy_status.upper()}_UPLOAD_OK: {video_id}; ledger={marker_name}")
+
+        if args.dry_run:
+            print("DRY RUN OK: 1 video and metadata validated; no OAuth or upload performed.")
+        return 0
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
