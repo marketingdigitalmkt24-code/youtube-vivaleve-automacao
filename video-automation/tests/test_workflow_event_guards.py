@@ -10,8 +10,10 @@ class WorkflowEventGuardTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         cls.workflow = (root / ".github" / "workflows" / "vivaleve-cloud-videos.yml").read_text(encoding="utf-8")
 
-    def test_schedule_keeps_three_brasilia_slots(self):
-        self.assertIn('cron: "0 12,16,22 * * *"', self.workflow)
+    def test_schedule_is_paused_but_brasilia_slots_are_preserved(self):
+        self.assertIn('# Agendamento automático será reativado após o teste manual dry-run.', self.workflow)
+        self.assertNotIn('    - cron: "0 12,16,22 * * *"', self.workflow)
+        self.assertIn('09h, 13h e 19h', (Path(__file__).resolve().parents[2] / "video-automation" / "config" / "schedule.json").read_text(encoding="utf-8"))
 
     def test_public_repo_never_stores_private_catalog_or_video_artifacts(self):
         self.assertIn("sparse-checkout: video-automation/data/recipes.json", self.workflow)
