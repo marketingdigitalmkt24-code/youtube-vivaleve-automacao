@@ -30,10 +30,10 @@ on:
         required: false
         type: string
       slot:
-        description: "1=08h, 2=11h, 3=14h, 4=17h, 5=20h"
+        description: "1=08h, 2=11h, 3=14h, 4=16h30, 5=17h, 6=20h"
         required: false
         type: choice
-        options: ["1", "2", "3", "4", "5"]
+        options: ["1", "2", "3", "4", "5", "6"]
       recipe_id:
         description: "ID opcional de receita"
         required: false
@@ -90,7 +90,7 @@ jobs:
           now = datetime.now(ZoneInfo("America/Sao_Paulo"))
           slot = int(requested) if event == "workflow_dispatch" and requested else 0
           if event == "schedule":
-              times = [(8,0),(11,0),(14,0),(17,0),(20,0)]
+              times = [(8,0),(11,0),(14,0),(16,30),(17,0),(20,0)]
               current = now.hour * 60 + now.minute
               due = [(i + 1, h * 60 + m) for i, (h, m) in enumerate(times)
                      if 0 <= current - (h * 60 + m) <= 29]
