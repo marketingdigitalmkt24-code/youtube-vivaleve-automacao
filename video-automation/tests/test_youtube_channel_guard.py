@@ -1,11 +1,30 @@
 import sys
 import unittest
+import tempfile
 from pathlib import Path
 
 CLOUD_DIR = Path(__file__).resolve().parents[1] / "cloud"
 sys.path.insert(0, str(CLOUD_DIR))
 
-from publish_youtube_private import select_target_channel
+from publish_youtube_private import select_target_channel, validate_spoken_keyword
+
+
+
+class SpokenKeywordValidationTests(unittest.TestCase):
+    def test_keyword_can_span_multiple_srt_caption_cues(self):
+        with tempfile.TemporaryDirectory() as directory:
+            video = Path(directory) / "video.mp4"
+            video.write_bytes(b"placeholder")
+            video.with_suffix(".srt").write_text(
+                "1\\n00:00:00,000 --> 00:00:02,000\\nChá Verde com\\n\\n"
+                "2\\n00:00:02,000 --> 00:00:04,000\\nCanela e Limão.\\n",
+                encoding="utf-8",
+            )
+            keyword = "Chá Verde com Canela e Limão"
+            validate_spoken_keyword(video, {
+                "primary_keyword": keyword,
+                "spoken_keyword": keyword,
+            })
 
 
 class SelectTargetChannelTests(unittest.TestCase):
