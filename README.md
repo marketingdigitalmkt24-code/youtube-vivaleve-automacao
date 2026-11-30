@@ -5,7 +5,7 @@ Este repositório público contém exclusivamente o código e os workflows de ge
 ## Rotina
 
 - Geração horizontal 16:9 (1920×1080), com narração pt-BR, legendas sincronizadas, thumbnail, SEO e busca de referências.
-- Execuções agendadas: 09h, 13h e 19h (`America/Sao_Paulo`; cron UTC 12h, 16h e 22h).
+- Execuções agendadas: **08h, 11h, 14h, 17h e 20h**, todos os dias (`America/Sao_Paulo`; cron UTC 11h, 14h, 17h, 20h e 23h). São cinco vídeos por dia.
 - Execuções manuais começam em dry-run e não publicam. Para upload privado, desmarque dry-run e mantenha publicação pública desmarcada. A publicação pública manual exige autorização explícita.
 - O agendamento publica automaticamente após passar por todas as validações.
 
