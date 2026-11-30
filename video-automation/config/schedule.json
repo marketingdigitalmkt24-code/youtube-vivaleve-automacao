@@ -11,7 +11,7 @@
   "destinations": [
     "youtube"
   ],
-  "require_review_before_first_live_publish": true,
+  "require_review_before_first_live_publish": false,
   "format": {
     "aspect_ratio": "16:9",
     "width": 1920,
