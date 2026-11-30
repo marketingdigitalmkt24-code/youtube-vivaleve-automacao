@@ -94,7 +94,7 @@ jobs:
               current = now.hour * 60 + now.minute
               due = [(i + 1, h * 60 + m) for i, (h, m) in enumerate(times)
                      if 0 <= current - (h * 60 + m) <= 35]
-              due.sort(key=lambda item: item[1])
+              due.sort(key=lambda item: item[1], reverse=True)
               slot = due[0][0] if due else 0
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"slot={slot}\n")
