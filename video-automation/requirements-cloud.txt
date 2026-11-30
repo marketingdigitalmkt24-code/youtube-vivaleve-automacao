@@ -1,3 +1,6 @@
 requests>=2.32,<3
 Pillow>=10.0,<13
 edge-tts>=7.0,<8
+google-api-python-client>=2.150,<3
+google-auth-httplib2>=0.2,<1
+google-auth-oauthlib>=1.2,<2
