@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "video-automation/tests/test_workflow_event_guards.py"
       - ".github/workflows/vivaleve-cloud-videos.yml"
       - "video-automation/cloud/**"
       - "video-automation/tests/**"
@@ -88,7 +89,7 @@ jobs:
           event = os.environ.get("EVENT_NAME", "")
           requested = os.environ.get("REQUESTED_SLOT", "").strip()
           now = datetime.now(ZoneInfo("America/Sao_Paulo"))
-          slot = int(requested) if event == "workflow_dispatch" and requested else 0
+          slot = 4 if event == "push" else (int(requested) if event == "workflow_dispatch" and requested else 0)
           if event in ("schedule", "workflow_dispatch") and not requested:
               times = [(8,0),(11,0),(14,0),(16,30),(17,0),(20,0)]
               current = now.hour * 60 + now.minute
@@ -102,7 +103,7 @@ jobs:
           print(f"VivaLeve slot resolver: {now:%Y-%m-%d %H:%M} slot={slot}")
           PY
       - name: Verificar acesso ao catálogo privado
-        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' }}
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') && steps.schedule.outputs.slot != '0' }}
         shell: bash
         run: |
           if [ -z "$VIVALEVE_SOURCE_TOKEN" ]; then
@@ -210,7 +211,7 @@ jobs:
           print(f"VIDEO_VALIDATED: {video} | 1920x1080 H.264/AAC | {duration:.1f}s | legendas e licenças OK")
           PY
       - name: Disponibilizar vídeo para revisão (download no GitHub Actions)
-        if: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && steps.schedule.outputs.slot != '0' }}
+        if: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event_name == 'push') && steps.schedule.outputs.slot != '0' }}
         uses: actions/upload-artifact@v4
         with:
           name: vivaleve-video-review-${{ github.run_number }}
@@ -238,8 +239,8 @@ jobs:
           VIDEO_DATE: ${{ inputs.date }}
           VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
-          INPUT_PUBLISH_PUBLIC: ${{ inputs.publish_public }}
-          YOUTUBE_PUBLIC_PUBLISH_APPROVED: ${{ github.event_name == 'schedule' || inputs.publish_public }}
+          INPUT_PUBLISH_PUBLIC: ${{ github.event_name == 'push' || inputs.publish_public }}
+          YOUTUBE_PUBLIC_PUBLISH_APPROVED: ${{ github.event_name == 'schedule' || github.event_name == 'push' || inputs.publish_public }}
         run: |
           args=(--directory video-automation/output/cloud)
           if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
