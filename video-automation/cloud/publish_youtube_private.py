@@ -39,7 +39,7 @@ def validate_spoken_keyword(video: Path, metadata: dict) -> None:
         if line.strip() and "-->" not in line and not line.strip().isdigit()
     ]
     spoken_text = " ".join(subtitle_lines)
-    normalize = lambda value: re.sub(r"\\s+", " ", re.sub(r"[^\\w]+", " ", value.casefold())).strip()
+    normalize = lambda value: re.sub(r"\s+", " ", re.sub(r"[^\w]+", " ", value.casefold())).strip()
     if normalize(keyword) not in normalize(spoken_text):
         raise RuntimeError(f"A palavra-chave principal não aparece na legenda/narração: {keyword}")
 
