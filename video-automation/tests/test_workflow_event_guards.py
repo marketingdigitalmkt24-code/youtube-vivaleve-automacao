@@ -18,6 +18,11 @@ class WorkflowEventGuardTests(unittest.TestCase):
             self.assertIn(slot, self.schedule)
         self.assertIn('"daily_videos": 5', self.schedule)
 
+    def test_all_five_slots_are_forwarded_to_youtube_publisher(self):
+        publish_step = self.workflow.split("- name: Validar ou publicar no YouTube", 1)[1]
+        self.assertIn('[[ "$VIDEO_SLOT" =~ ^[1-5]$ ]]', publish_step)
+        self.assertNotIn('[[ "$VIDEO_SLOT" =~ ^[1-3]$ ]]', publish_step)
+
     def test_public_repo_never_stores_private_catalog_or_video_artifacts(self):
         self.assertIn("sparse-checkout: video-automation/data/recipes.json", self.workflow)
         self.assertIn("private-source/video-automation/data/recipes.json", self.workflow)
