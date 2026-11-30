@@ -20,7 +20,9 @@ class WorkflowEventGuardTests(unittest.TestCase):
     def test_public_repo_never_stores_private_catalog_or_video_artifacts(self):
         self.assertIn("sparse-checkout: video-automation/data/recipes.json", self.workflow)
         self.assertIn("private-source/video-automation/data/recipes.json", self.workflow)
-        self.assertNotIn("actions/upload-artifact", self.workflow)
+        self.assertIn("actions/upload-artifact@v4", self.workflow)
+        self.assertIn("retention-days: 7", self.workflow)
+        self.assertIn("Disponibilizar vídeo para revisão", self.workflow)
         self.assertNotIn("publicly accessible", self.workflow.lower())
 
     def test_manual_runs_default_to_dry_run_and_no_publication(self):
