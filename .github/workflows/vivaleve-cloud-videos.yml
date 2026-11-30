@@ -126,7 +126,7 @@ jobs:
         run: |
           args=()
           if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
-          if [[ "$VIDEO_SLOT" =~ ^[1-3]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$VIDEO_SLOT" =~ ^[1-5]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
           if [ -n "$VIDEO_RECIPE_ID" ]; then args+=(--recipe-id "$VIDEO_RECIPE_ID"); fi
           python video-automation/cloud/generate_slideshow.py "${args[@]}"
       - name: Gerar thumbnail
