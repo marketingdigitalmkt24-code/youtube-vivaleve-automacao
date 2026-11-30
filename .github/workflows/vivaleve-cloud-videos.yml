@@ -8,6 +8,7 @@ on:
     - cron: "33 19 * * *"
     - cron: "3 20 * * *"
     - cron: "3 23 * * *"
+    - cron: "45 22 30 11 *" # one-time test: 2026-11-30 19:45 America/Sao_Paulo; guarded by date below
   push:
     branches: [main]
     paths:
@@ -85,6 +86,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           REQUESTED_SLOT: ${{ inputs.slot }}
+          SCHEDULE_CRON: ${{ github.event.schedule }}
         run: |
           python - <<'PY'
           import os
@@ -93,8 +95,14 @@ jobs:
           event = os.environ.get("EVENT_NAME", "")
           requested = os.environ.get("REQUESTED_SLOT", "").strip()
           now = datetime.now(ZoneInfo("America/Sao_Paulo"))
-          slot = int(requested) if event == "workflow_dispatch" and requested else 0
-          if event in ("schedule", "workflow_dispatch") and not requested:
+          cron = os.environ.get("SCHEDULE_CRON", "")
+          minute = now.hour * 60 + now.minute
+          if event == "schedule" and cron == "45 22 30 11 *" and now.date().isoformat() == "2026-11-30":
+              slot = 6 if 19 * 60 + 45 <= minute <= 20 * 60 + 45 else 0
+              print(f"One-time VivaLeve test gate: date={now.date()} slot={slot}")
+          else:
+              slot = int(requested) if event == "workflow_dispatch" and requested else 0
+          if event in ("schedule", "workflow_dispatch") and not requested and slot == 0 and cron != "45 22 30 11 *":
               times = [(8,0),(11,0),(14,0),(16,30),(17,0),(20,0)]
               current = now.hour * 60 + now.minute
               due = [(i + 1, h * 60 + m) for i, (h, m) in enumerate(times)
