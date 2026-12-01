@@ -449,23 +449,36 @@ def find_food_videos(recipe, directory, limit=5):
         )
     return clips,credits
 
-def render_video_clips(clips,audio,out,duration,subtitles=None):
-    """Create a 16:9 landscape montage; discard source audio and use original narration."""
+def render_video_clips(clips,audio,out,duration,subtitles=None,overlays=None):
+    """Create a 16:9 landscape montage; discard source audio and use original narration.
+
+    ``overlays``: optional [{'path': png, 'start': s, 'end': s}] transparent 1920x1080
+    cards (VivaLeve "prévia de criação") faded in/out over the footage, below captions.
+    """
     if len(clips)<2: raise ValueError("At least two video clips required")
     segment=duration/len(clips)
+    overlays=list(overlays or [])
     args=["ffmpeg","-y","-v","error"]
     for clip in clips: args += ["-stream_loop","-1","-i",str(clip)]
     args += ["-i",str(audio)]
+    for item in overlays: args += ["-loop","1","-framerate","30","-t",f"{duration:.3f}","-i",str(item["path"])]
     filters=[]; labels=[]
     for i in range(len(clips)):
         label=f"v{i}"; labels.append(f"[{label}]")
         filters.append(f"[{i}:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps=30,setsar=1,trim=duration={segment:.6f},setpts=PTS-STARTPTS[{label}]")
     filters.append("".join(labels)+f"concat=n={len(clips)}:v=1:a=0[vout]")
     video_map = "[vout]"
+    for k,item in enumerate(overlays):
+        index=len(clips)+1+k
+        start=float(item["start"]); end=float(item["end"]); fade=min(0.35,(end-start)/4)
+        filters.append(f"[{index}:v]format=rgba,fade=t=in:st={start:.3f}:d={fade:.3f}:alpha=1,"
+                       f"fade=t=out:st={max(start,end-fade):.3f}:d={fade:.3f}:alpha=1[ov{k}]")
+        filters.append(f"{video_map}[ov{k}]overlay=0:0:eof_action=pass:enable='between(t,{start:.3f},{end:.3f})'[vo{k}]")
+        video_map=f"[vo{k}]"
     if subtitles:
         subtitle_file = Path(subtitles).resolve().as_posix()
         style = "FontName=Arial,FontSize=26,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BackColour=&H90000000,Bold=1,Outline=2,Shadow=0,Alignment=2,MarginV=55"
-        filters.append(f"[vout]subtitles=filename='{subtitle_file}':force_style='{style}'[vcaption]")
+        filters.append(f"{video_map}subtitles=filename='{subtitle_file}':force_style='{style}'[vcaption]")
         video_map = "[vcaption]"
     args += ["-filter_complex",";".join(filters),"-map",video_map,"-map",f"{len(clips)}:a:0",
       "-t",f"{duration:.3f}","-c:v","libx264","-preset","veryfast","-crf","21",
@@ -482,4 +495,4 @@ def render_video_clips(clips,audio,out,duration,subtitles=None):
         raise RuntimeError(f"Invalid landscape render: {actual:.2f}s streams={types}")
     if video.get("width")!=1920 or video.get("height")!=1080:
         raise RuntimeError(f"Invalid landscape dimensions: {video.get('width')}x{video.get('height')}")
-    print(f"LANDSCAPE_16_9_RENDER_OK clips={len(clips)} duration={actual:.2f}s size=1920x1080", flush=True)
+    print(f"LANDSCAPE_16_9_RENDER_OK clips={len(clips)} overlays={len(overlays)} duration={actual:.2f}s size=1920x1080", flush=True)

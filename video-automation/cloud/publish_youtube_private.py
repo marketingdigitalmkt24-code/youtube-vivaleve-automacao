@@ -432,6 +432,8 @@ def main() -> int:
                         "description": description[:5000],
                         "categoryId": "26",
                         "tags": tags[:20],
+                        "defaultLanguage": "pt-BR",
+                        "defaultAudioLanguage": "pt-BR",
                     },
                     "status": {
                         "privacyStatus": privacy_status,
@@ -439,7 +441,8 @@ def main() -> int:
                     },
                 },
                 media_body=MediaFileUpload(str(video), mimetype="video/mp4", resumable=True),
-                notifySubscribers=False,
+                # Público: avisa os inscritos (primeiras visualizações ajudam a busca orgânica).
+                notifySubscribers=privacy_status == "public",
             )
             response = upload_request.execute()
             video_id = response.get("id")

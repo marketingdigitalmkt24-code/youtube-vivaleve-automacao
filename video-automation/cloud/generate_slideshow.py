@@ -20,6 +20,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageFilter
 import edge_tts
 from video_clips import find_food_videos, render_video_clips
 from cookcut_free import write_shot_plan
+from motion_scenes import make_motion_scenes
+from recipe_preview import build_preview_overlays, ingredient_names, step_verbs
 from trend_discovery import discover_trending_shorts
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -514,6 +516,31 @@ def ffmpeg_video(frames: list[Path], audio: Path, out: Path, duration: float):
     print(f"VIDEO_TIMING_OK video={rendered:.2f}s narration={duration:.2f}s")
 
 
+def extract_clean_frames(clips: list[Path], directory: Path, per_clip: int = 3) -> list[Path]:
+    """Frames straight from the footage (no captions/cards) for the thumbnail."""
+    directory.mkdir(parents=True, exist_ok=True)
+    frames = []
+    for c, clip in enumerate(clips):
+        try:
+            length = float(subprocess.run(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                 "-of", "default=noprint_wrappers=1:nokey=1", str(clip)],
+                capture_output=True, text=True, check=True).stdout.strip() or 0)
+        except (subprocess.CalledProcessError, ValueError):
+            continue
+        for k in range(per_clip):
+            at = max(0.1, length * (k + 1) / (per_clip + 1))
+            target = directory / f"clip{c + 1}-{k + 1}.jpg"
+            result = subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-ss", f"{at:.2f}", "-i", str(clip), "-frames:v", "1",
+                 "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080", "-q:v", "2", str(target)],
+                capture_output=True, text=True)
+            if result.returncode == 0 and target.is_file() and target.stat().st_size > 0:
+                frames.append(target)
+    print(f"THUMBNAIL_CLEAN_FRAMES: {len(frames)}", flush=True)
+    return frames
+
+
 def select_recipe_for_slot(recipes: list[dict], local_date, slot: int) -> dict:
     """Rotate deterministically across the full calendar, including year boundaries."""
     if not recipes:
@@ -596,18 +623,19 @@ def main():
     recipe = requested_recipe
     work = day_dir / f"{slot:02d}-{recipe['id']}"
     work.mkdir(parents=True, exist_ok=True)
+    site = os.getenv("VIVALEVE_SITE_URL", "https://viverleve.site/")
+    visual_mode = "licensed_footage"
     try:
         clips, video_credits = find_food_videos(
             recipe, work / "videos", limit=3
         )
+        print(f"MOVING_VIDEO_ASSETS_APPROVED: {len(clips)} clipes licenciados")
     except RuntimeError as exc:
-        raise RuntimeError(
-            f"Scheduled recipe footage unavailable for {recipe['id']} "
-            f"({recipe['title']!r}); refusing recipe fallback or unrelated footage: {exc}"
-        ) from exc
-    # Keep the trend report tied to the scheduled recipe even when a valid,
-    # separately-verified fallback recipe is selected for available footage.
-    print(f"MOVING_VIDEO_ASSETS_APPROVED: {len(clips)} clipes licenciados")
+        # Never another dish: without licensed footage of THIS recipe, use original
+        # animated scenes built from the recipe text (ingredientes → preparo → pronto).
+        print(f"FOOTAGE_UNAVAILABLE: {recipe['id']} ({recipe['title']!r}): {exc}", flush=True)
+        clips, video_credits = make_motion_scenes(recipe, work / "scenes", site=site)
+        visual_mode = "original_motion_scenes"
     shot_plan = day_dir / f"{slot:02d}-{recipe['id']}-cookcut-shot-plan.json"
     write_shot_plan(recipe, video_credits, shot_plan)
     print(f"COOKCUT_FREE_SHOT_PLAN_CREATED: {shot_plan.name}")
@@ -635,14 +663,23 @@ def main():
         "-of", "default=noprint_wrappers=1:nokey=1", str(audio)
     ], capture_output=True, text=True, check=True)
     duration = float(probe.stdout.strip())
-    render_video_clips(clips, audio, video, duration, subtitles)
+    overlays = build_preview_overlays(recipe, duration, work / "preview", site=site)
+    print(f"RECIPE_PREVIEW_OVERLAYS: {len(overlays)} cartelas (abertura, ingredientes, preparo, e-book)", flush=True)
+    render_video_clips(clips, audio, video, duration, subtitles, overlays=overlays)
+    clean_frames = extract_clean_frames(clips, day_dir / f"{slot:02d}-{recipe['id']}-frames")
     (day_dir / f"{slot:02d}-{recipe['id']}.json").write_text(
         json.dumps({"date": local_date.isoformat(), "slot": slot, "recipe_id": recipe["id"],
                     "title": recipe["title"], "primary_keyword": recipe["title"], "spoken_keyword": recipe["title"], "voice": VOICE, "video": video.name,
                     "video_format": "landscape_16_9",
                     "video_width": 1920, "video_height": 1080,
                     "content_type": "recipe_teaser", "ebook_cta": True, "full_recipe_disclosed": False,
-                    "visual_style": "Licensed cooking footage, landscape 16:9 and original VivaLeve teaser narration",
+                    "visual_style": ("Licensed cooking footage" if visual_mode == "licensed_footage" else "Original VivaLeve animated scenes")
+                                    + " with VivaLeve creation-preview cards, landscape 16:9 and original teaser narration",
+                    "visual_mode": visual_mode,
+                    "preview_cards": [{"card": Path(o["path"]).stem, "start": o["start"], "end": o["end"]} for o in overlays],
+                    "ingredient_names": ingredient_names(ingredients),
+                    "step_verbs": step_verbs(recipe.get("preparation", "")),
+                    "thumbnail_frames": [str(f.relative_to(day_dir)) for f in clean_frames],
                     "video_credits": video_credits,
                     "captions": subtitles.name,
                     "captions_synced": True,
