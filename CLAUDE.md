@@ -10,6 +10,10 @@ thumbnails, SEO), mas com o **estilo e as regras deste canal**. Não mexer nos o
 - Horários (Brasília): 08:00 11:00 14:00 16:30 17:00 20:00 — slots 1–6.
 - Catálogo de receitas é **privado**: vem do repositório `marketingdigitalmkt24-code/emagrecer-vivaleve`
   (checkout em `private-source/`, secret `VIVALEVE_SOURCE_TOKEN`). `video-automation/data/recipes.json` está no `.gitignore` — nunca commitar.
+- Catálogos extras no repo privado, em `video-automation/data/extra/`: `colecao-1000.json` (Coleção 1.000 Receitas) e
+  `sucos-naturais.json` (152 sucos), gerados por `video-automation/scripts/import_ebook_pdf.py` a partir dos PDFs.
+  `generate_slideshow.load_recipes()` mistura tudo (71 + 1.000 + 152) num rodízio estável. O "Guia de Sucos Detox" ficou de fora
+  (sem modo de preparo e com promessas de saúde). Nunca commitar os PDFs nem os JSONs aqui.
 
 ## Pipeline (o que já funciona)
 | Etapa | Arquivo |

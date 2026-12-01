@@ -6,6 +6,7 @@ token.json
 output/
 video-automation/output/
 video-automation/data/recipes.json
+video-automation/data/extra/
 private-source/
 __pycache__/
 .venv/
