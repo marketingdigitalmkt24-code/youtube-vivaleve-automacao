@@ -19,7 +19,9 @@ from pathlib import Path
 
 import requests
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "affiliate"))
-from youtube_agent_research import research_keyword
+from youtube_agent_research import (build_tags, choose_variant, hashtag, hashtags_line, load_learnings,
+                                    log_seo, relevant_suggestions, remove_banned_words,
+                                    research_keyword, seo_audit, trim_words)
 from archive_github_release import find_release_by_tag, find_releases_by_tag, list_release_asset_names, request as github_request
 
 
@@ -221,51 +223,71 @@ def sanitize_public_description(description: str) -> str:
     ).strip()
 
 
-def build_seo_title(metadata: dict) -> str:
-    """Keep the exact recipe search phrase at the beginning of the YouTube title."""
-    keyword = str(metadata.get("primary_keyword") or metadata.get("title") or "receita prática").strip()
-    suffix = ": receita prática e colorida | VivaLeve"
-    if len(keyword) + len(suffix) > 100:
-        keyword = keyword[:100 - len(suffix)].rstrip()
-    return f"{keyword}{suffix}"[:100]
+def recipe_search_name(metadata: dict) -> str:
+    """Nome da receita como as pessoas buscam, sem promessas de saúde (ex.: 'Emagrecedor')."""
+    raw = str(metadata.get("primary_keyword") or metadata.get("title") or "receita prática")
+    raw = re.sub(r"\s+", " ", raw.splitlines()[0] if raw.strip() else "receita prática").strip()
+    return remove_banned_words(raw, "vivaleve")
 
 
-def build_seo_tags(metadata: dict) -> list[str]:
-    """Create recipe-specific tags instead of unrelated fixed food keywords."""
-    title = str(metadata.get("primary_keyword") or metadata.get("title") or "").strip()
-    ingredients = metadata.get("ingredients") or []
-    candidates = [
-        "VivaLeve", title, f"receita de {title}", f"como fazer {title}",
-        "receita fácil", "receita prática", "receitas saudáveis", "alimentação equilibrada",
-        *[str(item).strip() for item in ingredients[:10]],
-    ]
-    tags = []
-    seen = set()
-    for candidate in candidates:
-        candidate = re.sub(r"\s+", " ", candidate).strip()
-        key = candidate.casefold()
-        if candidate and key not in seen and len(candidate) <= 100:
-            seen.add(key)
-            tags.append(candidate)
-    while sum(len(tag) + 1 for tag in tags) > 480 and len(tags) > 5:
-        tags.pop()
-    return tags[:20]
+def recipe_modifier(metadata: dict, research: dict | None = None) -> str:
+    """'fácil', 'simples'... escolhido pelas buscas reais e pelo desempenho do canal."""
+    options = ["fácil", "simples", "caseira", "prática"]
+    found = [o for o in options
+             if any(o.replace("á", "a") in str(sug).lower().replace("á", "a")
+                    for sug in (research or {}).get("suggestions", []))]
+    if found:
+        return found[0]
+    seed = sum(ord(c) for c in str(metadata.get("recipe_id") or metadata.get("title") or ""))
+    seed += int(metadata.get("slot") or 0)
+    return choose_variant("vivaleve", options, seed)
 
 
-def build_description(metadata: dict) -> str:
-    """SEO teaser description; internal IDs and stock credits are never public."""
-    title = str(metadata.get("title") or "receita prática")
+def build_seo_title(metadata: dict, research: dict | None = None) -> str:
+    """Nome exato da receita no início + intenção de busca ('receita fácil') + marca."""
+    name = recipe_search_name(metadata)
+    modifier = recipe_modifier(metadata, research)
+    suffix = " | VivaLeve"
+    for middle in (f": receita {modifier} e prática" if modifier != "prática" else ": receita prática e fácil",
+                   f": receita {modifier}", ""):
+        candidate = f"{name}{middle}{suffix}"
+        if len(candidate) <= 75:
+            return candidate
+    return f"{trim_words(name, 100 - len(suffix))}{suffix}"
+
+
+def build_seo_tags(metadata: dict, suggestions: list[str] | None = None) -> list[str]:
+    """Tags da própria receita + buscas reais relacionadas; nunca termos de promessa de saúde."""
+    name = recipe_search_name(metadata)
+    lower = name.lower()
+    ingredients = [str(item).strip() for item in (metadata.get("ingredients") or [])[:8]]
+    return build_tags([
+        name, f"receita de {lower}", f"como fazer {lower}", f"{lower} fácil",
+        *(suggestions or [])[:8],
+        "receita fácil", "receita prática", "receitas caseiras", "VivaLeve",
+        *ingredients, "receitas saudáveis", "alimentação equilibrada",
+    ], max_tags=20, channel="vivaleve")
+
+
+def build_description(metadata: dict, research: dict | None = None) -> str:
+    """Descrição de prévia: link do e-book no topo, busca 'como fazer' visível e sem spoilers."""
+    name = recipe_search_name(metadata)
+    lower = name.lower()
+    modifier = recipe_modifier(metadata, research)
     parts = [
-        f"Conheça esta inspiração de {title}, uma receita prática para variar o cardápio.",
+        f"📘 Receita completa de {name} no e-book VivaLeve 👉 {PUBLIC_SITE_URL}",
+        f"Como fazer {lower}: veja a prévia desta receita {modifier} para variar o cardápio do dia a dia.",
         "",
-        "Este vídeo é uma prévia. A receita completa, com ingredientes, quantidades e modo de preparo detalhado, está no e-book VivaLeve.",
+        "Este vídeo é uma prévia. A receita completa, com ingredientes, quantidades e modo de preparo "
+        "detalhado, está no e-book VivaLeve.",
         "",
         "📘 ACESSE O E-BOOK E VEJA A RECEITA COMPLETA:",
         PUBLIC_SITE_URL,
         "",
-        "Inscreva-se no canal VivaLeve para mais ideias de receitas e alimentação equilibrada.",
+        f"Gostou de {name}? Salve o vídeo, compartilhe com quem cozinha com você e inscreva-se no "
+        "canal VivaLeve para receber novas ideias de receitas caseiras e alimentação equilibrada.",
         "",
-        "#VivaLeve #ReceitasFaceis #ReceitasPraticas " + "#" + re.sub(r"[^A-Za-z0-9À-ÿ]", "", title.replace(" ", ""))[:45]
+        hashtags_line([hashtag(name), "#ReceitasFaceis", "#VivaLeve", "#ReceitasPraticas"], limit=4),
     ]
     return sanitize_public_description("\n".join(parts))
 
@@ -360,21 +382,19 @@ def main() -> int:
             channel_id = channel["id"]
 
         for video, metadata in batch:
-            research = research_keyword(metadata.get("primary_keyword") or metadata.get("title", ""), "vivaleve")
-            title = build_seo_title(metadata)
-            description = build_description(metadata)
+            # YouTube Agent Skill: buscas reais da receita, filtradas sem promessas de saúde.
+            search_name = recipe_search_name(metadata)
+            research = research_keyword(search_name, "vivaleve",
+                                        extra_seeds=[f"receita de {search_name}", f"como fazer {search_name}"])
+            suggestions = relevant_suggestions(research, search_name, "vivaleve", load_learnings("vivaleve"))
+            title = build_seo_title(metadata, research)
+            description = build_description(metadata, research)
             thumbnail = video.with_suffix(".jpg")
             if not thumbnail.is_file():
                 raise FileNotFoundError(f"Missing YouTube thumbnail: {thumbnail}")
-            tags = build_seo_tags(metadata)
-            # Use only relevant YouTube autocomplete phrases as additional tags.
-            for suggestion in research.get("suggestions", []):
-                candidate = re.sub(r"\s+", " ", str(suggestion)).strip()
-                if candidate and len(candidate) <= 100 and candidate.casefold() not in {tag.casefold() for tag in tags}:
-                    tags.append(candidate)
-                if len(tags) >= 20:
-                    break
-            print(f"YOUTUBE_AGENT_RESEARCH: {len(research.get('suggestions', []))} autocomplete ideas; {len(research.get('competitors', []))} public competitor metadata records")
+            tags = build_seo_tags(metadata, suggestions)
+            log_seo(seo_audit(title, description, tags, search_name, link=PUBLIC_SITE_URL,
+                              channel="vivaleve", suffix=" | VivaLeve"), research)
             print(f"READY: {video.name} | {title} | thumbnail={thumbnail.name} | {video.stat().st_size} bytes")
             if args.dry_run:
                 continue
