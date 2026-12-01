@@ -7,7 +7,40 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 W,H=1280,720
 BOLD="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 def font(size): return ImageFont.truetype(BOLD,size)
-def make_thumbnail(video,title,output):
+def _sharpness(path):
+    """Edge energy: higher = crisper food detail (used as tie-breaker)."""
+    from PIL import ImageStat
+    with Image.open(path) as im:
+        gray=im.convert("L").resize((480,270))
+    return ImageStat.Stat(gray.filter(ImageFilter.FIND_EDGES)).var[0]
+def _ocr_word_count(path):
+    if not shutil.which("tesseract"):
+        return 0
+    ocr = subprocess.run(["tesseract", str(path), "stdout", "--psm", "11"], capture_output=True, text=True)
+    if ocr.returncode != 0:
+        return 999
+    count = len(re.findall(r"[A-Za-zÀ-ÿ]{2,}", ocr.stdout or ""))
+    if re.search(r"\b(?:USDA|YouTube|TikTok|Instagram|Facebook|Watermark|Gastronomic|CACFP|Agriculture|Nutrition)\b", ocr.stdout or "", re.I):
+        count += 100
+    return count
+def pick_clean_frame(frames):
+    """Least on-screen text first (brand/labels), then the sharpest frame."""
+    scored=[]
+    for path in frames:
+        path=Path(path)
+        if not path.is_file() or path.stat().st_size==0:
+            continue
+        scored.append((_ocr_word_count(path) // 3, -_sharpness(path), str(path)))
+    if not scored:
+        return None
+    return Path(min(scored)[2])
+def make_thumbnail(video,title,output,frames=None,ingredients=None):
+    from vivaleve_thumbnail_style import render
+    best=pick_clean_frame(frames or [])
+    if best is not None:
+        # Clean footage frame (no captions or preview cards burned in).
+        render(best, title, output, ingredients=ingredients)
+        return
     with tempfile.TemporaryDirectory() as td:
         frame=Path(td)/"frame.jpg"
         probe = subprocess.run(
@@ -47,8 +80,7 @@ def make_thumbnail(video,title,output):
         frame.write_bytes(best.read_bytes())
         # Click-oriented VivaLeve style: dish full-bleed, recipe name from the
         # title, benefit badge (see vivaleve_thumbnail_style.py).
-        from vivaleve_thumbnail_style import render
-        render(frame, title, output)
+        render(frame, title, output, ingredients=ingredients)
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--directory",type=Path,required=True)
@@ -71,6 +103,7 @@ def main():
         raise SystemExit(f"Expected exactly one MP4 for date={a.date} slot={a.slot}; found {len(candidates)}")
     video,meta=candidates[0]
     output=video.with_suffix(".jpg")
-    make_thumbnail(video,meta["title"],output)
+    frames=[video.parent/f for f in meta.get("thumbnail_frames") or []]
+    make_thumbnail(video,meta["title"],output,frames=frames,ingredients=meta.get("ingredient_names"))
     print("THUMBNAIL_CREATED",output)
 if __name__=="__main__": main()

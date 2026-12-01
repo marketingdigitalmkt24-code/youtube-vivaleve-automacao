@@ -17,7 +17,9 @@ thumbnails, SEO), mas com o **estilo e as regras deste canal**. Não mexer nos o
 | Receita do horário e vídeo | `video-automation/cloud/generate_slideshow.py` (rotação, legendas, voz `pt-BR-FranciscaNeural`) |
 | Imagens em movimento licenciadas | `video_clips.py`, `mixkit_clips.py`, `internet_archive_clips.py`, `pexels_clips.py`, `cookcut_free.py` |
 | Pesquisa de busca (YouTube Agent Skill) | `video-automation/affiliate/youtube_agent_research.py` (perfil VivaLeve em `CHANNEL_PROFILES`) |
-| Thumbnail | `cloud/generate_thumbnail.py` (escolhe o quadro mais nítido) → `cloud/vivaleve_thumbnail_style.py` |
+| Prévia de criação (cartelas sobre o vídeo) | `cloud/recipe_preview.py`: abertura (nome + selo) → ingredientes (só nomes) → preparo (só verbos) → "receita completa no e-book" |
+| Sem imagem licenciada do prato | `cloud/motion_scenes.py`: cenas animadas originais (nunca outro prato), `visual_mode=original_motion_scenes` |
+| Thumbnail | `cloud/generate_thumbnail.py` (quadro limpo da filmagem, sem legenda/cartela, o mais nítido) → `cloud/vivaleve_thumbnail_style.py` |
 | Upload | `cloud/publish_youtube_private.py`; registro em `archive_github_release.py` (ledger no repo privado, tag `vivaleve-archive-AAAA-MM`) |
 | Agenda | `.github/workflows/vivaleve-cloud-videos.yml` (crons por horário, 60 min de tolerância) |
 | Monitor | `vivaleve-publication-watchdog.yml` + `video-automation/monitor/channel.json` (recupera até 240 min) |
@@ -26,7 +28,7 @@ thumbnails, SEO), mas com o **estilo e as regras deste canal**. Não mexer nos o
 ### Estilo da thumbnail (exclusivo deste canal)
 Prato em tela cheia (cores realçadas), sombra verde à esquerda, **nome da receita tirado do título** em Bitter Black
 (creme, última linha dourada), selo redondo com benefício lido do título (FIT, SEM AÇÚCAR, AIRFRYER, CREMOSA, "30 MIN"…; padrão "FÁCIL"),
-chip "VivaLeve" com folha e faixa "RECEITA COMPLETA". Não usar o roxo do Instagram nem o laranja da Shopee.
+chip "VivaLeve" com folha, chips "COM: <até 3 ingredientes>" e faixa "RECEITA COMPLETA". Não usar o roxo do Instagram nem o laranja da Shopee.
 
 ### SEO deste canal
 Título: receita + "receita fácil" (ou modificador A/B) + `| VivaLeve`. **Sem promessa de saúde/emagrecimento.**
@@ -45,11 +47,8 @@ Descrição: link na 1ª linha, palavra-chave na 2ª, link repetido no fim, até
 ## Fluxo de trabalho
 Branch → commit → dry-run → PR → merge squash no `main`. Outras sessões commitam aqui: `git fetch` + rebase antes do PR.
 
-## Problemas conhecidos / o que trazer do canal Instagram
-- Algumas receitas **não geram vídeo** por falta de imagens licenciadas (ex.: "Wrap de Frango com Especiarias",
-  "Água de Gengibre com Limão e Cúrcuma") e `PEXELS_API_KEY` pode estar vazia. Solução no padrão Instagram:
-  cenas animadas originais feitas a partir do texto da receita (ingredientes → passos → resultado), como o `motion_scenes.py`,
-  usadas só quando não houver imagem licenciada do prato.
-- No upload (`cloud/publish_youtube_private.py`): `defaultLanguage`/`defaultAudioLanguage = pt-BR` e `notifySubscribers=True` (ainda não estão aqui).
-- Cron de recuperação a cada 30 min com `next_due_slot.py` (hoje depende do watchdog).
-- Remover o gatilho de teste único `45 22 30 11 *` / `ONE_TIME_1945_TEST` do `vivaleve-cloud-videos.yml`.
+## Problemas conhecidos / pendências
+- Feito (dez/2026): cenas animadas originais quando falta imagem licenciada; `defaultLanguage`/`defaultAudioLanguage = pt-BR`
+  e `notifySubscribers` em uploads públicos; gatilho de teste único `ONE_TIME_1945_TEST` removido.
+- Narração e descrição continuam sem nomes de ingredientes/quantidades (teaser); os nomes aparecem só nas cartelas e na thumbnail.
+- Pendente: cron de recuperação a cada 30 min com `next_due_slot.py` (hoje o relógio é o `vivaleve-heartbeat.yml` + watchdog).

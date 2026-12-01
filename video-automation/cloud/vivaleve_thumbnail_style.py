@@ -96,7 +96,25 @@ def _leaf(d, x, y, s, color):
     d.line((x + s * 0.1, y + s * 0.5, x + s * 0.9, y + s * 0.1), fill=CREAM, width=3)
 
 
-def render(frame: Path, title: str, output: Path) -> None:
+def _ingredient_chips(d, names, y):
+    """'COM: frango • batata-doce • brócolis' – the products of the recipe."""
+    f = _poppins(26)
+    x = 46
+    lf = _poppins(24)
+    d.rounded_rectangle((x, y, x + 78, y + 48), radius=24, fill=GOLD)
+    d.text((x + 12, y + 9), "COM", font=lf, fill=DEEP)
+    x += 90
+    for name in names:
+        label = name.upper()
+        w = d.textbbox((0, 0), label, font=f)[2]
+        if x + w + 36 > 800:
+            break
+        d.rounded_rectangle((x, y, x + w + 32, y + 48), radius=24, fill=CREAM + (240,))
+        d.text((x + 16, y + 8), label, font=f, fill=DEEP)
+        x += w + 44
+
+
+def render(frame: Path, title: str, output: Path, ingredients: list[str] | None = None) -> None:
     with Image.open(frame) as source:
         photo = ImageOps.exif_transpose(source).convert("RGB")
     # food photo, full-bleed, focused on the right
@@ -125,21 +143,26 @@ def render(frame: Path, title: str, output: Path) -> None:
 
     # recipe name
     name = recipe_name(title).upper()
+    chips = [n for n in (ingredients or []) if len(n) <= 18][:3]
+    bottom = 520 if chips else 580
     size = 112
     while size > 50:
         f = _bitter(size)
         lines = _wrap(d, name, f, 640)
-        if len(lines) <= 4 and 150 + len(lines) * size * 1.08 <= 580:
+        if len(lines) <= 4 and 150 + len(lines) * size * 1.08 <= bottom:
             break
         size -= 6
     f = _bitter(size)
     lines = _wrap(d, name, f, 640)[:4]
-    y = 140 + max(0, (580 - 140 - int(len(lines) * size * 1.08)) // 2)
+    y = 140 + max(0, (bottom - 140 - int(len(lines) * size * 1.08)) // 2)
     for i, line in enumerate(lines):
         color = GOLD if i == len(lines) - 1 else CREAM
         d.text((50, y + 5), line, font=f, fill=(0, 0, 0, 170), stroke_width=6, stroke_fill=(0, 0, 0, 170))
         d.text((46, y), line, font=f, fill=color, stroke_width=6, stroke_fill=DEEP)
         y += int(size * 1.08)
+
+    if chips:
+        _ingredient_chips(d, chips, 540)
 
     # benefit badge (top-right, away from the duration corner)
     label = badge_for(title)
