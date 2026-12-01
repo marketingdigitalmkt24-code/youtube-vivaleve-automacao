@@ -1,6 +1,7 @@
 {
   "timezone": "America/Sao_Paulo",
   "daily_videos": 6,
+  "shorts_slots": [1, 3, 6],
   "publish_times": [
     "08:00",
     "11:00",

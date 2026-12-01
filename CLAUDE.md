@@ -21,6 +21,7 @@ thumbnails, SEO), mas com o **estilo e as regras deste canal**. Não mexer nos o
 | Sem vídeo licenciado do prato | fotos do prato/ingredientes do Pixabay com zoom lento (`pixabay_clips.find_pixabay_food_photos`, `visual_mode=licensed_photos`) |
 | Sem vídeo nem foto | `cloud/motion_scenes.py`: cenas animadas originais (nunca outro prato), `visual_mode=original_motion_scenes` |
 | Thumbnail | `cloud/generate_thumbnail.py` (quadro limpo da filmagem, sem legenda/cartela, o mais nítido) → `cloud/vivaleve_thumbnail_style.py` |
+| Short 9:16 | `cloud/make_short.py` (vídeo principal no centro, nome no topo, "VÍDEO COMPLETO NO CANAL"); só nos horários `shorts_slots` de `config/schedule.json` (cota grátis do YouTube). Enviado depois do principal, com o link dele na 1ª linha; registro `youtube-short-uploaded-…`; falha do Short nunca derruba o principal |
 | Upload | `cloud/publish_youtube_private.py`; registro em `archive_github_release.py` (ledger no repo privado, tag `vivaleve-archive-AAAA-MM`) |
 | Agenda | `.github/workflows/vivaleve-cloud-videos.yml` (crons por horário, 60 min de tolerância) |
 | Monitor | `vivaleve-publication-watchdog.yml` + `video-automation/monitor/channel.json` (recupera até 240 min) |

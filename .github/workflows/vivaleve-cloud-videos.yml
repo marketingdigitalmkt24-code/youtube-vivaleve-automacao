@@ -186,6 +186,12 @@ jobs:
           VIDEO_DATE: ${{ inputs.date }}
           VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
         run: python video-automation/cloud/generate_thumbnail.py --directory video-automation/output/cloud
+      - name: Gerar Short vertical 9:16 (horários em shorts_slots)
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' && steps.ledger.outputs.already_published != 'true' }}
+        env:
+          VIDEO_DATE: ${{ inputs.date }}
+          VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
+        run: python video-automation/cloud/make_short.py --directory video-automation/output/cloud
       - name: Validar MP4, áudio, legenda e evidências de geração
         if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' && steps.ledger.outputs.already_published != 'true' }}
         env:
