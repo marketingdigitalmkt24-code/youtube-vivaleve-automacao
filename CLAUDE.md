@@ -1,0 +1,55 @@
+# Canal 3 — VivaLeve (youtube-vivaleve-automacao)
+
+Instruções para o Claude Code neste repositório. O modelo de referência é o canal
+Instagram (`youtube-instagram-automacao`): copie de lá o **padrão** (post automático,
+thumbnails, SEO), mas com o **estilo e as regras deste canal**. Não mexer nos outros repositórios daqui.
+
+## O canal
+- YouTube: "VivaLeve" (`UCY3xA7DHiiD-8gTeVAcWNgg`). Receitas leves, vídeo horizontal 16:9 (~35 s).
+- Objetivo: busca por receita → assistir → clicar no link da descrição.
+- Horários (Brasília): 08:00 11:00 14:00 16:30 17:00 20:00 — slots 1–6.
+- Catálogo de receitas é **privado**: vem do repositório `marketingdigitalmkt24-code/emagrecer-vivaleve`
+  (checkout em `private-source/`, secret `VIVALEVE_SOURCE_TOKEN`). `video-automation/data/recipes.json` está no `.gitignore` — nunca commitar.
+
+## Pipeline (o que já funciona)
+| Etapa | Arquivo |
+|---|---|
+| Receita do horário e vídeo | `video-automation/cloud/generate_slideshow.py` (rotação, legendas, voz `pt-BR-FranciscaNeural`) |
+| Imagens em movimento licenciadas | `video_clips.py`, `mixkit_clips.py`, `internet_archive_clips.py`, `pexels_clips.py`, `cookcut_free.py` |
+| Pesquisa de busca (YouTube Agent Skill) | `video-automation/affiliate/youtube_agent_research.py` (perfil VivaLeve em `CHANNEL_PROFILES`) |
+| Thumbnail | `cloud/generate_thumbnail.py` (escolhe o quadro mais nítido) → `cloud/vivaleve_thumbnail_style.py` |
+| Upload | `cloud/publish_youtube_private.py`; registro em `archive_github_release.py` (ledger no repo privado, tag `vivaleve-archive-AAAA-MM`) |
+| Agenda | `.github/workflows/vivaleve-cloud-videos.yml` (crons por horário, 60 min de tolerância) |
+| Monitor | `vivaleve-publication-watchdog.yml` + `video-automation/monitor/channel.json` (recupera até 240 min) |
+| SEO contínuo | `seo-review.yml` → `video-automation/seo/learnings-vivaleve.json` |
+
+### Estilo da thumbnail (exclusivo deste canal)
+Prato em tela cheia (cores realçadas), sombra verde à esquerda, **nome da receita tirado do título** em Bitter Black
+(creme, última linha dourada), selo redondo com benefício lido do título (FIT, SEM AÇÚCAR, AIRFRYER, CREMOSA, "30 MIN"…; padrão "FÁCIL"),
+chip "VivaLeve" com folha e faixa "RECEITA COMPLETA". Não usar o roxo do Instagram nem o laranja da Shopee.
+
+### SEO deste canal
+Título: receita + "receita fácil" (ou modificador A/B) + `| VivaLeve`. **Sem promessa de saúde/emagrecimento.**
+Descrição: link na 1ª linha, palavra-chave na 2ª, link repetido no fim, até 4 hashtags. Tags do autocomplete filtradas.
+
+### Regras que não podem quebrar
+1. Um vídeo por data+horário (ledger `already_published`).
+2. Imagens sempre do prato/ingredientes da receita do horário, com licença verificada; nunca imagem de outro prato.
+3. Fontes em `cloud/fonts/` são OFL — manter as licenças.
+
+## Como testar (nunca publicar em teste)
+- `python -m unittest discover -s video-automation/tests -v` (catálogo privado não é necessário para os testes de thumbnail/SEO).
+- Workflow sem enviar ao YouTube: `gh workflow run vivaleve-cloud-videos.yml --ref <branch> -f slot=<1-6> -f date=<AAAA-MM-DD> -f dry_run=true -f publish_public=false`
+  (procure `THUMBNAIL_CREATED`, `VIDEO_VALIDATED` e `DRY RUN OK` no log).
+
+## Fluxo de trabalho
+Branch → commit → dry-run → PR → merge squash no `main`. Outras sessões commitam aqui: `git fetch` + rebase antes do PR.
+
+## Problemas conhecidos / o que trazer do canal Instagram
+- Algumas receitas **não geram vídeo** por falta de imagens licenciadas (ex.: "Wrap de Frango com Especiarias",
+  "Água de Gengibre com Limão e Cúrcuma") e `PEXELS_API_KEY` pode estar vazia. Solução no padrão Instagram:
+  cenas animadas originais feitas a partir do texto da receita (ingredientes → passos → resultado), como o `motion_scenes.py`,
+  usadas só quando não houver imagem licenciada do prato.
+- No upload (`cloud/publish_youtube_private.py`): `defaultLanguage`/`defaultAudioLanguage = pt-BR` e `notifySubscribers=True` (ainda não estão aqui).
+- Cron de recuperação a cada 30 min com `next_due_slot.py` (hoje depende do watchdog).
+- Remover o gatilho de teste único `45 22 30 11 *` / `ONE_TIME_1945_TEST` do `vivaleve-cloud-videos.yml`.
