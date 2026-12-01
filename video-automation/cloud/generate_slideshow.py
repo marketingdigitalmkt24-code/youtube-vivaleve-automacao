@@ -18,7 +18,7 @@ from urllib.parse import quote
 import requests
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageFilter
 import edge_tts
-from video_clips import find_food_videos, render_video_clips
+from video_clips import find_food_videos, recipe_search_terms, render_video_clips
 from cookcut_free import write_shot_plan
 from motion_scenes import make_motion_scenes
 from recipe_preview import build_preview_overlays, ingredient_names, step_verbs
@@ -634,8 +634,18 @@ def main():
         # Never another dish: without licensed footage of THIS recipe, use original
         # animated scenes built from the recipe text (ingredientes → preparo → pronto).
         print(f"FOOTAGE_UNAVAILABLE: {recipe['id']} ({recipe['title']!r}): {exc}", flush=True)
-        clips, video_credits = make_motion_scenes(recipe, work / "scenes", site=site)
-        visual_mode = "original_motion_scenes"
+        try:
+            # Real photos of the dish/ingredients (Pixabay), animated with a slow zoom.
+            from pixabay_clips import find_pixabay_food_photos
+            tokens, anchor, dish_kind, _ = recipe_search_terms(recipe)
+            clips, video_credits = find_pixabay_food_photos(
+                recipe, work / "photos", tokens, anchor, dish_hint=dish_kind, limit=3)
+            visual_mode = "licensed_photos"
+            print(f"PHOTO_ASSETS_APPROVED: {len(clips)} fotos licenciadas (Pixabay)", flush=True)
+        except Exception as photo_exc:
+            print(f"PIXABAY_PHOTO_PROVIDER_UNAVAILABLE: {type(photo_exc).__name__}: {photo_exc}", flush=True)
+            clips, video_credits = make_motion_scenes(recipe, work / "scenes", site=site)
+            visual_mode = "original_motion_scenes"
     shot_plan = day_dir / f"{slot:02d}-{recipe['id']}-cookcut-shot-plan.json"
     write_shot_plan(recipe, video_credits, shot_plan)
     print(f"COOKCUT_FREE_SHOT_PLAN_CREATED: {shot_plan.name}")
@@ -673,7 +683,7 @@ def main():
                     "video_format": "landscape_16_9",
                     "video_width": 1920, "video_height": 1080,
                     "content_type": "recipe_teaser", "ebook_cta": True, "full_recipe_disclosed": False,
-                    "visual_style": ("Licensed cooking footage" if visual_mode == "licensed_footage" else "Original VivaLeve animated scenes")
+                    "visual_style": {"licensed_footage": "Licensed cooking footage", "licensed_photos": "Licensed dish photos with slow zoom"}.get(visual_mode, "Original VivaLeve animated scenes")
                                     + " with VivaLeve creation-preview cards, landscape 16:9 and original teaser narration",
                     "visual_mode": visual_mode,
                     "preview_cards": [{"card": Path(o["path"]).stem, "start": o["start"], "end": o["end"]} for o in overlays],

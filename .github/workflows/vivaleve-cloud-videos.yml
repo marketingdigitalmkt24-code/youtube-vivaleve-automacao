@@ -77,6 +77,9 @@ jobs:
       VIVALEVE_PRIVATE_REPOSITORY: marketingdigitalmkt24-code/emagrecer-vivaleve
       VIVALEVE_SOURCE_TOKEN: ${{ secrets.VIVALEVE_SOURCE_TOKEN }}
       PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      PIXABAY_VIDEO_API_KEY: ${{ secrets.PIXABAY_VIDEO_API_KEY }}
+      PIXABAY_IMAGE_API_KEY: ${{ secrets.PIXABAY_IMAGE_API_KEY }}
       # Publicação automática autorizada para execuções agendadas; dispatch manual segue dry-run por padrão.
       YOUTUBE_UPLOAD_ENABLED: "true"
       YOUTUBE_REAL_UPLOADS_ALLOWED: "true"
