@@ -78,8 +78,9 @@ jobs:
       VIVALEVE_SOURCE_TOKEN: ${{ secrets.VIVALEVE_SOURCE_TOKEN }}
       PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-      PIXABAY_VIDEO_API_KEY: ${{ secrets.PIXABAY_VIDEO_API_KEY }}
-      PIXABAY_IMAGE_API_KEY: ${{ secrets.PIXABAY_IMAGE_API_KEY }}
+      # Aceita também os nomes com que os segredos foram criados no repositório.
+      PIXABAY_VIDEO_API_KEY: ${{ secrets.PIXABAY_VIDEO_API_KEY || secrets.PIXABAY_VIDEO_APPROVED }}
+      PIXABAY_IMAGE_API_KEY: ${{ secrets.PIXABAY_IMAGE_API_KEY || secrets.PIXABAY_PHOTO_APPROVED }}
       # Publicação automática autorizada para execuções agendadas; dispatch manual segue dry-run por padrão.
       YOUTUBE_UPLOAD_ENABLED: "true"
       YOUTUBE_REAL_UPLOADS_ALLOWED: "true"
