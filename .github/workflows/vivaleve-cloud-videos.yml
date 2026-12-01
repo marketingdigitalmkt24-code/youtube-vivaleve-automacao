@@ -186,6 +186,9 @@ jobs:
           python video-automation/cloud/generate_slideshow.py "${args[@]}"
       - name: Gerar thumbnail
         if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ONE_TIME_1945_TEST'))) && steps.schedule.outputs.slot != '0' && steps.ledger.outputs.already_published != 'true' }}
+        env:
+          VIDEO_DATE: ${{ inputs.date }}
+          VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
         run: python video-automation/cloud/generate_thumbnail.py --directory video-automation/output/cloud
       - name: Validar MP4, áudio, legenda e evidências de geração
         if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'ONE_TIME_1945_TEST'))) && steps.schedule.outputs.slot != '0' && steps.ledger.outputs.already_published != 'true' }}

@@ -45,35 +45,10 @@ def make_thumbnail(video,title,output):
             raise RuntimeError("Could not extract any usable thumbnail frame from generated MP4.")
         _, _, best = min(candidates, key=lambda item: (item[0], item[1]))
         frame.write_bytes(best.read_bytes())
-        photo=Image.open(frame).convert("RGB")
-        bg=photo.resize((W,H),Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(24))
-        bg=Image.blend(bg,Image.new("RGB",(W,H),(7,35,23)),0.67)
-        photo.thumbnail((650,570),Image.Resampling.LANCZOS)
-        bg.paste(photo,(650+(600-photo.width)//2,90+(570-photo.height)//2))
-    draw=ImageDraw.Draw(bg)
-    draw.rounded_rectangle((42,38,330,110),radius=20,fill=(250,250,244))
-    draw.text((65,48),"VivaLeve",font=font(42),fill=(30,112,66))
-    draw.rounded_rectangle((38,145,655,670),radius=30,fill=(10,54,34),outline=(105,170,105),width=5)
-    size=62
-    while size>40:
-        f=font(size); lines=[]; line=""
-        for word in title.upper().split():
-            candidate=(line+" "+word).strip()
-            if draw.textbbox((0,0),candidate,font=f)[2] <= 545: line=candidate
-            else:
-                if line: lines.append(line)
-                line=word
-        if line: lines.append(line)
-        if len(lines)<=5: break
-        size-=4
-    y=max(185,300-(len(lines)*size*0.62))
-    for i,line in enumerate(lines[:5]):
-        draw.text((82,y),line,font=f,fill=(255,211,65) if i==len(lines)-1 else (255,255,250),stroke_width=2,stroke_fill=(0,20,10))
-        y+=int(size*1.23)
-    draw.rounded_rectangle((82,575,480,630),radius=16,fill=(30,112,66))
-    draw.text((112,582),"RECEITA FÁCIL",font=font(28),fill="white")
-    draw.rounded_rectangle((675,78,1250,645),radius=28,outline="white",width=5)
-    bg.save(output,"JPEG",quality=93,optimize=True)
+        # Click-oriented VivaLeve style: dish full-bleed, recipe name from the
+        # title, benefit badge (see vivaleve_thumbnail_style.py).
+        from vivaleve_thumbnail_style import render
+        render(frame, title, output)
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--directory",type=Path,required=True)
