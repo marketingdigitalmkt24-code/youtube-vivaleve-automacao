@@ -100,6 +100,24 @@ def has_youtube_marker(existing_names: set[str], marker_name: str) -> bool:
     return marker_name in existing_names
 
 
+PRIVATE_TEST_PREFIX = "youtube-private-test-"
+
+
+def ledger_marker_name(metadata: dict, privacy_status: str) -> str:
+    """Testes privados ficam com prefixo próprio e nunca ocupam um horário de produção."""
+    name = youtube_marker_name(metadata)
+    if privacy_status != "public":
+        return PRIVATE_TEST_PREFIX + name[len("youtube-uploaded-"):]
+    return name
+
+
+def slot_already_published(existing_names: set[str], metadata: dict) -> str | None:
+    """Retorna o marcador público já existente para a mesma data/horário (qualquer receita)."""
+    prefix = f"youtube-uploaded-{metadata['date']}-slot-{int(metadata['slot'])}-"
+    matches = sorted(name for name in existing_names if name.startswith(prefix))
+    return matches[0] if matches else None
+
+
 def youtube_release_state(metadata: dict):
     repository = os.getenv("VIVALEVE_PRIVATE_REPOSITORY", "marketingdigitalmkt24-code/emagrecer-vivaleve").strip()
     token = os.getenv("VIVALEVE_SOURCE_TOKEN", "").strip() or os.getenv("GITHUB_TOKEN", "").strip()
@@ -129,16 +147,27 @@ def record_youtube_upload(session, release: dict, marker_name: str, metadata: di
         "recipe_id": metadata["recipe_id"],
         "channel_id": channel_id,
         "video_id": video_id,
+        "url": f"https://www.youtube.com/watch?v={video_id}",
         "privacy_status": privacy_status,
         "uploaded_at": datetime.now(timezone.utc).isoformat(),
+        "github_run": os.getenv("GITHUB_RUN_ID", ""),
     }
     upload_base = release["upload_url"].split("{", 1)[0]
     upload_url = f"{upload_base}?name={quote(marker_name, safe='')}"
-    github_request(
-        session, "POST", upload_url,
-        headers={"Content-Type": "application/json"},
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-    )
+    for attempt in range(3):
+        try:
+            github_request(
+                session, "POST", upload_url,
+                headers={"Content-Type": "application/json"},
+                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            )
+            return
+        except Exception:
+            # O vídeo já está no YouTube: insistir no ledger evita um reenvio duplicado.
+            if attempt == 2:
+                print(f"YOUTUBE_LEDGER_WRITE_FAILED: vídeo {video_id} publicado mas não registrado ({marker_name})")
+                raise
+            time.sleep(5 * (attempt + 1))
 
 
 def find_uploaded_marker(youtube, uploads_playlist: str, marker: str) -> str | None:
@@ -350,7 +379,7 @@ def main() -> int:
             if args.dry_run:
                 continue
 
-            marker_name = youtube_marker_name(metadata)
+            marker_name = ledger_marker_name(metadata, privacy_status)
             marker = f"VIVALEVE_UPLOAD_ID:{metadata['date']}:{int(metadata['slot'])}:{metadata['recipe_id']}"
             if metadata.get("video_format") == "landscape_16_9":
                 marker += ":landscape"
@@ -358,6 +387,11 @@ def main() -> int:
             if has_youtube_marker(existing_names, marker_name):
                 print(f"YOUTUBE_SKIP_DUPLICATE: {marker_name}")
                 continue
+            if privacy_status == "public":
+                occupied = slot_already_published(existing_names, metadata)
+                if occupied:
+                    print(f"YOUTUBE_SKIP_SLOT_ALREADY_PUBLISHED: {occupied}")
+                    continue
 
             existing_video_id = find_uploaded_marker(youtube, uploads_playlist, marker)
             if existing_video_id:
@@ -391,13 +425,19 @@ def main() -> int:
             video_id = response.get("id")
             if not video_id:
                 raise RuntimeError(f"YouTube did not return a video ID for {video.name}")
-            youtube.thumbnails().set(
-                videoId=video_id,
-                media_body=MediaFileUpload(str(thumbnail), mimetype="image/jpeg"),
-            ).execute()
-            verify_uploaded_video(youtube, video_id, channel_id, privacy_status)
-            print(f"YOUTUBE_THUMBNAIL_SET: {video_id}")
+            try:
+                youtube.thumbnails().set(
+                    videoId=video_id,
+                    media_body=MediaFileUpload(str(thumbnail), mimetype="image/jpeg"),
+                ).execute()
+                print(f"YOUTUBE_THUMBNAIL_SET: {video_id}")
+            except Exception as exc:
+                # Antes uma recusa da thumbnail abortava sem registrar o ledger e o próximo
+                # disparo reenviava o mesmo vídeo. Agora o vídeo é registrado e só alertamos.
+                print(f"YOUTUBE_THUMBNAIL_WARNING: vídeo {video_id} enviado sem thumbnail personalizada: {exc}")
+            # Registrar antes de verificar: se a verificação falhar, um novo disparo não reenvia o vídeo.
             record_youtube_upload(session, release, marker_name, metadata, video_id, channel_id, privacy_status)
+            verify_uploaded_video(youtube, video_id, channel_id, privacy_status)
             print(f"YOUTUBE_{privacy_status.upper()}_UPLOAD_OK: {video_id}; ledger={marker_name}")
 
         if args.dry_run:
