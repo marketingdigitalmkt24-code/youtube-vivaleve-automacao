@@ -15,10 +15,11 @@ thumbnails, SEO), mas com o **estilo e as regras deste canal**. Não mexer nos o
 | Etapa | Arquivo |
 |---|---|
 | Receita do horário e vídeo | `video-automation/cloud/generate_slideshow.py` (rotação, legendas, voz `pt-BR-FranciscaNeural`) |
-| Imagens em movimento licenciadas | `video_clips.py`, `mixkit_clips.py`, `internet_archive_clips.py`, `pexels_clips.py`, `cookcut_free.py` |
+| Imagens em movimento licenciadas | `video_clips.py`, `mixkit_clips.py`, `pixabay_clips.py`, `internet_archive_clips.py`, `pexels_clips.py`, `cookcut_free.py` |
 | Pesquisa de busca (YouTube Agent Skill) | `video-automation/affiliate/youtube_agent_research.py` (perfil VivaLeve em `CHANNEL_PROFILES`) |
 | Prévia de criação (cartelas sobre o vídeo) | `cloud/recipe_preview.py`: abertura (nome + selo) → ingredientes (só nomes) → preparo (só verbos) → "receita completa no e-book" |
-| Sem imagem licenciada do prato | `cloud/motion_scenes.py`: cenas animadas originais (nunca outro prato), `visual_mode=original_motion_scenes` |
+| Sem vídeo licenciado do prato | fotos do prato/ingredientes do Pixabay com zoom lento (`pixabay_clips.find_pixabay_food_photos`, `visual_mode=licensed_photos`) |
+| Sem vídeo nem foto | `cloud/motion_scenes.py`: cenas animadas originais (nunca outro prato), `visual_mode=original_motion_scenes` |
 | Thumbnail | `cloud/generate_thumbnail.py` (quadro limpo da filmagem, sem legenda/cartela, o mais nítido) → `cloud/vivaleve_thumbnail_style.py` |
 | Upload | `cloud/publish_youtube_private.py`; registro em `archive_github_release.py` (ledger no repo privado, tag `vivaleve-archive-AAAA-MM`) |
 | Agenda | `.github/workflows/vivaleve-cloud-videos.yml` (crons por horário, 60 min de tolerância) |
@@ -51,4 +52,5 @@ Branch → commit → dry-run → PR → merge squash no `main`. Outras sessões
 - Feito (dez/2026): cenas animadas originais quando falta imagem licenciada; `defaultLanguage`/`defaultAudioLanguage = pt-BR`
   e `notifySubscribers` em uploads públicos; gatilho de teste único `ONE_TIME_1945_TEST` removido.
 - Narração e descrição continuam sem nomes de ingredientes/quantidades (teaser); os nomes aparecem só nas cartelas e na thumbnail.
+- `PEXELS_API_KEY` está vazia (Pexels pausou novas chaves). Pixabay usa `PIXABAY_API_KEY` (ou `PIXABAY_VIDEO_API_KEY`/`PIXABAY_IMAGE_API_KEY`); sem chave, cai nas cenas originais.
 - Pendente: cron de recuperação a cada 30 min com `next_due_slot.py` (hoje o relógio é o `vivaleve-heartbeat.yml` + watchdog).

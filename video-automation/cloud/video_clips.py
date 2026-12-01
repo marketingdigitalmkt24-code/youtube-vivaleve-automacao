@@ -225,9 +225,8 @@ def _normalize_search_text(value):
     return unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode("ascii")
 
 
-def find_food_videos(recipe, directory, limit=5):
-    """Search Commons in batches; reject unrelated dishes even when their license is valid."""
-    directory.mkdir(parents=True, exist_ok=True)
+def recipe_search_terms(recipe):
+    """(ingredient_tokens, primary_anchor, dish_kind, title_words) in English search terms."""
     translations={"lentilha":"lentil","lentilhas":"lentils","cenoura":"carrot","cebola":"onion",
       "alho":"garlic","tomate":"tomato","tomates":"tomato","frango":"chicken",
       "abobrinha":"zucchini","batata":"potato","arroz":"rice","feijao":"beans","peixe":"fish",
@@ -244,7 +243,7 @@ def find_food_videos(recipe, directory, limit=5):
       "vagem":"green beans","beterraba":"beet","abacate":"avocado","farinha":"flour",
       "mel":"honey","canela":"cinnamon","curry":"curry","cha":"tea",
       "sache":"tea bag","agua":"water","chia":"chia","quinoa":"quinoa",
-      "homus":"hummus","edamame":"edamame"}
+      "homus":"hummus","edamame":"edamame","claras":"egg","clara":"egg"}
     # Search ingredients only; dish labels must never become ingredient anchors.
     raw_ingredients=_normalize_search_text(" ".join(str(x) for x in recipe.get("ingredients",[]))).lower()
     for pt,en in sorted(translations.items(),key=lambda x:len(x[0]),reverse=True):
@@ -278,6 +277,14 @@ def find_food_videos(recipe, directory, limit=5):
     # prioritizes footage of the actual recipe rather than unrelated dishes.
     dish_terms={"soup","stew","salad","curry","pasta","bread","cake","smoothie","juice","rice","tea","coffee","infusion","drink","beverage"}
     dish_kind=next((w for w in title_words if w in dish_terms), "")
+    return ingredient_tokens, primary_anchor, dish_kind, title_words
+
+
+def find_food_videos(recipe, directory, limit=5):
+    """Search Commons in batches; reject unrelated dishes even when their license is valid."""
+    directory.mkdir(parents=True, exist_ok=True)
+    ingredient_tokens, primary_anchor, dish_kind, title_words = recipe_search_terms(recipe)
+    query_terms=list(dict.fromkeys([primary_anchor]+ingredient_tokens))[:8]
     # Prioritize action-specific searches for the defining ingredient. Generic
     # ingredient searches were returning branded institutional recipe videos
     # while missing clean preparation footage such as cutting/chopping clips.
@@ -314,6 +321,18 @@ def find_food_videos(recipe, directory, limit=5):
         return mixkit_clips, mixkit_credits
     except Exception as exc:
         print(f"MIXKIT_PROVIDER_UNAVAILABLE: {type(exc).__name__}: {exc}", flush=True)
+    # Pixabay (free key in PIXABAY_VIDEO_API_KEY or PIXABAY_API_KEY): large library of
+    # real cooking footage; accepted only when its tags contain the defining ingredient.
+    try:
+        from pixabay_clips import find_pixabay_food_videos
+        pixabay_clips, pixabay_credits = find_pixabay_food_videos(
+            recipe, directory / "pixabay", ingredient_tokens, primary_anchor,
+            limit=min(limit, 3), has_baked_in_text=_has_baked_in_text,
+        )
+        print("FOOTAGE_SOURCE_SELECTED=Pixabay", flush=True)
+        return pixabay_clips, pixabay_credits
+    except Exception as exc:
+        print(f"PIXABAY_VIDEO_PROVIDER_UNAVAILABLE: {type(exc).__name__}: {exc}", flush=True)
     # Use Internet Archive as a secondary no-key fallback. It has a single metadata
     # search endpoint and avoids repeatedly hitting Commons rate limits for
     # recipes that have no relevant Commons footage.

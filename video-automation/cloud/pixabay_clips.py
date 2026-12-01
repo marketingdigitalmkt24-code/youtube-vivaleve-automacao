@@ -1,0 +1,222 @@
+"""Pixabay provider for VivaLeve (videos and photos).
+
+Keys (GitHub Actions secrets; Pixabay usually gives ONE key that works for both):
+  PIXABAY_VIDEO_API_KEY  – video search (falls back to PIXABAY_API_KEY)
+  PIXABAY_IMAGE_API_KEY  – photo search (falls back to PIXABAY_API_KEY)
+
+Rules kept from the other providers:
+  * only results whose Pixabay tags contain the recipe's defining ingredient
+    (``primary_anchor``) are accepted – never a photo/clip of another dish;
+  * every video still passes the OCR/branding gate (``has_baked_in_text``);
+  * media are downloaded for the render (no hotlinking) and credited with the
+    Pixabay page URL and the Pixabay Content License.
+The API key is sent as a query parameter, so request URLs are never logged.
+"""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import time
+from pathlib import Path
+
+import requests
+
+VIDEO_API = "https://pixabay.com/api/videos/"
+IMAGE_API = "https://pixabay.com/api/"
+LICENSE = "Pixabay Content License"
+LICENSE_URL = "https://pixabay.com/service/license-summary/"
+ACTIONS = ("cutting", "chopping", "cooking", "preparing", "slicing", "frying", "baking", "mixing")
+HEADERS = {"User-Agent": "VivaLeveRecipeVideo/1.0"}
+
+
+def _key(kind: str) -> str:
+    specific = "PIXABAY_VIDEO_API_KEY" if kind == "video" else "PIXABAY_IMAGE_API_KEY"
+    return (os.environ.get(specific) or os.environ.get("PIXABAY_API_KEY") or "").strip()
+
+
+def _tags(hit: dict) -> set[str]:
+    words = set()
+    for tag in str(hit.get("tags", "")).lower().split(","):
+        tag = tag.strip()
+        if tag:
+            words.add(tag)
+            words.update(re.findall(r"[a-z]+", tag))
+    return words
+
+
+def _anchor_variants(anchor: str) -> set[str]:
+    anchor = anchor.lower()
+    variants = {anchor}
+    if anchor.endswith("ies"):
+        variants.add(anchor[:-3] + "y")
+    elif anchor.endswith("s"):
+        variants.add(anchor[:-1])
+    elif anchor.endswith("y"):
+        variants.add(anchor[:-1] + "ies")
+    else:
+        variants.add(anchor + "s")
+    return variants
+
+
+def matches_recipe(hit: dict, primary_anchor: str) -> bool:
+    """The defining ingredient must be one of the Pixabay tags."""
+    return bool(_tags(hit) & _anchor_variants(primary_anchor))
+
+
+def _search(session, url, key, params):
+    response = session.get(url, params={"key": key, "safesearch": "true", **params},
+                           headers=HEADERS, timeout=(20, 60))
+    if response.status_code == 429:
+        raise RuntimeError("Pixabay rate limit reached")
+    if response.status_code in (400, 401, 403):
+        raise RuntimeError(f"Pixabay refused the request (HTTP {response.status_code}); check the API key")
+    response.raise_for_status()
+    return response.json().get("hits", [])
+
+
+def _download(session, url, path: Path, max_bytes=100_000_000) -> Path:
+    with session.get(url, stream=True, headers=HEADERS, timeout=(20, 120)) as response:
+        response.raise_for_status()
+        total = 0
+        with path.open("wb") as out:
+            for chunk in response.iter_content(1024 * 1024):
+                if not chunk:
+                    continue
+                total += len(chunk)
+                if total > max_bytes:
+                    raise ValueError("Pixabay file too large")
+                out.write(chunk)
+    return path
+
+
+def _queries(primary_anchor, ingredient_tokens, dish_hint=""):
+    lead = [f"{primary_anchor} {dish_hint}".strip()] if dish_hint else []
+    queries = lead + [f"{primary_anchor} {a}" for a in ("cooking", "cutting", "preparing")] + [primary_anchor]
+    for token in ingredient_tokens:
+        if token != primary_anchor and len(queries) < 8:
+            queries.append(f"{primary_anchor} {token}")
+    return list(dict.fromkeys(queries))
+
+
+def find_pixabay_food_videos(recipe, directory, ingredient_tokens, primary_anchor,
+                             limit=3, has_baked_in_text=None, session=None):
+    key = _key("video")
+    if not key:
+        raise RuntimeError("PIXABAY_VIDEO_API_KEY/PIXABAY_API_KEY is not configured in GitHub Actions secrets")
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    session = session or requests.Session()
+    seen, candidates = set(), []
+    for query in _queries(primary_anchor, ingredient_tokens):
+        for hit in _search(session, VIDEO_API, key, {"q": query, "per_page": 20, "video_type": "film"}):
+            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor):
+                continue
+            seen.add(hit.get("id"))
+            files = hit.get("videos") or {}
+            chosen = next((files[s] for s in ("large", "medium", "small")
+                           if (files.get(s) or {}).get("url") and int(files[s].get("width") or 0) >= 1280), None)
+            if chosen and float(hit.get("duration") or 0) >= 3:
+                action_score = sum(a in _tags(hit) for a in ACTIONS)
+                candidates.append((action_score, query, hit, chosen))
+        if len(candidates) >= limit * 4:
+            break
+        time.sleep(0.2)
+    candidates.sort(key=lambda c: c[0], reverse=True)
+
+    clips, credits = [], []
+    for _, query, hit, chosen in candidates:
+        if len(clips) >= limit:
+            break
+        clip_id = str(hit["id"])
+        path = directory / f"pixabay-{clip_id}.mp4"
+        try:
+            _download(session, chosen["url"], path)
+            probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                    "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+                                   capture_output=True, text=True)
+            seconds = float(probe.stdout.strip() or 0) if probe.returncode == 0 else 0
+            if seconds < 2:
+                raise ValueError("clip too short or unreadable")
+            if has_baked_in_text and has_baked_in_text(path):
+                raise ValueError("text or branding burned into the clip")
+            credits.append({
+                "source": "Pixabay", "title": f"Pixabay video: {hit.get('tags', '')}",
+                "artist": hit.get("user", "Pixabay contributor"), "license": LICENSE,
+                "license_code": "pixabay", "license_url": LICENSE_URL,
+                "url": hit.get("pageURL") or f"https://pixabay.com/videos/id-{clip_id}/",
+                "duration": seconds, "mime": "video/mp4", "search_query": query,
+                "matched_recipe_ingredients": [primary_anchor],
+                "matched_preparation_actions": sorted(set(ACTIONS) & _tags(hit)),
+            })
+            clips.append(path)
+            print(f"PIXABAY_VIDEO_APPROVED id={clip_id} query={query!r} duration={seconds:.1f}s", flush=True)
+        except Exception as exc:
+            path.unlink(missing_ok=True)
+            print(f"PIXABAY_VIDEO_REJECTED id={clip_id}: {type(exc).__name__}: {exc}", flush=True)
+    if len(clips) < 2:
+        raise RuntimeError(f"Pixabay returned only {len(clips)} approved clips for anchor={primary_anchor!r}")
+    return clips, credits
+
+
+def photo_to_clip(photo: Path, clip: Path, seconds: float, index: int) -> Path:
+    """Slow Ken Burns zoom over a still photo (1920x1080, 30 fps)."""
+    frames = int(seconds * 30)
+    x = ["iw/2-(iw/zoom/2)", "0", "iw-iw/zoom"][index % 3]
+    subprocess.run([
+        "ffmpeg", "-y", "-v", "error", "-i", str(photo),
+        "-vf", "scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,"
+               f"zoompan=z='min(zoom+0.0008,1.18)':x='{x}':y='ih/2-(ih/zoom/2)':d={frames}:s=1920x1080:fps=30,format=yuv420p",
+        "-t", f"{seconds:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(clip),
+    ], check=True)
+    return clip
+
+
+def find_pixabay_food_photos(recipe, directory, ingredient_tokens, primary_anchor, dish_hint="",
+                             limit=3, seconds=14.0, session=None):
+    """Photos of the dish/ingredients turned into moving clips (used when no video exists)."""
+    key = _key("image")
+    if not key:
+        raise RuntimeError("PIXABAY_IMAGE_API_KEY/PIXABAY_API_KEY is not configured in GitHub Actions secrets")
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    session = session or requests.Session()
+    seen, hits = set(), []
+    for query in _queries(primary_anchor, ingredient_tokens, dish_hint):
+        for hit in _search(session, IMAGE_API, key, {"q": query, "per_page": 20, "image_type": "photo",
+                                                     "orientation": "horizontal", "category": "food",
+                                                     "min_width": 1920}):
+            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor):
+                continue
+            seen.add(hit.get("id"))
+            hits.append((query, hit))
+        if len(hits) >= limit * 3:
+            break
+        time.sleep(0.2)
+    hits.sort(key=lambda item: int(item[1].get("likes") or 0), reverse=True)
+
+    clips, credits = [], []
+    for query, hit in hits:
+        if len(clips) >= limit:
+            break
+        photo_id = str(hit["id"])
+        url = hit.get("largeImageURL") or hit.get("webformatURL")
+        photo = directory / f"pixabay-photo-{photo_id}.jpg"
+        try:
+            _download(session, url, photo, max_bytes=40_000_000)
+            clip = photo_to_clip(photo, directory / f"pixabay-photo-{photo_id}.mp4", seconds, len(clips))
+            credits.append({
+                "source": "Pixabay", "title": f"Pixabay photo: {hit.get('tags', '')}",
+                "artist": hit.get("user", "Pixabay contributor"), "license": LICENSE,
+                "license_code": "pixabay", "license_url": LICENSE_URL,
+                "url": hit.get("pageURL") or f"https://pixabay.com/photos/id-{photo_id}/",
+                "mime": "image/jpeg", "kind": "photo_ken_burns", "search_query": query,
+                "matched_recipe_ingredients": [primary_anchor],
+            })
+            clips.append(clip)
+            print(f"PIXABAY_PHOTO_APPROVED id={photo_id} query={query!r}", flush=True)
+        except Exception as exc:
+            print(f"PIXABAY_PHOTO_REJECTED id={photo_id}: {type(exc).__name__}: {exc}", flush=True)
+    if len(clips) < 2:
+        raise RuntimeError(f"Pixabay returned only {len(clips)} approved photos for anchor={primary_anchor!r}")
+    return clips, credits
