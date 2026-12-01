@@ -100,7 +100,7 @@ def _queries(primary_anchor, ingredient_tokens, dish_hint=""):
 
 
 def find_pixabay_food_videos(recipe, directory, ingredient_tokens, primary_anchor,
-                             limit=3, has_baked_in_text=None, session=None):
+                             limit=3, has_baked_in_text=None, session=None, dish_hint=""):
     key = _key("video")
     if not key:
         raise RuntimeError("PIXABAY_VIDEO_API_KEY/PIXABAY_API_KEY is not configured in GitHub Actions secrets")
@@ -108,7 +108,7 @@ def find_pixabay_food_videos(recipe, directory, ingredient_tokens, primary_ancho
     directory.mkdir(parents=True, exist_ok=True)
     session = session or requests.Session()
     seen, candidates = set(), []
-    for query in _queries(primary_anchor, ingredient_tokens):
+    for query in _queries(primary_anchor, ingredient_tokens, dish_hint):
         for hit in _search(session, VIDEO_API, key, {"q": query, "per_page": 20, "video_type": "film"}):
             if hit.get("id") in seen or not matches_recipe(hit, primary_anchor):
                 continue

@@ -79,6 +79,30 @@ def main() -> int:
                 if review.get("preparation_verified") is not True:
                     errors.append(f"{recipe.get('id', '<unknown')}: preparation not verified")
 
+    # Catálogos extras (Coleção 1.000 Receitas, Sucos Naturais) vindos do repo privado.
+    extra_dir = CATALOG.parent / "extra"
+    seen = set(ids)
+    for path in sorted(extra_dir.glob("*.json")) if extra_dir.is_dir() else []:
+        extra = json.loads(path.read_text(encoding="utf-8"))
+        items = extra.get("recipes", [])
+        if not items:
+            errors.append(f"{path.name}: no recipes")
+        if extra.get("source", {}).get("recipe_count") != len(items):
+            errors.append(f"{path.name}: recipe_count does not match")
+        for recipe in items:
+            rid = recipe.get("id", "<unknown>")
+            if rid in seen:
+                errors.append(f"{path.name}: duplicate recipe ID {rid}")
+            seen.add(rid)
+            for field in ("title", "preparation", "time_and_calories", "recipe_source_page", "ebook"):
+                if not recipe.get(field):
+                    errors.append(f"{path.name}:{rid}: missing {field}")
+            if not recipe.get("ingredients"):
+                errors.append(f"{path.name}:{rid}: ingredients must not be empty")
+            if recipe.get("details_status") != "transcribed_from_ebook":
+                errors.append(f"{path.name}:{rid}: details not marked as source-transcribed")
+        print(f"OK extra: {path.name} — {len(items)} receitas")
+
     if errors:
         print("Recipe catalog validation FAILED:")
         for error in errors:

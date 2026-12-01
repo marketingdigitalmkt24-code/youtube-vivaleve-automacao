@@ -144,7 +144,9 @@ jobs:
           ref: main
           token: ${{ secrets.VIVALEVE_SOURCE_TOKEN }}
           path: private-source
-          sparse-checkout: video-automation/data/recipes.json
+          sparse-checkout: |
+            video-automation/data/recipes.json
+            video-automation/data/extra/*.json
           sparse-checkout-cone-mode: false
       - name: Preparar Python e dependências do sistema
         uses: actions/setup-python@v6
@@ -162,6 +164,11 @@ jobs:
           mkdir -p video-automation/data
           cp private-source/video-automation/data/recipes.json video-automation/data/recipes.json
           test -s video-automation/data/recipes.json
+          if [ -d private-source/video-automation/data/extra ]; then
+            mkdir -p video-automation/data/extra
+            cp private-source/video-automation/data/extra/*.json video-automation/data/extra/
+            ls video-automation/data/extra
+          fi
       - name: Testes unitários
         run: python -m unittest discover -s video-automation/tests -v
       - name: Validar catálogo privado

@@ -40,7 +40,12 @@ class WorkflowEventGuardTests(unittest.TestCase):
         self.assertIn("slot not in (1, 2, 3, 4, 5, 6)", archive)
 
     def test_public_repo_never_stores_private_catalog_or_video_artifacts(self):
-        self.assertIn("sparse-checkout: video-automation/data/recipes.json", self.workflow)
+        # Somente arquivos de dados do catálogo saem do repositório privado.
+        self.assertIn("sparse-checkout: |\n            video-automation/data/recipes.json\n"
+                      "            video-automation/data/extra/*.json\n", self.workflow)
+        gitignore = (Path(__file__).resolve().parents[2] / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn("video-automation/data/recipes.json", gitignore)
+        self.assertIn("video-automation/data/extra/", gitignore)
         self.assertIn("private-source/video-automation/data/recipes.json", self.workflow)
         self.assertIn("actions/upload-artifact@v4", self.workflow)
         self.assertIn("retention-days: 7", self.workflow)

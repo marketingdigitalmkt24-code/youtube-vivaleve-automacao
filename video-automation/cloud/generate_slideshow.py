@@ -26,6 +26,8 @@ from trend_discovery import discover_trending_shorts
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "data" / "recipes.json"
+EXTRA_CATALOGS = ROOT / "data" / "extra"  # Coleção 1.000 Receitas, Sucos Naturais (repo privado)
+MIX_SEED = 20261201
 OUT = ROOT / "output" / "cloud"
 W, H = 1920, 1080
 BG = (13, 19, 28)
@@ -541,6 +543,30 @@ def extract_clean_frames(clips: list[Path], directory: Path, per_clip: int = 3) 
     return frames
 
 
+def load_recipes(catalog: Path = CATALOG, extra_dir: Path = EXTRA_CATALOGS) -> list[dict]:
+    """Todas as receitas dos e-books num único rodízio, misturadas de forma estável.
+
+    Base (71 receitas) + cada catálogo extra em data/extra/*.json. A ordem é um
+    embaralhamento determinístico (mesma data+horário => mesma receita em
+    qualquer execução), para alternar pratos, sucos e capítulos ao longo do dia.
+    """
+    import random
+    base = json.loads(catalog.read_text(encoding="utf-8"))
+    recipes = sorted(base["recipes"], key=lambda r: r["global_position"])
+    for path in sorted(extra_dir.glob("*.json")) if extra_dir.is_dir() else []:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        extra = sorted(data.get("recipes", []), key=lambda r: (r.get("ebook_number", 0), r["id"]))
+        recipes.extend(r for r in extra if r.get("title") and r.get("ingredients") and r.get("preparation"))
+    ids = [r["id"] for r in recipes]
+    if len(ids) != len(set(ids)):
+        raise ValueError("IDs de receita duplicados entre catálogos")
+    if len(recipes) == len(base["recipes"]):
+        return recipes  # sem extras: rodízio original, inalterado
+    mixed = sorted(recipes, key=lambda r: r["id"])
+    random.Random(MIX_SEED).shuffle(mixed)
+    return mixed
+
+
 def select_recipe_for_slot(recipes: list[dict], local_date, slot: int) -> dict:
     """Rotate deterministically across the full calendar, including year boundaries."""
     if not recipes:
@@ -588,8 +614,8 @@ def main():
     now = datetime.now(ZoneInfo("America/Sao_Paulo"))
     local_date = datetime.strptime(args.date, "%Y-%m-%d").date() if args.date else now.date()
     slot = args.slot or (1 if now.hour < 10 else 2 if now.hour < 13 else 3 if now.hour < 16 else 4 if now.hour < 17 else 5 if now.hour < 19 else 6)
-    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
-    recipes = sorted(catalog["recipes"], key=lambda r: r["global_position"])
+    recipes = load_recipes()
+    print(f"RECIPE_CATALOG_LOADED: {len(recipes)} receitas no rodízio", flush=True)
     requested_recipe = select_recipe_for_slot(recipes, local_date, slot)
     if args.recipe_id:
         matches = [item for item in recipes if item.get("id") == args.recipe_id]
@@ -702,6 +728,7 @@ def main():
                     "time_and_calories": recipe.get("time_and_calories", ""),
                     "ingredients": ingredients, "preparation": recipe.get("preparation", ""),
                     "source_page": recipe.get("recipe_source_page"),
+                    "source_ebook": recipe.get("ebook", "vivaleve-original"),
                     "editorial_status": recipe.get("status", "pending_editorial_review"),
                     "requested_recipe_id": requested_recipe["id"],
                     "footage_recipe_fallback_used": recipe["id"] != requested_recipe["id"]}, ensure_ascii=False, indent=2),

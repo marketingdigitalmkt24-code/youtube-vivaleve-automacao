@@ -243,7 +243,14 @@ def recipe_search_terms(recipe):
       "vagem":"green beans","beterraba":"beet","abacate":"avocado","farinha":"flour",
       "mel":"honey","canela":"cinnamon","curry":"curry","cha":"tea",
       "sache":"tea bag","agua":"water","chia":"chia","quinoa":"quinoa",
-      "homus":"hummus","edamame":"edamame","claras":"egg","clara":"egg"}
+      "homus":"hummus","edamame":"edamame","claras":"egg","clara":"egg",
+      "suco":"juice","sucos":"juice","laranja":"orange","melancia":"watermelon","manga":"mango",
+      "mamao":"papaya","melao":"melon","uva":"grape","kiwi":"kiwi","hortela":"mint","tangerina":"tangerine",
+      "goiaba":"guava","coco":"coconut","limonada":"lemonade","omelete":"omelette","panqueca":"pancake",
+      "mingau":"porridge","salada":"salad","pao":"bread","tilapia":"tilapia","salmao":"salmon","atum":"tuna",
+      "sardinha":"sardine","camarao":"shrimp","patinho":"beef","musculo":"beef","alface":"lettuce",
+      "rucula":"arugula","morangos":"strawberry","framboesa":"raspberry","amora":"blackberry",
+      "abacaxis":"pineapple","ovo":"egg","hamburguer":"burger","quiche":"quiche","tapioca":"tapioca"}
     # Search ingredients only; dish labels must never become ingredient anchors.
     raw_ingredients=_normalize_search_text(" ".join(str(x) for x in recipe.get("ingredients",[]))).lower()
     for pt,en in sorted(translations.items(),key=lambda x:len(x[0]),reverse=True):
@@ -327,7 +334,7 @@ def find_food_videos(recipe, directory, limit=5):
         from pixabay_clips import find_pixabay_food_videos
         pixabay_clips, pixabay_credits = find_pixabay_food_videos(
             recipe, directory / "pixabay", ingredient_tokens, primary_anchor,
-            limit=min(limit, 3), has_baked_in_text=_has_baked_in_text,
+            limit=min(limit, 3), has_baked_in_text=_has_baked_in_text, dish_hint=dish_kind,
         )
         print("FOOTAGE_SOURCE_SELECTED=Pixabay", flush=True)
         return pixabay_clips, pixabay_credits
