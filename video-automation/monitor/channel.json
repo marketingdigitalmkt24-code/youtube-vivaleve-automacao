@@ -2,15 +2,35 @@
   "name": "VivaLeve",
   "channel_id": "UCY3xA7DHiiD-8gTeVAcWNgg",
   "timezone": "America/Sao_Paulo",
-  "publish_times": ["08:00", "11:00", "14:00", "16:30", "17:00", "20:00"],
+  "publish_times": [
+    "08:00",
+    "11:00",
+    "14:00",
+    "16:30",
+    "17:00",
+    "20:00"
+  ],
   "publisher_workflow": "vivaleve-cloud-videos.yml",
   "ledger_repository": "marketingdigitalmkt24-code/emagrecer-vivaleve",
   "ledger_tag": "vivaleve-archive-{month}",
   "ledger_slot_regex": "^youtube-uploaded-{date}-slot-{slot}-",
   "ledger_token_env": "VIVALEVE_SOURCE_TOKEN",
   "refresh_token_env": "YOUTUBE_REFRESH_TOKEN",
-  "dispatch_inputs": {"slot": "{slot}", "date": "{date}", "dry_run": "false", "publish_public": "true", "source": "watchdog"},
-  "grace_minutes": 25,
+  "dispatch_inputs": {
+    "slot": "{slot}",
+    "date": "{date}",
+    "dry_run": "false",
+    "publish_public": "true",
+    "source": "watchdog"
+  },
+  "grace_minutes": 3,
   "max_late_minutes": 240,
-  "max_attempts": 3
+  "max_attempts": 3,
+  "test_dispatch_inputs": {
+    "slot": "{slot}",
+    "date": "{date}",
+    "dry_run": "true",
+    "publish_public": "false",
+    "source": "teste-heartbeat"
+  }
 }
