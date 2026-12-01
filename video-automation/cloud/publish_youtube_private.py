@@ -98,6 +98,74 @@ def youtube_marker_name(metadata: dict) -> str:
     return f"youtube-uploaded-{date}-slot-{slot}-{safe_recipe_id}{format_suffix}.json"
 
 
+def short_marker_name(metadata: dict) -> str:
+    """Registro próprio do Short: não ocupa o horário do vídeo principal no monitor."""
+    return youtube_marker_name(metadata).replace("youtube-uploaded-", "youtube-short-uploaded-", 1)
+
+
+def build_short_title(metadata: dict) -> str:
+    name = recipe_search_name(metadata)
+    for candidate in (f"{name}: receita fácil #Shorts | VivaLeve", f"{name} #Shorts | VivaLeve"):
+        if len(candidate) <= 100:
+            return candidate
+    return f"{trim_words(name, 100 - len(' #Shorts'))} #Shorts"
+
+
+def build_short_description(metadata: dict, main_video_id: str) -> str:
+    name = recipe_search_name(metadata)
+    parts = [
+        f"▶ Vídeo completo de {name}: https://www.youtube.com/watch?v={main_video_id}",
+        f"📘 Receita completa no e-book VivaLeve: {PUBLIC_SITE_URL}",
+        "",
+        f"Prévia de {name.lower()}. No vídeo completo do canal está o link do e-book com ingredientes, "
+        "quantidades e passo a passo.",
+        "",
+        hashtags_line(["#Shorts", hashtag(name), "#VivaLeve", "#ReceitasFaceis"], limit=4),
+    ]
+    return sanitize_public_description("\n".join(parts))
+
+
+def upload_short(youtube, session, release, existing_names, metadata, video: Path,
+                 main_video_id: str, channel_id: str, tags: list[str]) -> str | None:
+    """Envia o Short do horário (se gerado), sempre apontando para o vídeo principal."""
+    from make_short import short_path_for, shorts_slots
+    short = short_path_for(video)
+    if int(metadata["slot"]) not in shorts_slots() or not short.is_file():
+        return None
+    marker = short_marker_name(metadata)
+    if marker in existing_names:
+        print(f"YOUTUBE_SHORT_SKIP_DUPLICATE: {marker}")
+        return None
+    from googleapiclient.http import MediaFileUpload
+    try:
+        response = youtube.videos().insert(
+            part="snippet,status",
+            body={
+                "snippet": {
+                    "title": build_short_title(metadata)[:100],
+                    "description": build_short_description(metadata, main_video_id)[:5000],
+                    "categoryId": "26",
+                    "tags": (["Shorts"] + tags)[:20],
+                    "defaultLanguage": "pt-BR",
+                    "defaultAudioLanguage": "pt-BR",
+                },
+                "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False},
+            },
+            media_body=MediaFileUpload(str(short), mimetype="video/mp4", resumable=True),
+            notifySubscribers=False,
+        ).execute()
+        short_id = response.get("id")
+        if not short_id:
+            raise RuntimeError("YouTube não retornou ID do Short")
+        record_youtube_upload(session, release, marker, metadata, short_id, channel_id, "public")
+        print(f"YOUTUBE_SHORT_UPLOAD_OK: https://www.youtube.com/shorts/{short_id} -> principal {main_video_id}; ledger={marker}")
+        return short_id
+    except Exception as exc:
+        # O Short nunca derruba o vídeo principal (ex.: cota diária esgotada).
+        print(f"YOUTUBE_SHORT_WARNING: Short não enviado: {type(exc).__name__}: {exc}")
+        return None
+
+
 def has_youtube_marker(existing_names: set[str], marker_name: str) -> bool:
     return marker_name in existing_names
 
@@ -396,6 +464,9 @@ def main() -> int:
             log_seo(seo_audit(title, description, tags, search_name, link=PUBLIC_SITE_URL,
                               channel="vivaleve", suffix=" | VivaLeve"), research)
             print(f"READY: {video.name} | {title} | thumbnail={thumbnail.name} | {video.stat().st_size} bytes")
+            from make_short import short_path_for, shorts_slots
+            if int(metadata["slot"]) in shorts_slots() and short_path_for(video).is_file():
+                print(f"SHORT_READY: {short_path_for(video).name} | {build_short_title(metadata)}")
             if args.dry_run:
                 continue
 
@@ -417,6 +488,9 @@ def main() -> int:
             if existing_video_id:
                 record_youtube_upload(session, release, marker_name, metadata, existing_video_id, channel_id, privacy_status)
                 print(f"YOUTUBE_LEDGER_REPAIRED: {existing_video_id} ({marker_name})")
+                if privacy_status == "public":
+                    upload_short(youtube, session, release, existing_names, metadata, video,
+                                 existing_video_id, channel_id, tags)
                 continue
 
             from googleapiclient.http import MediaFileUpload
@@ -462,6 +536,9 @@ def main() -> int:
             record_youtube_upload(session, release, marker_name, metadata, video_id, channel_id, privacy_status)
             verify_uploaded_video(youtube, video_id, channel_id, privacy_status)
             print(f"YOUTUBE_{privacy_status.upper()}_UPLOAD_OK: {video_id}; ledger={marker_name}")
+            if privacy_status == "public":
+                upload_short(youtube, session, release, existing_names, metadata, video,
+                             video_id, channel_id, tags)
 
         if args.dry_run:
             print("DRY RUN OK: 1 video and metadata validated; no OAuth or upload performed.")
