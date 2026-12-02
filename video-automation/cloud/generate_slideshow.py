@@ -18,10 +18,10 @@ from urllib.parse import quote
 import requests
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageFilter
 import edge_tts
-from video_clips import find_food_videos, recipe_search_terms, render_video_clips
+from video_clips import VERTICAL_SUBTITLE_STYLE, find_food_videos, recipe_search_terms, render_video_clips
 from cookcut_free import write_shot_plan
 from motion_scenes import make_motion_scenes
-from recipe_preview import build_preview_overlays, ingredient_names, step_verbs
+from recipe_preview import build_preview_overlays, build_vertical_overlays, ingredient_names, step_verbs
 from trend_discovery import discover_trending_shorts
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -599,6 +599,29 @@ def build_narration(recipe: dict, trend_references: list[dict] | None = None) ->
     ])
 
 
+def vertical_slots() -> set[int]:
+    """Horários publicados como Short em tela cheia (config/schedule.json)."""
+    try:
+        data = json.loads((ROOT / "config" / "schedule.json").read_text(encoding="utf-8"))
+        return {int(x) for x in data.get("vertical_slots", [])}
+    except (OSError, ValueError):
+        return set()
+
+
+def build_short_narration(recipe: dict, trend_references: list[dict] | None = None) -> str:
+    """Narração curta para o Short: nome logo no início, gancho e chamada para o e-book."""
+    hook_types = [item.get("hook_type") for item in (trend_references or [])]
+    hook = ("Olha que combinação deliciosa!" if "curiosity" in hook_types
+            else "Fica pronto rapidinho!" if "speed" in hook_types
+            else "Você vai querer fazer hoje mesmo!")
+    return " ".join([
+        f"{recipe['title']}. {hook}",
+        "Olha os ingredientes e a prévia do preparo.",
+        "A receita completa, com as quantidades e o passo a passo, está no e-book VivaLeve.",
+        "O link está no perfil do canal. Salva esse vídeo e segue o VivaLeve para mais receitas!",
+    ])
+
+
 def normalize_recipe_id_env(value: str | None) -> str:
     value = (value or "").strip()
     return "" if value.lower() in {"false", "none", "null"} else value
@@ -688,7 +711,8 @@ def main():
         slides.append((f"Preparo • etapa {i}", "Agora é só preparar", [chunk]))
     slides.append(("VivaLeve", "Gostou da receita?", ["Salve para fazer depois.", "Compartilhe com quem vai gostar."]))
 
-    narration = build_narration(recipe, trend_references)
+    vertical = slot in vertical_slots()
+    narration = (build_short_narration if vertical else build_narration)(recipe, trend_references)
     video = day_dir / f"{slot:02d}-{recipe['id']}.mp4"
     audio = work / "narration.mp3"
     # Keep the SRT beside the MP4 so the artifact and quality gate share one stable path.
@@ -699,15 +723,22 @@ def main():
         "-of", "default=noprint_wrappers=1:nokey=1", str(audio)
     ], capture_output=True, text=True, check=True)
     duration = float(probe.stdout.strip())
-    overlays = build_preview_overlays(recipe, duration, work / "preview", site=site)
-    print(f"RECIPE_PREVIEW_OVERLAYS: {len(overlays)} cartelas (abertura, ingredientes, preparo, e-book)", flush=True)
-    render_video_clips(clips, audio, video, duration, subtitles, overlays=overlays)
+    if vertical:
+        overlays = build_vertical_overlays(recipe, duration, work / "preview-vertical", site=site)
+        size = (1080, 1920)
+    else:
+        overlays = build_preview_overlays(recipe, duration, work / "preview", site=site)
+        size = (1920, 1080)
+    print(f"RECIPE_PREVIEW_OVERLAYS: {len(overlays)} cartelas (abertura, ingredientes, preparo, e-book)"
+          f" formato={'short_9_16' if vertical else 'horizontal_16_9'}", flush=True)
+    render_video_clips(clips, audio, video, duration, subtitles, overlays=overlays, size=size,
+                       subtitle_style=VERTICAL_SUBTITLE_STYLE if vertical else None)
     clean_frames = extract_clean_frames(clips, day_dir / f"{slot:02d}-{recipe['id']}-frames")
     (day_dir / f"{slot:02d}-{recipe['id']}.json").write_text(
         json.dumps({"date": local_date.isoformat(), "slot": slot, "recipe_id": recipe["id"],
                     "title": recipe["title"], "primary_keyword": recipe["title"], "spoken_keyword": recipe["title"], "voice": VOICE, "video": video.name,
-                    "video_format": "landscape_16_9",
-                    "video_width": 1920, "video_height": 1080,
+                    "video_format": "vertical_9_16" if vertical else "landscape_16_9",
+                    "video_width": size[0], "video_height": size[1],
                     "content_type": "recipe_teaser", "ebook_cta": True, "full_recipe_disclosed": False,
                     "visual_style": {"licensed_footage": "Licensed cooking footage", "licensed_photos": "Licensed dish photos with slow zoom"}.get(visual_mode, "Original VivaLeve animated scenes")
                                     + " with VivaLeve creation-preview cards, landscape 16:9 and original teaser narration",

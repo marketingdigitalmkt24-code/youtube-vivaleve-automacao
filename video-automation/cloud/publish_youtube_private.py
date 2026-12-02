@@ -312,16 +312,21 @@ def recipe_modifier(metadata: dict, research: dict | None = None) -> str:
 
 
 def build_seo_title(metadata: dict, research: dict | None = None) -> str:
-    """Nome exato da receita no início + intenção de busca ('receita fácil') + marca."""
+    """Estilo dos vídeos que mais performam: nome em Title Case + emoji + gancho + marca.
+
+    Horizontal: '... 🍳 Receita Fácil e Rápida | VivaLeve' (intenção de busca).
+    Short: '... 🍳 Com Ovos e Cebola | VivaLeve' (ingredientes que não estão no nome).
+    """
+    from title_style import catchy_title
     name = recipe_search_name(metadata)
-    modifier = recipe_modifier(metadata, research)
-    suffix = " | VivaLeve"
-    for middle in (f": receita {modifier} e prática" if modifier != "prática" else ": receita prática e fácil",
-                   f": receita {modifier}", ""):
-        candidate = f"{name}{middle}{suffix}"
-        if len(candidate) <= 75:
-            return candidate
-    return f"{trim_words(name, 100 - len(suffix))}{suffix}"
+    names = metadata.get("ingredient_names") or metadata.get("ingredients") or []
+    title = catchy_title(name, names, vertical=metadata.get("video_format") == "vertical_9_16")
+    return remove_banned_words(title, "vivaleve") if has_banned_title(title) else title
+
+
+def has_banned_title(title: str) -> bool:
+    from youtube_agent_research import has_banned
+    return has_banned(title, "vivaleve")
 
 
 def build_seo_tags(metadata: dict, suggestions: list[str] | None = None) -> list[str]:
@@ -382,9 +387,8 @@ def is_publication_eligible(metadata: dict) -> bool:
     return (
         metadata.get("content_type") == "recipe_teaser"
         and metadata.get("ebook_cta") is True
-        and metadata.get("video_format") == "landscape_16_9"
-        and metadata.get("video_width") == 1920
-        and metadata.get("video_height") == 1080
+        and (metadata.get("video_format"), metadata.get("video_width"), metadata.get("video_height"))
+        in (("landscape_16_9", 1920, 1080), ("vertical_9_16", 1080, 1920))
         and metadata.get("captions_synced") is True
         and metadata.get("full_recipe_disclosed") is False
     )
@@ -457,6 +461,12 @@ def main() -> int:
             suggestions = relevant_suggestions(research, search_name, "vivaleve", load_learnings("vivaleve"))
             title = build_seo_title(metadata, research)
             description = build_description(metadata, research)
+            if metadata.get("video_format") == "vertical_9_16":
+                # Link da descrição não é clicável no Shorts: reforça o link do perfil.
+                description = description.replace(
+                    "\n\nEste vídeo é uma prévia.",
+                    "\nLink também no perfil do canal VivaLeve.\n\nEste vídeo é uma prévia.", 1)
+                description = re.sub(r"#ReceitasPraticas", "#Shorts", description)
             thumbnail = video.with_suffix(".jpg")
             if not thumbnail.is_file():
                 raise FileNotFoundError(f"Missing YouTube thumbnail: {thumbnail}")

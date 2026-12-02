@@ -32,7 +32,7 @@ UNITS = (
     r"|kg\b|g\b|gramas?|ml\b|l\b|litros?|xic\.?|c\.\s*(?:sopa|ch[aá])|cs\b|cc\b|punhados?|por[cç][oõ](?:es)?|peda[cç]os?|fio\b"
 )
 LEADING_QTY = re.compile(
-    r"^\s*(?:(?:\d+[\d.,/½¼¾ ]*|um|uma|meia|meio|dois|duas|tr[eê]s|quatro|cinco|seis|algumas?|alguns)\s*)?"
+    r"^\s*(?:(?:[\d½¼¾⅓⅔]+[\d.,/½¼¾⅓⅔ ]*|um|uma|meia|meio|dois|duas|tr[eê]s|quatro|cinco|seis|algumas?|alguns)\s*)?"
     rf"(?:(?:{UNITS})\s*)?(?:de\s+|do\s+|da\s+)?",
     re.I,
 )
@@ -256,5 +256,134 @@ def build_preview_overlays(recipe: dict, duration: float, directory: Path, site:
         (ingredients_card(names, directory / "02-ingredientes.png"), opening_end + 0.3, ingredients_end),
         (steps_card(verbs, directory / "03-preparo.png"), ingredients_end + 0.3, cta_start),
         (cta_card(title, site, directory / "04-ebook.png"), cta_start + 0.2, duration),
+    ]
+    return [{"path": p, "start": round(s, 3), "end": round(min(e, duration), 3)} for p, s, e in plan if e - s > 0.8]
+
+
+# ---------------------------------------------------------------------------
+# Short em tela cheia (1080x1920). Área livre: legendas em ~1180-1420 px e a
+# interface do Shorts embaixo (~1500+) e na lateral direita (botões).
+VW, VH = 1080, 1920
+
+
+def _vcanvas():
+    img = Image.new("RGBA", (VW, VH), (0, 0, 0, 0))
+    return img, ImageDraw.Draw(img)
+
+
+def _centered(d, text, font, y, fill, stroke=6):
+    w = d.textbbox((0, 0), text, font=font)[2]
+    x = (VW - w) / 2
+    d.text((x + 4, y + 5), text, font=font, fill=(0, 0, 0, 170), stroke_width=stroke, stroke_fill=(0, 0, 0, 170))
+    d.text((x, y), text, font=font, fill=fill, stroke_width=stroke, stroke_fill=DEEP)
+
+
+def vertical_opening(title: str, path: Path) -> Path:
+    img, d = _vcanvas()
+    _brand_chip(img, d, x=(VW - 300) // 2, y=170)
+    name = title.upper()
+    size = 108
+    while size > 60:
+        f = _bitter(size)
+        lines = _wrap(d, name, f, 960)
+        if len(lines) <= 4:
+            break
+        size -= 6
+    f = _bitter(size)
+    lines = _wrap(d, name, f, 960)[:4]
+    y = 300
+    for i, line in enumerate(lines):
+        _centered(d, line, f, y, GOLD if i == len(lines) - 1 else CREAM)
+        y += int(size * 1.08)
+    label = badge_for(title)
+    bf = _poppins(40)
+    w = d.textbbox((0, 0), label, font=bf)[2]
+    d.rounded_rectangle(((VW - w) / 2 - 34, y + 30, (VW + w) / 2 + 34, y + 110), radius=40, fill=TOMATO,
+                        outline=CREAM, width=6)
+    d.text(((VW - w) / 2, y + 44), label, font=bf, fill=CREAM)
+    img.save(path)
+    return path
+
+
+def vertical_ingredients(names: list[str], path: Path) -> Path:
+    img, d = _vcanvas()
+    _brand_chip(img, d, x=60, y=150)
+    rows = [n[:1].upper() + n[1:] for n in names[:5]]
+    f = _poppins(50)
+    top = 270
+    _shadow_panel(img, (60, top, 900, top + 130 + len(rows) * 96))
+    d = ImageDraw.Draw(img)
+    _label(d, 96, top + 30, "INGREDIENTES", size=38)
+    y = top + 120
+    for row in rows:
+        line = (_wrap(d, row, f, 720) or [row])[0]
+        d.ellipse((100, y + 18, 136, y + 54), fill=GREEN, outline=CREAM, width=4)
+        d.text((158, y), line, font=f, fill=CREAM)
+        y += 96
+    img.save(path)
+    return path
+
+
+def vertical_steps(verbs: list[str], path: Path) -> Path:
+    img, d = _vcanvas()
+    _brand_chip(img, d, x=60, y=150)
+    top = 270
+    rows = verbs[:4]
+    _shadow_panel(img, (60, top, 900, top + 130 + len(rows) * 110))
+    d = ImageDraw.Draw(img)
+    _label(d, 96, top + 30, "PRÉVIA DO PREPARO", size=38)
+    f, nf = _poppins(54), _bitter(56)
+    y = top + 125
+    for i, verb in enumerate(rows, start=1):
+        d.rounded_rectangle((96, y, 860, y + 92), radius=46, fill=CREAM)
+        d.ellipse((106, y + 8, 182, y + 84), fill=GREEN)
+        nw = d.textbbox((0, 0), str(i), font=nf)[2]
+        d.text((144 - nw / 2, y + 10), str(i), font=nf, fill=CREAM)
+        d.text((206, y + 14), verb, font=f, fill=DEEP)
+        y += 110
+    img.save(path)
+    return path
+
+
+def vertical_cta(site: str, path: Path) -> Path:
+    img, d = _vcanvas()
+    domain = re.sub(r"^https?://(www\.)?", "", site or "").split("/")[0].split("?")[0] or "viverleve.site"
+    top = 260
+    _shadow_panel(img, (60, top, 1020, top + 520), fill=GREEN + (240,))
+    d = ImageDraw.Draw(img)
+    f1 = _bitter(84)
+    for i, line in enumerate(("RECEITA", "COMPLETA", "NO E-BOOK")):
+        _centered(d, line, f1, top + 40 + i * 92, GOLD if i == 2 else CREAM, stroke=4)
+    f2 = _poppins(40)
+    sub = "Quantidades e passo a passo"
+    w = d.textbbox((0, 0), sub, font=f2)[2]
+    d.text(((VW - w) / 2, top + 330), sub, font=f2, fill=CREAM)
+    f3 = _poppins(42)
+    link = "LINK NO PERFIL DO CANAL"
+    w3 = d.textbbox((0, 0), link, font=f3)[2]
+    d.rounded_rectangle(((VW - w3) / 2 - 36, top + 405, (VW + w3) / 2 + 36, top + 485), radius=40, fill=GOLD)
+    d.text(((VW - w3) / 2, top + 417), link, font=f3, fill=DEEP)
+    f4 = _poppins(36)
+    w4 = d.textbbox((0, 0), domain, font=f4)[2]
+    d.text(((VW - w4) / 2, top + 540), domain, font=f4, fill=CREAM, stroke_width=4, stroke_fill=DEEP)
+    img.save(path)
+    return path
+
+
+def build_vertical_overlays(recipe: dict, duration: float, directory: Path, site: str = "") -> list[dict]:
+    """Mesma história da prévia, desenhada para o Short em tela cheia."""
+    directory.mkdir(parents=True, exist_ok=True)
+    title = str(recipe.get("title", "")).strip()
+    names = ingredient_names(recipe.get("ingredients") or [])
+    verbs = step_verbs(recipe.get("preparation", ""))
+    d = max(duration, 10.0)
+    opening_end = min(3.5, d * 0.16)
+    cta_start = max(d - 6.0, d * 0.75)
+    ingredients_end = opening_end + (cta_start - opening_end) * 0.5
+    plan = [
+        (vertical_opening(title, directory / "v01-abertura.png"), 0.0, opening_end),
+        (vertical_ingredients(names, directory / "v02-ingredientes.png"), opening_end + 0.2, ingredients_end),
+        (vertical_steps(verbs, directory / "v03-preparo.png"), ingredients_end + 0.2, cta_start),
+        (vertical_cta(site, directory / "v04-ebook.png"), cta_start + 0.2, duration),
     ]
     return [{"path": p, "start": round(s, 3), "end": round(min(e, duration), 3)} for p, s, e in plan if e - s > 0.8]

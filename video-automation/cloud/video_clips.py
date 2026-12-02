@@ -475,13 +475,18 @@ def find_food_videos(recipe, directory, limit=5):
         )
     return clips,credits
 
-def render_video_clips(clips,audio,out,duration,subtitles=None,overlays=None):
+VERTICAL_SUBTITLE_STYLE = ("FontName=Arial,FontSize=15,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,"
+                           "BackColour=&H90000000,Bold=1,Outline=2,Shadow=0,Alignment=2,MarginV=78,MarginL=14,MarginR=14")
+
+
+def render_video_clips(clips,audio,out,duration,subtitles=None,overlays=None,size=(1920,1080),subtitle_style=None):
     """Create a 16:9 landscape montage; discard source audio and use original narration.
 
     ``overlays``: optional [{'path': png, 'start': s, 'end': s}] transparent 1920x1080
     cards (VivaLeve "prévia de criação") faded in/out over the footage, below captions.
     """
     if len(clips)<2: raise ValueError("At least two video clips required")
+    width,height=size
     segment=duration/len(clips)
     overlays=list(overlays or [])
     args=["ffmpeg","-y","-v","error"]
@@ -491,7 +496,7 @@ def render_video_clips(clips,audio,out,duration,subtitles=None,overlays=None):
     filters=[]; labels=[]
     for i in range(len(clips)):
         label=f"v{i}"; labels.append(f"[{label}]")
-        filters.append(f"[{i}:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps=30,setsar=1,trim=duration={segment:.6f},setpts=PTS-STARTPTS[{label}]")
+        filters.append(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},fps=30,setsar=1,trim=duration={segment:.6f},setpts=PTS-STARTPTS[{label}]")
     filters.append("".join(labels)+f"concat=n={len(clips)}:v=1:a=0[vout]")
     video_map = "[vout]"
     for k,item in enumerate(overlays):
@@ -503,7 +508,7 @@ def render_video_clips(clips,audio,out,duration,subtitles=None,overlays=None):
         video_map=f"[vo{k}]"
     if subtitles:
         subtitle_file = Path(subtitles).resolve().as_posix()
-        style = "FontName=Arial,FontSize=26,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BackColour=&H90000000,Bold=1,Outline=2,Shadow=0,Alignment=2,MarginV=55"
+        style = subtitle_style or "FontName=Arial,FontSize=26,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BackColour=&H90000000,Bold=1,Outline=2,Shadow=0,Alignment=2,MarginV=55"
         filters.append(f"{video_map}subtitles=filename='{subtitle_file}':force_style='{style}'[vcaption]")
         video_map = "[vcaption]"
     args += ["-filter_complex",";".join(filters),"-map",video_map,"-map",f"{len(clips)}:a:0",
@@ -519,6 +524,7 @@ def render_video_clips(clips,audio,out,duration,subtitles=None,overlays=None):
     actual=float(data.get("format",{}).get("duration",0))
     if actual<duration*.9 or not {"video","audio"}.issubset(types):
         raise RuntimeError(f"Invalid landscape render: {actual:.2f}s streams={types}")
-    if video.get("width")!=1920 or video.get("height")!=1080:
-        raise RuntimeError(f"Invalid landscape dimensions: {video.get('width')}x{video.get('height')}")
-    print(f"LANDSCAPE_16_9_RENDER_OK clips={len(clips)} overlays={len(overlays)} duration={actual:.2f}s size=1920x1080", flush=True)
+    if video.get("width")!=width or video.get("height")!=height:
+        raise RuntimeError(f"Invalid render dimensions: {video.get('width')}x{video.get('height')}")
+    kind = "LANDSCAPE_16_9" if width > height else "VERTICAL_9_16"
+    print(f"{kind}_RENDER_OK clips={len(clips)} overlays={len(overlays)} duration={actual:.2f}s size={width}x{height}", flush=True)

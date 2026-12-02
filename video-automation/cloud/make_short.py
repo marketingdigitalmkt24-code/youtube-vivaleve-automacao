@@ -137,6 +137,9 @@ def main() -> int:
     if len(found) != 1:
         raise SystemExit(f"Expected exactly one MP4 for date={a.date} slot={a.slot}; found {len(found)}")
     video, meta = found[0]
+    if meta.get("video_format") == "vertical_9_16":
+        print("SHORT_SKIPPED_ALREADY_VERTICAL: o vídeo do horário já é um Short em tela cheia")
+        return 0
     make_short(video, meta["title"], short_path_for(video))
     return 0
 
