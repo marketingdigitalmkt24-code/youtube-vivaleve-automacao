@@ -18,8 +18,10 @@ META = {"date": "2026-12-01", "slot": 1, "recipe_id": "vl-c01-r06", "video_forma
 
 
 class ShortsTests(unittest.TestCase):
-    def test_three_short_slots_by_default(self):
-        self.assertEqual(shorts_slots(), {1, 3, 6})
+    def test_full_screen_shorts_replace_letterbox_shorts(self):
+        from generate_slideshow import vertical_slots
+        self.assertEqual(vertical_slots(), {1, 3, 4, 6})
+        self.assertEqual(shorts_slots(), set())
 
     def test_short_marker_never_occupies_the_main_slot(self):
         marker = short_marker_name(META)

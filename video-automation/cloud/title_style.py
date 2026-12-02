@@ -1,0 +1,95 @@
+"""Títulos no estilo dos Shorts que mais performam no VivaLeve.
+
+Modelo real do canal (4.256 views): "Smoothie Bowl de Açaí 🍓 Com Frutas, Chia e Granola | VivaLeve".
+  * nome da receita em Title Case no início (palavra-chave da busca);
+  * 1 emoji do prato;
+  * Short: "Com <ingredientes que não estão no nome>" ou "Fácil e Rápida";
+  * horizontal: "Receita Fácil" (intenção de busca);
+  * sem "prática/leve/saudável" (termos abaixo da média no relatório de SEO)
+    e sem promessa de saúde.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+
+SMALL = {"de", "da", "do", "das", "dos", "com", "e", "em", "ao", "aos", "a", "o", "as", "os",
+         "na", "no", "nas", "nos", "para", "sem", "ou"}
+SKIP = {"agua", "sal", "azeite", "oleo", "pimenta", "gelo", "acucar", "adocante"}
+EMOJIS = [  # ordem: prato/ingrediente mais específico primeiro
+    (r"morango|frutas vermelhas|framboesa|amora|açaí|acai", "🍓"), (r"abacaxi", "🍍"), (r"banana", "🍌"),
+    (r"laranja|tangerina", "🍊"), (r"lim[aã]o|limonada", "🍋"), (r"ma[cç][aã]", "🍎"), (r"uva", "🍇"),
+    (r"manga", "🥭"), (r"coco", "🥥"), (r"abacate", "🥑"), (r"melancia", "🍉"), (r"p[eê]ra", "🍐"),
+    (r"kiwi", "🥝"), (r"suco|vitamina|smoothie|shake", "🥤"), (r"ch[aá]\b", "🍵"), (r"caf[eé]", "☕"),
+    (r"omelete|ovos?\b|crepioca", "🍳"), (r"panqueca", "🥞"), (r"tapioca|wrap|burrito", "🌯"),
+    (r"frango", "🍗"), (r"salm[aã]o|til[aá]pia|peixe|atum|sardinha|pescada", "🐟"), (r"camar[aã]o", "🦐"),
+    (r"carne|patinho|m[uú]sculo|bife|alm[oô]ndega|hamb[uú]rguer", "🥩"), (r"sopa|caldo|creme de", "🍲"),
+    (r"salada", "🥗"), (r"bowl|mingau|aveia|overnight|granola", "🥣"), (r"p[aã]o|torrada|sandu[ií]che", "🍞"),
+    (r"mousse|sorvete|pudim|doce|brigadeiro|bolo", "🍨"), (r"cenoura", "🥕"), (r"br[oó]colis", "🥦"),
+    (r"batata", "🥔"), (r"cogumelo", "🍄"), (r"tomate", "🍅"), (r"milho", "🌽"), (r"berinjela", "🍆"),
+]
+
+
+def _fold(text: str) -> str:
+    return unicodedata.normalize("NFKD", str(text)).encode("ascii", "ignore").decode().lower()
+
+
+def title_case(name: str) -> str:
+    words = re.sub(r"\s+", " ", str(name)).strip().split(" ")
+    out = []
+    for i, word in enumerate(words):
+        low = word.lower()
+        if i > 0 and low in SMALL:
+            out.append(low)
+        else:
+            out.append("-".join(p[:1].upper() + p[1:] for p in word.split("-")))
+    return " ".join(out)
+
+
+def dish_emoji(name: str) -> str:
+    """Emoji do tipo de prato (parte antes de 'com'), senão do ingrediente."""
+    low = str(name).lower()
+    head = re.split(r"\s(?:com|de)\s", low, maxsplit=1)[0]
+    for text in (head, low):
+        for pattern, emoji in EMOJIS:
+            if re.search(pattern, text):
+                return emoji
+    return "🥗"
+
+
+def extra_ingredients(name: str, names: list[str], limit: int = 2) -> list[str]:
+    """Ingredientes que ainda não aparecem no nome (ex.: 'Cottage', 'Tomate')."""
+    folded = _fold(name)
+    extras = []
+    for item in names or []:
+        words = [w for w in re.findall(r"[a-z]+", _fold(item)) if w not in SMALL and len(w) > 2]
+        if not words or any(w in folded for w in words) or words[0] in SKIP:
+            continue
+        short = " ".join(str(item).split()[:2])
+        if len(short) > 18:
+            continue
+        extras.append(title_case(short))
+        if len(extras) == limit:
+            break
+    return extras
+
+
+def _join(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " e " + items[-1]
+
+
+def catchy_title(name: str, ingredient_names: list[str] | None = None, vertical: bool = False,
+                 suffix: str = " | VivaLeve", visible: int = 70) -> str:
+    name = title_case(name)
+    emoji = dish_emoji(name)
+    extras = extra_ingredients(name, ingredient_names or [])
+    if vertical:
+        middles = ([f" {emoji} Com {_join(extras)}"] if extras else []) + \
+                  ([f" {emoji} Com {extras[0]}"] if len(extras) > 1 else []) + \
+                  [f" {emoji} Fácil e Rápida", f" {emoji}", ""]
+    else:
+        middles = [f" {emoji} Receita Fácil e Rápida", f" {emoji} Receita Fácil", f" {emoji}", ""]
+    for middle in middles:
+        if len(name + middle) <= visible:
+            return f"{name}{middle}{suffix}"
+    return f"{name}{suffix}"[:100]

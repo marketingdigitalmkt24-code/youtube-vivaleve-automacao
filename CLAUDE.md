@@ -25,7 +25,8 @@ thumbnails, SEO), mas com o **estilo e as regras deste canal**. Não mexer nos o
 | Sem vídeo licenciado do prato | fotos do prato/ingredientes do Pixabay com zoom lento (`pixabay_clips.find_pixabay_food_photos`, `visual_mode=licensed_photos`) |
 | Sem vídeo nem foto | `cloud/motion_scenes.py`: cenas animadas originais (nunca outro prato), `visual_mode=original_motion_scenes` |
 | Thumbnail | `cloud/generate_thumbnail.py` (quadro limpo da filmagem, sem legenda/cartela, o mais nítido) → `cloud/vivaleve_thumbnail_style.py` |
-| Short 9:16 | `cloud/make_short.py` (vídeo principal no centro, nome no topo, "VÍDEO COMPLETO NO CANAL"); só nos horários `shorts_slots` de `config/schedule.json` (cota grátis do YouTube). Enviado depois do principal, com o link dele na 1ª linha; registro `youtube-short-uploaded-…`; falha do Short nunca derruba o principal |
+| Short em tela cheia 9:16 (formato principal) | `config/schedule.json` `vertical_slots` [1,3,4,6] (08:00, 14:00, 16:30, 20:00): `generate_slideshow` renderiza 1080x1920 (filmagem cortada em tela cheia, `recipe_preview.build_vertical_overlays`, legendas acima da UI do Shorts), narração curta `build_short_narration` ("link no perfil do canal"). 11:00 e 17:00 seguem horizontais para busca. `make_short.py` (Short derivado com tarja) fica desligado (`shorts_slots` vazio) |
+| Títulos | `cloud/title_style.py`: Title Case + emoji do prato + "Com <ingredientes>" (Short) ou "Receita Fácil e Rápida" (horizontal) + `| VivaLeve`; modelo: "Smoothie Bowl de Açaí 🍓 Com Frutas, Chia e Granola" (4.256 views). Evitar "prática/leve/saudável" (abaixo da média no relatório de SEO) |
 | Upload | `cloud/publish_youtube_private.py`; registro em `archive_github_release.py` (ledger no repo privado, tag `vivaleve-archive-AAAA-MM`) |
 | Agenda | `.github/workflows/vivaleve-cloud-videos.yml` (crons por horário, 60 min de tolerância) |
 | Monitor | `vivaleve-publication-watchdog.yml` + `video-automation/monitor/channel.json` (recupera até 240 min) |
@@ -37,7 +38,7 @@ Prato em tela cheia (cores realçadas), sombra verde à esquerda, **nome da rece
 chip "VivaLeve" com folha, chips "COM: <até 3 ingredientes>" e faixa "RECEITA COMPLETA". Não usar o roxo do Instagram nem o laranja da Shopee.
 
 ### SEO deste canal
-Título: receita + "receita fácil" (ou modificador A/B) + `| VivaLeve`. **Sem promessa de saúde/emagrecimento.**
+Título: ver `title_style.py` (nome + emoji + gancho + `| VivaLeve`). **Sem promessa de saúde/emagrecimento.**
 Descrição: link na 1ª linha, palavra-chave na 2ª, link repetido no fim, até 4 hashtags. Tags do autocomplete filtradas.
 
 ### Regras que não podem quebrar
@@ -58,4 +59,5 @@ Branch → commit → dry-run → PR → merge squash no `main`. Outras sessões
   e `notifySubscribers` em uploads públicos; gatilho de teste único `ONE_TIME_1945_TEST` removido.
 - Narração e descrição continuam sem nomes de ingredientes/quantidades (teaser); os nomes aparecem só nas cartelas e na thumbnail.
 - `PEXELS_API_KEY` está vazia (Pexels pausou novas chaves). Pixabay usa `PIXABAY_API_KEY` (ou `PIXABAY_VIDEO_API_KEY`/`PIXABAY_IMAGE_API_KEY`); sem chave, cai nas cenas originais.
+- O link do site precisa estar no perfil do canal (YouTube Studio → Personalização → Links): os Shorts mandam para lá.
 - Pendente: cron de recuperação a cada 30 min com `next_due_slot.py` (hoje o relógio é o `vivaleve-heartbeat.yml` + watchdog).

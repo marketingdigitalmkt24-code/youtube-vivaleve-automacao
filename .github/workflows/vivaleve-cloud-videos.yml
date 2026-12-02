@@ -236,8 +236,9 @@ jobs:
           image = next((s for s in streams if s.get("codec_type") == "video"), None)
           audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
           duration = float(probe.get("format", {}).get("duration", 0))
-          if not image or image.get("codec_name") != "h264" or (image.get("width"), image.get("height")) != (1920,1080):
-              raise SystemExit("Vídeo deve ser H.264 1920x1080")
+          expected = (1080, 1920) if meta.get("video_format") == "vertical_9_16" else (1920, 1080)
+          if not image or image.get("codec_name") != "h264" or (image.get("width"), image.get("height")) != expected:
+              raise SystemExit(f"Vídeo deve ser H.264 {expected[0]}x{expected[1]}")
           if not audio or audio.get("codec_name") != "aac" or duration <= 0:
               raise SystemExit("Áudio AAC ou duração inválida")
           srt = video.with_suffix(".srt")
@@ -261,7 +262,7 @@ jobs:
           if not mean or float(mean.group(1)) < -45:
               raise SystemExit("Narração ausente ou inaudível")
           print(f"MEDIA_QUALITY_OK: tela_preta={black:.0%} volume_medio={mean.group(1)}dB")
-          print(f"VIDEO_VALIDATED: {video} | 1920x1080 H.264/AAC | {duration:.1f}s | legendas e licenças OK")
+          print(f"VIDEO_VALIDATED: {video} | {expected[0]}x{expected[1]} H.264/AAC | {duration:.1f}s | legendas e licenças OK")
           PY
       - name: Disponibilizar vídeo para revisão (download no GitHub Actions)
         if: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && steps.schedule.outputs.slot != '0' && steps.ledger.outputs.already_published != 'true' }}
