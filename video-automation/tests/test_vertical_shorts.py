@@ -32,6 +32,10 @@ class TitleStyleTests(unittest.TestCase):
             self.assertNotIn(weak, title.split(" | ")[0].lower())
         self.assertLessEqual(len(title), 100)
 
+    def test_size_words_are_not_ingredients(self):
+        title = catchy_title("Sopa de legumes com frango", ["batata pequena", "cenoura média"], vertical=True)
+        self.assertIn("Com Batata e Cenoura", title)
+
     def test_emoji_comes_from_the_dish_type_first(self):
         self.assertEqual(dish_emoji("Sopa de legumes com frango"), "🍲")
         self.assertEqual(dish_emoji("Omelete com tomate"), "🍳")

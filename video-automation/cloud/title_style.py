@@ -15,6 +15,8 @@ import unicodedata
 
 SMALL = {"de", "da", "do", "das", "dos", "com", "e", "em", "ao", "aos", "a", "o", "as", "os",
          "na", "no", "nas", "nos", "para", "sem", "ou"}
+ADJECTIVES = {"pequena", "pequeno", "media", "medio", "grande", "madura", "maduro", "fresca", "fresco",
+              "picada", "picado", "ralada", "ralado", "cozida", "cozido", "congelada", "congelado"}
 SKIP = {"agua", "sal", "azeite", "oleo", "pimenta", "gelo", "acucar", "adocante"}
 EMOJIS = [  # ordem: prato/ingrediente mais específico primeiro
     (r"morango|frutas vermelhas|framboesa|amora|açaí|acai", "🍓"), (r"abacaxi", "🍍"), (r"banana", "🍌"),
@@ -65,7 +67,8 @@ def extra_ingredients(name: str, names: list[str], limit: int = 2) -> list[str]:
         words = [w for w in re.findall(r"[a-z]+", _fold(item)) if w not in SMALL and len(w) > 2]
         if not words or any(w in folded for w in words) or words[0] in SKIP:
             continue
-        short = " ".join(str(item).split()[:2])
+        kept = [w for w in str(item).split() if _fold(w) not in ADJECTIVES]
+        short = " ".join(kept[:2])
         if len(short) > 18:
             continue
         extras.append(title_case(short))
