@@ -1,119 +1,125 @@
 {
   "channel": "vivaleve",
-  "generated_at": "2026-12-02T07:17:48+00:00",
-  "videos_analyzed": 18,
+  "generated_at": "2026-12-04T07:53:47+00:00",
+  "videos_analyzed": 32,
   "boost_terms": {
-    "manha": 0.812,
-    "cafe": 0.723,
-    "banana": 0.669,
-    "receita": 0.525,
-    "facil": 0.525,
-    "bowl": 0.5,
-    "chia": 0.5,
-    "smoothie": 0.5,
-    "fit": 0.408,
-    "saudavel": 0.272,
-    "aveia": 0.251,
-    "proteico": 0.235,
-    "proteica": 0.235,
-    "tags": 0.181
+    "manha": 1.228,
+    "cafe": 1.154,
+    "banana": 0.865,
+    "saudavel": 0.613,
+    "fit": 0.416,
+    "ovo": 0.377,
+    "batata": 0.312,
+    "facil": 0.247,
+    "receita": 0.247,
+    "folhas": 0.245,
+    "leves": 0.209
   },
   "weak_terms": {
-    "praticas": -1.0,
-    "leve": -0.918,
-    "saudaveis": -0.803,
-    "receitas": -0.582,
+    "pratica": -1.0,
+    "caseiras": -1.0,
+    "simples": -0.833,
+    "espinafre": -0.833,
+    "sopa": -0.824,
+    "fazer": -0.822,
+    "frango": -0.707,
+    "pimentao": -0.667,
+    "saudaveis": -0.647,
+    "praticas": -0.63,
+    "receitas": -0.603,
+    "leve": -0.588,
+    "legumes": -0.514,
+    "forno": -0.5,
+    "vagem": -0.5,
+    "limao": -0.5,
+    "pimenta": -0.5,
     "viva": -0.5,
-    "jantar": -0.473,
-    "alimentacao": -0.447,
-    "equilibrada": -0.447,
-    "pimenta": -0.333,
-    "gengibre": -0.333,
-    "naturais": -0.333,
-    "bebidas": -0.333,
-    "limao": -0.333,
-    "curcuma": -0.333,
-    "culinaria": -0.333,
-    "comida": -0.333,
-    "ebook": -0.333,
-    "leves": -0.301
+    "faceis": -0.389
   },
   "hook_scores": {
     "fácil": {
-      "videos": 4,
-      "views_per_day": 244.48
+      "videos": 11,
+      "views_per_day": 62.575
+    },
+    "simples": {
+      "videos": 2,
+      "views_per_day": 0.0
+    },
+    "prática": {
+      "videos": 6,
+      "views_per_day": 0.149
     }
   },
   "top_videos": [
     {
       "id": "6St5-UPN6C4",
       "title": "Smoothie Bowl de Açaí 🍓 Com Frutas, Chia e Granola | VivaLeve",
-      "views": 4256,
-      "views_per_day": 1106.728,
+      "views": 4286,
+      "views_per_day": 730.084,
       "engagement": 0.0063
+    },
+    {
+      "id": "r3hWIZXyj3E",
+      "title": "Salada de Grão-De-Bico com Milho e Brócolis 🥗 Com Folhas Verdes | VivaLeve",
+      "views": 687,
+      "views_per_day": 455.119,
+      "engagement": 0.0073
     },
     {
       "id": "ADyt_s-tVzg",
       "title": "Tapioca Proteica com Ovos e Cottage 🥚 Fácil e Rápida | VivaLeve",
-      "views": 1697,
-      "views_per_day": 458.717,
-      "engagement": 0.0018
+      "views": 1716,
+      "views_per_day": 299.767,
+      "engagement": 0.0017
     },
     {
       "id": "86VwVY_7zQs",
       "title": "Panqueca de Banana Fit | VivaLeve",
-      "views": 1639,
-      "views_per_day": 380.845,
+      "views": 1643,
+      "views_per_day": 259.616,
       "engagement": 0.0073
     },
     {
       "id": "yoWbuv3XKbI",
       "title": "Overnight Oats com Maçã e Chia 🍎 Café da Manhã | VivaLeve",
-      "views": 1686,
-      "views_per_day": 370.235,
+      "views": 1687,
+      "views_per_day": 256.428,
       "engagement": 0.0095
+    },
+    {
+      "id": "GsdyxaV2CIg",
+      "title": "Carne de Panela Magra com Abobrinha e Chuchu 🥩 Com Músculo e Tomate | VivaLeve",
+      "views": 269,
+      "views_per_day": 197.08,
+      "engagement": 0.0
     },
     {
       "id": "R0iQcfOhazA",
       "title": "Bowl Mediterrâneo de Frango | Almoço Saudável e Fácil",
       "views": 1030,
-      "views_per_day": 302.229,
+      "views_per_day": 189.582,
       "engagement": 0.0068
     },
     {
       "id": "v2SAEI093DE",
       "title": "Omelete Verde Proteica 🥑 Café da Manhã Leve e Saboroso | VivaLeve",
-      "views": 1265,
-      "views_per_day": 268.564,
-      "engagement": 0.0103
+      "views": 1272,
+      "views_per_day": 188.858,
+      "engagement": 0.0102
     },
     {
       "id": "3uJisf5hV_Y",
       "title": "Batata Doce com Canela, Mel e Castanhas | VivaLeve",
-      "views": 1316,
-      "views_per_day": 246.181,
+      "views": 1317,
+      "views_per_day": 178.682,
       "engagement": 0.0038
     },
     {
       "id": "Cf62H_eN1Yo",
       "title": "Smoothie de Café com Canela ☕ Cremoso, Fácil e Delicioso | VivaLeve",
-      "views": 1393,
-      "views_per_day": 204.742,
+      "views": 1397,
+      "views_per_day": 158.234,
       "engagement": 0.0057
-    },
-    {
-      "id": "FZQ5L6MSRt4",
-      "title": "Wrap de Frango com Especiarias 🌯  | Receitas VivaLeve",
-      "views": 1280,
-      "views_per_day": 192.86,
-      "engagement": 0.0055
-    },
-    {
-      "id": "1IU9KdO2N8g",
-      "title": "Omelete de Claras com Pimenta | VivaLeve",
-      "views": 882,
-      "views_per_day": 154.749,
-      "engagement": 0.0102
     }
   ],
   "low_videos": [
@@ -125,74 +131,75 @@
       "engagement": 0.0
     },
     {
+      "id": "JDk0tF-Yf0Y",
+      "title": "Wrap de Frango com Especiarias: receita simples e prática | VivaLeve",
+      "views": 0,
+      "views_per_day": 0.0,
+      "engagement": 0.0
+    },
+    {
+      "id": "qm9DoTSmKfE",
+      "title": "Tapioca com espinafre e cogumelos: receita fácil e prática | VivaLeve",
+      "views": 0,
+      "views_per_day": 0.0,
+      "engagement": 0.0
+    },
+    {
+      "id": "Zdq3lobYr_k",
+      "title": "Bife acebolado leve com cenoura e vagem: receita fácil e prática | VivaLeve",
+      "views": 0,
+      "views_per_day": 0.0,
+      "engagement": 0.0
+    },
+    {
+      "id": "-UYAJCwMY10",
+      "title": "Sopa de lentilha com vagem e mandioquinha: receita simples | VivaLeve",
+      "views": 0,
+      "views_per_day": 0.0,
+      "engagement": 0.0
+    },
+    {
+      "id": "hbNhc8VOszA",
+      "title": "Mingau de aveia com espinafre e pimentão: receita prática | VivaLeve",
+      "views": 0,
+      "views_per_day": 0.0,
+      "engagement": 0.0
+    },
+    {
+      "id": "SNaVcW5cJgM",
+      "title": "Almôndegas Assadas com Abobrinha e Tomate 🥩 Receita Fácil e Rápida | VivaLeve",
+      "views": 0,
+      "views_per_day": 0.0,
+      "engagement": 0.0
+    },
+    {
+      "id": "OsaVfcGnciI",
+      "title": "Espetinho de Frango com Berinjela e Couve-Flor 🍗 Receita Fácil | VivaLeve",
+      "views": 0,
+      "views_per_day": 0.0,
+      "engagement": 0.0
+    },
+    {
       "id": "ZnhmZtP5FSo",
       "title": "Frango com Curry e Cúrcuma",
       "views": 2,
-      "views_per_day": 0.267,
+      "views_per_day": 0.21,
       "engagement": 0.0
     },
     {
-      "id": "QL4j87Ylqts",
-      "title": "Viva Leve | E-book com receitas",
-      "views": 5,
-      "views_per_day": 0.657,
+      "id": "nIXTy0ZIbGE",
+      "title": "Omelete de atum com pimentão e chuchu: receita fácil e prática | VivaLeve",
+      "views": 1,
+      "views_per_day": 0.365,
       "engagement": 0.0
-    },
-    {
-      "id": "MeI9cw8Rb3g",
-      "title": "Água de Gengibre, Limão e Cúrcuma 🍋 Receita Fácil | VivaLeve",
-      "views": 72,
-      "views_per_day": 12.23,
-      "engagement": 0.0
-    },
-    {
-      "id": "1IXECVfbHBE",
-      "title": "Salmão com Pimenta Rosa | Receitas VivaLeve",
-      "views": 220,
-      "views_per_day": 29.534,
-      "engagement": 0.0045
-    },
-    {
-      "id": "KJkQBmBCQpg",
-      "title": "Suco de Gengibre e Abacaxi | Receitas VivaLeve",
-      "views": 310,
-      "views_per_day": 40.608,
-      "engagement": 0.0129
-    },
-    {
-      "id": "b1k-JWfW_F4",
-      "title": "Receitas saudáveis e cardápios | Viva Leve",
-      "views": 700,
-      "views_per_day": 91.47,
-      "engagement": 0.02
-    },
-    {
-      "id": "wOArYKZpBaw",
-      "title": "Sopa Picante de Legumes 🥕 | Receitas VivaLeve",
-      "views": 985,
-      "views_per_day": 153.719,
-      "engagement": 0.0051
-    },
-    {
-      "id": "1IU9KdO2N8g",
-      "title": "Omelete de Claras com Pimenta | VivaLeve",
-      "views": 882,
-      "views_per_day": 154.749,
-      "engagement": 0.0102
-    },
-    {
-      "id": "FZQ5L6MSRt4",
-      "title": "Wrap de Frango com Especiarias 🌯  | Receitas VivaLeve",
-      "views": 1280,
-      "views_per_day": 192.86,
-      "engagement": 0.0055
     }
   ],
   "recommendations": [
-    "Termos que puxam audiência (priorizados nas tags e na escolha de buscas): manha, cafe, banana, receita, facil, bowl, chia, smoothie, fit, saudavel.",
-    "Termos abaixo da média (perdem prioridade): praticas, leve, saudaveis, receitas, viva, jantar, alimentacao, equilibrada.",
+    "Títulos curtos (≤70) estão trazendo mais visualizações por dia.",
+    "Termos que puxam audiência (priorizados nas tags e na escolha de buscas): manha, cafe, banana, saudavel, fit, ovo, batata, facil, receita, folhas.",
+    "Termos abaixo da média (perdem prioridade): pratica, caseiras, simples, espinafre, sopa, fazer, frango, pimentao.",
     "Gancho de título com melhor resultado: “fácil”."
   ],
-  "median_views_per_day": 173.805,
-  "mean_views_per_day": 223.019
+  "median_views_per_day": 27.816,
+  "mean_views_per_day": 112.847
 }
