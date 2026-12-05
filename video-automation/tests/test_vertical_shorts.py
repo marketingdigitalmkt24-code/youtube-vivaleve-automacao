@@ -51,7 +51,7 @@ class VerticalShortTests(unittest.TestCase):
     def test_short_narration_starts_with_recipe_and_sends_to_profile_link(self):
         text = build_short_narration(RECIPE)
         self.assertTrue(text.startswith(RECIPE["title"]))
-        self.assertIn("perfil do canal", text)
+        self.assertIn("Visite o nosso canal VivaLeve e acesse o link do site", text)
         self.assertNotIn("cottage", text.lower())
 
     def test_vertical_teaser_is_eligible(self):
