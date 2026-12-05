@@ -111,14 +111,26 @@ def build_short_title(metadata: dict) -> str:
     return f"{trim_words(name, 100 - len(' #Shorts'))} #Shorts"
 
 
-def build_short_description(metadata: dict, main_video_id: str) -> str:
+SHORT_CHANNEL_CTA = ("👉 Visite o nosso canal VivaLeve e acesse o link do site (no perfil do canal) "
+                     "para conhecer o e-book com ingredientes, quantidades e passo a passo.")
+
+
+def build_short_description(metadata: dict, main_video_id: str = "", research: dict | None = None) -> str:
+    """Descrição de Short: chamada para visitar o canal e acessar o link do site (link não é clicável no Shorts)."""
     name = recipe_search_name(metadata)
+    lower = name.lower()
+    modifier = recipe_modifier(metadata, research)
     parts = [
-        f"▶ Vídeo completo de {name}: https://www.youtube.com/watch?v={main_video_id}",
-        f"📘 Receita completa no e-book VivaLeve: {PUBLIC_SITE_URL}",
+        f"📘 Conheça o e-book VivaLeve com a receita completa de {name} 👉 {PUBLIC_SITE_URL}",
+        f"Como fazer {lower}: veja a prévia desta receita {modifier} para variar o cardápio do dia a dia.",
         "",
-        f"Prévia de {name.lower()}. No vídeo completo do canal está o link do e-book com ingredientes, "
-        "quantidades e passo a passo.",
+        SHORT_CHANNEL_CTA,
+        "",
+        "📘 E-BOOK VIVALEVE:",
+        PUBLIC_SITE_URL,
+        "",
+        f"Gostou de {name}? Salve este Short, compartilhe com quem cozinha com você e inscreva-se no "
+        "canal VivaLeve para receber novas receitas caseiras todos os dias.",
         "",
         hashtags_line(["#Shorts", hashtag(name), "#VivaLeve", "#ReceitasFaceis"], limit=4),
     ]
@@ -127,7 +139,7 @@ def build_short_description(metadata: dict, main_video_id: str) -> str:
 
 def upload_short(youtube, session, release, existing_names, metadata, video: Path,
                  main_video_id: str, channel_id: str, tags: list[str]) -> str | None:
-    """Envia o Short do horário (se gerado), sempre apontando para o vídeo principal."""
+    """Envia o Short derivado do horário (se gerado), com chamada para o canal e o link do site."""
     from make_short import short_path_for, shorts_slots
     short = short_path_for(video)
     from datetime import date as _date
@@ -464,13 +476,11 @@ def main() -> int:
                                         extra_seeds=[f"receita de {search_name}", f"como fazer {search_name}"])
             suggestions = relevant_suggestions(research, search_name, "vivaleve", load_learnings("vivaleve"))
             title = build_seo_title(metadata, research)
-            description = build_description(metadata, research)
             if metadata.get("video_format") == "vertical_9_16":
-                # Link da descrição não é clicável no Shorts: reforça o link do perfil.
-                description = description.replace(
-                    "\n\nEste vídeo é uma prévia.",
-                    "\nLink também no perfil do canal VivaLeve.\n\nEste vídeo é uma prévia.", 1)
-                description = re.sub(r"#ReceitasPraticas", "#Shorts", description)
+                # Link da descrição não é clicável no Shorts: chama para o canal e o link do site.
+                description = build_short_description(metadata, research=research)
+            else:
+                description = build_description(metadata, research)
             thumbnail = video.with_suffix(".jpg")
             if not thumbnail.is_file():
                 raise FileNotFoundError(f"Missing YouTube thumbnail: {thumbnail}")

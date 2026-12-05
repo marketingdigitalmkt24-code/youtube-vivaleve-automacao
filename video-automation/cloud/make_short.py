@@ -5,9 +5,9 @@ Layout (VivaLeve green/cream/gold, safe from the Shorts UI on the right/bottom):
   * blurred, darkened copy of the video filling the screen;
   * the full 16:9 video (cards + synced captions) in the middle;
   * top: "VivaLeve" chip + recipe name (the searched keyword);
-  * bottom: "▶ VÍDEO COMPLETO NO CANAL" + "receita completa no e-book".
-Links are not clickable in Shorts, so the Short sends people to the main
-video (linked in its description) where the e-book link is clickable.
+  * bottom: "VISITE NOSSO CANAL" + "acesse o link do site e conheça o e-book".
+Links are not clickable in Shorts, so the Short sends people to the channel,
+whose profile link (site) is clickable, to get to know the e-book.
 
 Only slots listed in config/schedule.json "shorts_slots" get a Short, to stay
 inside the free daily YouTube API quota.
@@ -68,10 +68,10 @@ def short_overlay(title: str, path: Path) -> Path:
     d = ImageDraw.Draw(img)
     f1 = _poppins(46)
     d.polygon([(100, top + 44), (100, top + 88), (138, top + 66)], fill=GOLD)
-    d.text((154, top + 34), "VÍDEO COMPLETO", font=f1, fill=CREAM)
-    d.text((100, top + 94), "NO CANAL VIVALEVE", font=f1, fill=CREAM)
+    d.text((154, top + 34), "VISITE NOSSO", font=f1, fill=CREAM)
+    d.text((100, top + 94), "CANAL VIVALEVE", font=f1, fill=CREAM)
     f2 = _poppins(32)
-    label = "Receita completa no e-book"
+    label = "Acesse o link do site e conheça o e-book"
     w = d.textbbox((0, 0), label, font=f2)[2]
     d.rounded_rectangle((96, top + 176, 96 + w + 40, top + 236), radius=30, fill=GOLD)
     d.text((116, top + 184), label, font=f2, fill=DEEP)

@@ -346,26 +346,31 @@ def vertical_steps(verbs: list[str], path: Path) -> Path:
 
 
 def vertical_cta(site: str, path: Path) -> Path:
+    """Chamada final do Short: visitar o canal e acessar o link do site para conhecer o e-book."""
     img, d = _vcanvas()
     domain = re.sub(r"^https?://(www\.)?", "", site or "").split("/")[0].split("?")[0] or "viverleve.site"
-    top = 260
-    _shadow_panel(img, (60, top, 1020, top + 520), fill=GREEN + (240,))
+    top = 230
+    _shadow_panel(img, (60, top, 1020, top + 640), fill=GREEN + (240,))
     d = ImageDraw.Draw(img)
     f1 = _bitter(84)
-    for i, line in enumerate(("RECEITA", "COMPLETA", "NO E-BOOK")):
-        _centered(d, line, f1, top + 40 + i * 92, GOLD if i == 2 else CREAM, stroke=4)
-    f2 = _poppins(40)
-    sub = "Quantidades e passo a passo"
+    for i, line in enumerate(("CONHEÇA O", "E-BOOK", "VIVALEVE")):
+        _centered(d, line, f1, top + 36 + i * 92, GOLD if i == 2 else CREAM, stroke=4)
+    f2 = _poppins(38)
+    sub = "Receita completa e passo a passo"
     w = d.textbbox((0, 0), sub, font=f2)[2]
-    d.text(((VW - w) / 2, top + 330), sub, font=f2, fill=CREAM)
-    f3 = _poppins(42)
-    link = "LINK NO PERFIL DO CANAL"
-    w3 = d.textbbox((0, 0), link, font=f3)[2]
-    d.rounded_rectangle(((VW - w3) / 2 - 36, top + 405, (VW + w3) / 2 + 36, top + 485), radius=40, fill=GOLD)
-    d.text(((VW - w3) / 2, top + 417), link, font=f3, fill=DEEP)
-    f4 = _poppins(36)
-    w4 = d.textbbox((0, 0), domain, font=f4)[2]
-    d.text(((VW - w4) / 2, top + 540), domain, font=f4, fill=CREAM, stroke_width=4, stroke_fill=DEEP)
+    d.text(((VW - w) / 2, top + 326), sub, font=f2, fill=CREAM)
+    f3 = _poppins(46)
+    pill = "VISITE NOSSO CANAL"
+    w3 = d.textbbox((0, 0), pill, font=f3)[2]
+    d.rounded_rectangle(((VW - w3) / 2 - 36, top + 400, (VW + w3) / 2 + 36, top + 486), radius=43, fill=GOLD)
+    d.text(((VW - w3) / 2, top + 412), pill, font=f3, fill=DEEP)
+    f4 = _poppins(40)
+    line = "e acesse o link do site"
+    w4 = d.textbbox((0, 0), line, font=f4)[2]
+    d.text(((VW - w4) / 2, top + 508), line, font=f4, fill=CREAM)
+    f5 = _poppins(36)
+    w5 = d.textbbox((0, 0), domain, font=f5)[2]
+    d.text(((VW - w5) / 2, top + 568), domain, font=f5, fill=GOLD)
     img.save(path)
     return path
 

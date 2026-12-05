@@ -32,15 +32,16 @@ class ShortsTests(unittest.TestCase):
         self.assertIsNone(re.match(pattern, marker))
         self.assertTrue(re.match(pattern, youtube_marker_name(META)))
 
-    def test_short_title_and_description_point_to_main_video(self):
+    def test_short_description_sends_to_channel_and_site(self):
         title = build_short_title(META)
         self.assertIn("#Shorts", title)
         self.assertLessEqual(len(title), 100)
         self.assertTrue(title.startswith("Wrap de Frango com Especiarias"))
         description = build_short_description(META, "ABC123def45")
         first = description.splitlines()[0]
-        self.assertIn("https://www.youtube.com/watch?v=ABC123def45", first)
-        self.assertIn("viverleve.site", description)
+        self.assertIn("viverleve.site", first)
+        self.assertIn("Visite o nosso canal VivaLeve e acesse o link do site", description)
+        self.assertNotIn("watch?v=", description)  # sem chamada para vídeo relacionado
         self.assertNotRegex(description.lower(), r"emagre|perder peso|queima")
 
     def test_vertical_render_keeps_audio(self):

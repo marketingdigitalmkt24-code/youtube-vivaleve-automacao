@@ -657,7 +657,8 @@ def build_short_narration(recipe: dict, trend_references: list[dict] | None = No
         f"{recipe['title']}. {hook}",
         "Olha os ingredientes e a prévia do preparo.",
         "A receita completa, com as quantidades e o passo a passo, está no e-book VivaLeve.",
-        "O link está no perfil do canal. Salva esse vídeo e segue o VivaLeve para mais receitas!",
+        "Visite o nosso canal VivaLeve e acesse o link do site para conhecer o e-book.",
+        "Salva esse vídeo e segue o canal para mais receitas!",
     ])
 
 
