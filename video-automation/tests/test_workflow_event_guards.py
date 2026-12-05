@@ -13,31 +13,33 @@ class WorkflowEventGuardTests(unittest.TestCase):
         cls.schedule = (root / "video-automation" / "config" / "schedule.json").read_text(encoding="utf-8")
         cls.publisher = (root / "video-automation" / "cloud" / "publish_youtube_private.py").read_text(encoding="utf-8")
 
-    def test_six_daily_brasilia_publication_slots_are_scheduled(self):
-        self.assertIn('cron: "3 11 * * *"', self.workflow)
+    def test_publication_slots_follow_the_dated_schedule(self):
+        self.assertIn('cron: "3 10-23,0 * * *"', self.workflow)
+        self.assertIn('cron: "33 11,14,17,20,23 * * *"', self.workflow)
         self.assertIn("  schedule:", self.workflow)
         self.assertNotIn("  schedule:", self.dispatcher)
         self.assertIn("def verify_uploaded_video(", self.publisher)
         self.assertIn("YOUTUBE_UPLOAD_VERIFIED:", self.publisher)
         self.assertIn("videos().list", self.publisher)
         self.assertIn('YOUTUBE_UPLOAD_ENABLED: "true"', self.workflow)
-        self.assertIn('times = [(8,0),(11,0),(14,0),(16,30),(17,0),(20,0)]', self.workflow)
+        # O horário devido vem da agenda por data (config/schedule.json), com 60 min de tolerância.
+        self.assertIn("python video-automation/scripts/next_due_slot.py", self.workflow)
+        self.assertIn("python video-automation/scripts/next_due_slot.py", self.dispatcher)
         for slot in ('"08:00"', '"11:00"', '"14:00"', '"16:30"', '"17:00"', '"20:00"'):
             self.assertIn(slot, self.schedule)
-        self.assertIn('"daily_videos": 6', self.schedule)
-        self.assertIn("<= 60", self.workflow)
-        self.assertIn("due.sort(key=lambda item: item[1], reverse=True)", self.workflow)
+        self.assertIn('"from": "2026-12-06"', self.schedule)
+        self.assertIn('"from": "2026-12-13"', self.schedule)
         # The one-time 2026-11-30 19:45 test trigger was removed after it ran.
         self.assertNotIn('cron: "45 22 30 11 *"', self.workflow)
         self.assertNotIn("ONE_TIME_1945_TEST", self.workflow)
 
-    def test_all_six_slots_are_forwarded_to_youtube_publisher(self):
+    def test_all_slots_up_to_twenty_are_forwarded_to_youtube_publisher(self):
         publish_step = self.workflow.split("- name: Validar ou publicar no YouTube", 1)[1]
-        self.assertIn('[[ "$VIDEO_SLOT" =~ ^[1-6]$ ]]', publish_step)
-        self.assertNotIn('[[ "$VIDEO_SLOT" =~ ^[1-3]$ ]]', publish_step)
+        self.assertIn('[[ "$VIDEO_SLOT" =~ ^([1-9]|1[0-9]|20)$ ]]', publish_step)
+        self.assertNotIn('^[1-6]$', self.workflow)
         archive = (Path(__file__).resolve().parents[2] / "video-automation" / "cloud" / "archive_github_release.py").read_text(encoding="utf-8")
-        self.assertIn("slot not in (1, 2, 3, 4, 5, 6)", self.publisher)
-        self.assertIn("slot not in (1, 2, 3, 4, 5, 6)", archive)
+        self.assertIn("not 1 <= slot <= 20", self.publisher)
+        self.assertIn("not 1 <= slot <= 20", archive)
 
     def test_public_repo_never_stores_private_catalog_or_video_artifacts(self):
         # Somente arquivos de dados do catálogo saem do repositório privado.

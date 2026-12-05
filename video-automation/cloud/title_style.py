@@ -82,13 +82,16 @@ def _join(items: list[str]) -> str:
 
 
 def catchy_title(name: str, ingredient_names: list[str] | None = None, vertical: bool = False,
-                 suffix: str = " | VivaLeve", visible: int = 70) -> str:
+                 suffix: str = " | VivaLeve", visible: int = 70, hook: str | None = None,
+                 hook_first: bool = False) -> str:
     name = title_case(name)
     emoji = dish_emoji(name)
     extras = extra_ingredients(name, ingredient_names or [])
     if vertical:
-        middles = ([f" {emoji} Com {_join(extras)}"] if extras else []) + \
-                  ([f" {emoji} Com {extras[0]}"] if len(extras) > 1 else []) + \
+        by_ingredients = ([f" {emoji} Com {_join(extras)}"] if extras else []) + \
+                         ([f" {emoji} Com {extras[0]}"] if len(extras) > 1 else [])
+        by_hook = [f" {emoji} {hook}"] if hook else []
+        middles = (by_hook + by_ingredients if hook_first else by_ingredients + by_hook) + \
                   [f" {emoji} Fácil e Rápida", f" {emoji}", ""]
     else:
         middles = [f" {emoji} Receita Fácil e Rápida", f" {emoji} Receita Fácil", f" {emoji}", ""]
@@ -96,3 +99,33 @@ def catchy_title(name: str, ingredient_names: list[str] | None = None, vertical:
         if len(name + middle) <= visible:
             return f"{name}{middle}{suffix}"
     return f"{name}{suffix}"[:100]
+
+
+# Ganchos neutros (sem promessa e sem afirmar algo que a receita pode não ter, como
+# "sem forno"), escolhidos pelo tipo de gancho que mais aparece nos Shorts virais.
+VIRAL_HOOKS = {
+    "curiosity": "Você Precisa Provar",
+    "transformation": "Fica Perfeito",
+    "speed": "Fácil e Rápida",
+    "social_proof": "Todo Mundo Ama",
+    "challenge": "Vale a Pena Testar",
+    "direct_recipe": "Desse Jeito",
+}
+
+
+def viral_hook(references: list[dict] | None) -> str | None:
+    """Gancho dominante entre os virais (peso = viral_score; mesmo prato vale o dobro)."""
+    scores: dict[str, float] = {}
+    for ref in references or []:
+        hook = ref.get("hook_type")
+        if hook not in VIRAL_HOOKS:
+            continue
+        weight = float(ref.get("viral_score") or 1.0) * (2.0 if ref.get("matched_recipe_terms") else 1.0)
+        scores[hook] = scores.get(hook, 0.0) + weight
+    if not scores:
+        return None
+    return VIRAL_HOOKS[max(scores, key=scores.get)]
+
+
+def same_dish_is_trending(references: list[dict] | None) -> bool:
+    return any(ref.get("matched_recipe_terms") for ref in references or [])

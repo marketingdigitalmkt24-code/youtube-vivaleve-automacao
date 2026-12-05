@@ -50,7 +50,10 @@ def _request(session, url, **kwargs):
     return response.json()
 
 
-def discover_trending_shorts(recipe, max_results=12):
+BROAD_QUERIES = ["receitas faceis", "receitas saudaveis", "receita viral"]
+
+
+def discover_trending_shorts(recipe, max_results=12, all_broad=False):
     """Return a cross-channel sample of proven Shorts, including outlier and velocity signals."""
     client_id = os.getenv("YOUTUBE_CLIENT_ID", "").strip()
     client_secret = os.getenv("YOUTUBE_CLIENT_SECRET", "").strip()
@@ -78,7 +81,9 @@ def discover_trending_shorts(recipe, max_results=12):
     recipe_title = str(recipe.get("title", ""))
 
     # Broad discovery prevents a narrow recipe query from missing breakout formats in food.
-    queries = ["receitas faceis", "receitas saudaveis", "receita viral"]
+    # Cada busca custa 100 unidades da cota do YouTube: por vídeo, 1 termo amplo (alternando
+    # pela hora) + 1 do ingrediente; o relatório semanal de SEO usa os 3 termos amplos.
+    queries = list(BROAD_QUERIES) if all_broad else [BROAD_QUERIES[datetime.now().hour % len(BROAD_QUERIES)]]
     if ingredients:
         queries.append(ingredients[0] + " receita")
     try:

@@ -3,12 +3,9 @@ run-name: "VivaLeve — ${{ github.event_name }} slot=${{ inputs.slot || 'auto' 
 
 on:
   schedule:
-    - cron: "3 11 * * *"
-    - cron: "3 14 * * *"
-    - cron: "3 17 * * *"
-    - cron: "33 19 * * *"
-    - cron: "3 20 * * *"
-    - cron: "3 23 * * *"
+    # Horários de Brasília +3 min (UTC = BRT+3). O relógio (heartbeat) é o principal; estes são reforço.
+    - cron: "3 10-23,0 * * *"        # 07:00–21:00 de hora em hora (agenda de 15/dia)
+    - cron: "33 11,14,17,20,23 * * *" # 08:30, 11:30, 14:30, 17:30, 20:30 (agenda de 10/dia)
   push:
     branches: [main]
     paths:
@@ -38,10 +35,9 @@ on:
         required: false
         type: string
       slot:
-        description: "1=08h, 2=11h, 3=14h, 4=16h30, 5=17h, 6=20h"
+        description: "Número do horário no dia (1..N, ver video-automation/config/schedule.json)"
         required: false
-        type: choice
-        options: ["1", "2", "3", "4", "5", "6"]
+        type: string
       recipe_id:
         description: "ID opcional de receita"
         required: false
@@ -97,29 +93,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           REQUESTED_SLOT: ${{ inputs.slot }}
-          SCHEDULE_CRON: ${{ github.event.schedule }}
-        run: |
-          python - <<'PY'
-          import os
-          from datetime import datetime
-          from zoneinfo import ZoneInfo
-          event = os.environ.get("EVENT_NAME", "")
-          requested = os.environ.get("REQUESTED_SLOT", "").strip()
-          now = datetime.now(ZoneInfo("America/Sao_Paulo"))
-          cron = os.environ.get("SCHEDULE_CRON", "")
-          slot = int(requested) if event == "workflow_dispatch" and requested else 0
-          if event in ("schedule", "workflow_dispatch") and not requested and slot == 0:
-              times = [(8,0),(11,0),(14,0),(16,30),(17,0),(20,0)]
-              current = now.hour * 60 + now.minute
-              due = [(i + 1, h * 60 + m) for i, (h, m) in enumerate(times)
-                     if 0 <= current - (h * 60 + m) <= 60]
-              due.sort(key=lambda item: item[1], reverse=True)
-              slot = due[0][0] if due else 0
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"slot={slot}\n")
-              out.write(f"date={now.date().isoformat()}\n")
-          print(f"VivaLeve slot resolver: {now:%Y-%m-%d %H:%M} slot={slot}")
-          PY
+        run: python video-automation/scripts/next_due_slot.py
       - name: Pular horário que já tem vídeo público (ledger)
         id: ledger
         if: ${{ steps.schedule.outputs.slot != '0' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false && inputs.publish_public)) }}
@@ -184,7 +158,7 @@ jobs:
         run: |
           args=()
           if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
-          if [[ "$VIDEO_SLOT" =~ ^[1-6]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$VIDEO_SLOT" =~ ^([1-9]|1[0-9]|20)$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
           if [ -n "$VIDEO_RECIPE_ID" ]; then args+=(--recipe-id "$VIDEO_RECIPE_ID"); fi
           python video-automation/cloud/generate_slideshow.py "${args[@]}"
       - name: Gerar thumbnail
@@ -284,7 +258,7 @@ jobs:
         run: |
           args=(--directory video-automation/output/cloud)
           if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
-          if [[ "$VIDEO_SLOT" =~ ^[1-6]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$VIDEO_SLOT" =~ ^([1-9]|1[0-9]|20)$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$INPUT_DRY_RUN" == "true" ]]; then args+=(--dry-run); fi
           python video-automation/cloud/archive_github_release.py "${args[@]}"
       - name: Validar ou publicar no YouTube
@@ -298,7 +272,7 @@ jobs:
         run: |
           args=(--directory video-automation/output/cloud)
           if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
-          if [[ "$VIDEO_SLOT" =~ ^[1-6]$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$VIDEO_SLOT" =~ ^([1-9]|1[0-9]|20)$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$INPUT_DRY_RUN" == "true" ]]; then
             args+=(--dry-run)
           elif [[ "$GITHUB_EVENT_NAME" == "schedule" || "$INPUT_PUBLISH_PUBLIC" == "true" ]]; then
