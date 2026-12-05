@@ -33,12 +33,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEDULE = ROOT / "config" / "schedule.json"
 
 
-def shorts_slots() -> set[int]:
-    try:
-        data = json.loads(SCHEDULE.read_text(encoding="utf-8"))
-        return {int(x) for x in data.get("shorts_slots", [])}
-    except (OSError, ValueError):
-        return set()
+def shorts_slots(day=None) -> set[int]:
+    from schedule_config import schedule_for
+    return schedule_for(day or datetime.now(ZoneInfo("America/Sao_Paulo")).date())["shorts"]
 
 
 def short_path_for(video: Path) -> Path:
@@ -124,8 +121,9 @@ def main() -> int:
     ap.add_argument("--date", default=os.environ.get("VIDEO_DATE") or datetime.now(ZoneInfo("America/Sao_Paulo")).date().isoformat())
     ap.add_argument("--slot", type=int, default=int(os.environ["VIDEO_SLOT"]) if os.environ.get("VIDEO_SLOT", "").isdigit() else None)
     a = ap.parse_args()
-    if a.slot not in shorts_slots():
-        print(f"SHORT_SKIPPED_SLOT: slot={a.slot} não está em shorts_slots={sorted(shorts_slots())}")
+    day = datetime.fromisoformat(a.date).date()
+    if a.slot not in shorts_slots(day):
+        print(f"SHORT_SKIPPED_SLOT: slot={a.slot} não está em shorts_slots={sorted(shorts_slots(day))}")
         return 0
     found = []
     for video in (a.directory / a.date).glob("*.mp4"):

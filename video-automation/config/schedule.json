@@ -1,7 +1,12 @@
 {
   "timezone": "America/Sao_Paulo",
   "daily_videos": 6,
-  "vertical_slots": [1, 3, 4, 6],
+  "vertical_slots": [
+    1,
+    3,
+    4,
+    6
+  ],
   "shorts_slots": [],
   "publish_times": [
     "08:00",
@@ -20,5 +25,65 @@
     "width": 1920,
     "height": 1080,
     "container": "mp4"
-  }
+  },
+  "schedules": [
+    {
+      "from": "2026-12-06",
+      "note": "Semana 1 da escalada: 3 normais + 7 Shorts (10/dia), intercalados",
+      "publish_times": [
+        "07:00",
+        "08:30",
+        "10:00",
+        "11:30",
+        "13:00",
+        "14:30",
+        "16:00",
+        "17:30",
+        "19:00",
+        "20:30"
+      ],
+      "vertical_slots": [
+        1,
+        2,
+        4,
+        5,
+        7,
+        8,
+        10
+      ]
+    },
+    {
+      "from": "2026-12-13",
+      "note": "Semana 2: 5 normais + 10 Shorts (15/dia), intercalados",
+      "publish_times": [
+        "07:00",
+        "08:00",
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00",
+        "19:00",
+        "20:00",
+        "21:00"
+      ],
+      "vertical_slots": [
+        1,
+        3,
+        4,
+        6,
+        7,
+        9,
+        10,
+        12,
+        13,
+        15
+      ]
+    }
+  ]
 }

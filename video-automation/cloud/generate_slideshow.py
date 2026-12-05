@@ -567,14 +567,51 @@ def load_recipes(catalog: Path = CATALOG, extra_dir: Path = EXTRA_CATALOGS) -> l
     return mixed
 
 
-def select_recipe_for_slot(recipes: list[dict], local_date, slot: int) -> dict:
-    """Rotate deterministically across the full calendar, including year boundaries."""
+PAIRED_ROTATION_FROM = "2026-12-06"  # início da escalada: escolha guiada por desempenho/virais
+
+
+def _fold_terms(text: str) -> set[str]:
+    norm = unicodedata.normalize("NFKD", str(text).lower()).encode("ascii", "ignore").decode()
+    return set(re.findall(r"[a-z]{3,}", norm))
+
+
+def load_priority_terms() -> dict[str, float]:
+    """Termos que puxam audiência: desempenho do próprio canal (boost_terms) + virais da semana."""
+    path = ROOT / "seo" / "learnings-vivaleve.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    terms = {str(k): float(v) for k, v in (data.get("boost_terms") or {}).items()}
+    for term, weight in (data.get("viral_terms") or {}).items():
+        terms[str(term)] = terms.get(str(term), 0.0) + float(weight)
+    return terms
+
+
+def recipe_score(recipe: dict, priority_terms: dict[str, float]) -> float:
+    words = _fold_terms(recipe.get("title", ""))
+    return sum(weight for term, weight in priority_terms.items() if term in words)
+
+
+def select_recipe_for_slot(recipes: list[dict], local_date, slot: int, n_slots: int = 6,
+                           priority_terms: dict[str, float] | None = None) -> dict:
+    """Rotate deterministically across the full calendar, including year boundaries.
+
+    Com ``priority_terms`` (a partir de PAIRED_ROTATION_FROM), cada horário recebe um par
+    exclusivo de candidatas do rodízio e fica com a de maior pontuação (termos que puxam
+    audiência no canal + virais). Pares nunca se sobrepõem, então não há receita repetida
+    no mesmo dia, mesmo que os aprendizados mudem durante o dia.
+    """
     if not recipes:
         raise ValueError("Recipe catalog is empty")
-    if slot not in (1, 2, 3, 4, 5, 6):
-        raise ValueError("Slot must be between 1 and 6")
-    index = (local_date.toordinal() * 6 + slot - 1) % len(recipes)
-    return recipes[index]
+    if not 1 <= int(slot) <= max(n_slots, 1) or not 1 <= int(slot) <= 20:
+        raise ValueError(f"Slot must be between 1 and {n_slots}")
+    if priority_terms is None:
+        index = (local_date.toordinal() * n_slots + slot - 1) % len(recipes)
+        return recipes[index]
+    base = local_date.toordinal() * n_slots * 2 + 2 * (slot - 1)
+    pair = [recipes[base % len(recipes)], recipes[(base + 1) % len(recipes)]]
+    return max(pair, key=lambda r: recipe_score(r, priority_terms))  # empate: a primeira
 
 
 def build_narration(recipe: dict, trend_references: list[dict] | None = None) -> str:
@@ -599,21 +636,23 @@ def build_narration(recipe: dict, trend_references: list[dict] | None = None) ->
     ])
 
 
-def vertical_slots() -> set[int]:
-    """Horários publicados como Short em tela cheia (config/schedule.json)."""
-    try:
-        data = json.loads((ROOT / "config" / "schedule.json").read_text(encoding="utf-8"))
-        return {int(x) for x in data.get("vertical_slots", [])}
-    except (OSError, ValueError):
-        return set()
+def vertical_slots(day=None) -> set[int]:
+    """Horários publicados como Short em tela cheia na data (config/schedule.json)."""
+    from schedule_config import schedule_for
+    return schedule_for(day or datetime.now(ZoneInfo("America/Sao_Paulo")).date())["vertical"]
 
 
 def build_short_narration(recipe: dict, trend_references: list[dict] | None = None) -> str:
     """Narração curta para o Short: nome logo no início, gancho e chamada para o e-book."""
-    hook_types = [item.get("hook_type") for item in (trend_references or [])]
-    hook = ("Olha que combinação deliciosa!" if "curiosity" in hook_types
-            else "Fica pronto rapidinho!" if "speed" in hook_types
-            else "Você vai querer fazer hoje mesmo!")
+    from title_style import viral_hook
+    hook = {
+        "Você Precisa Provar": "Você precisa provar essa combinação!",
+        "Fica Perfeito": "Olha como fica perfeito!",
+        "Fácil e Rápida": "Fica pronto rapidinho!",
+        "Todo Mundo Ama": "Todo mundo ama essa receita!",
+        "Vale a Pena Testar": "Vale muito a pena testar!",
+        "Desse Jeito": "Faz desse jeito que fica uma delícia!",
+    }.get(viral_hook(trend_references) or "", "Você vai querer fazer hoje mesmo!")
     return " ".join([
         f"{recipe['title']}. {hook}",
         "Olha os ingredientes e a prévia do preparo.",
@@ -630,16 +669,24 @@ def normalize_recipe_id_env(value: str | None) -> str:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", default=None, help="Local Sao Paulo date YYYY-MM-DD")
-    parser.add_argument("--slot", type=int, choices=(1, 2, 3, 4, 5, 6), default=None, help="Daily publication slot: 1=08h, 2=11h, 3=14h, 4=16h30, 5=17h, 6=20h")
+    parser.add_argument("--slot", type=int, default=None, help="Horário do dia (1..N, ver config/schedule.json)")
     recipe_id_env = normalize_recipe_id_env(os.getenv("VIDEO_RECIPE_ID", ""))
     parser.add_argument("--recipe-id", default=recipe_id_env, help="Optional exact recipe ID")
     args = parser.parse_args()
     now = datetime.now(ZoneInfo("America/Sao_Paulo"))
     local_date = datetime.strptime(args.date, "%Y-%m-%d").date() if args.date else now.date()
-    slot = args.slot or (1 if now.hour < 10 else 2 if now.hour < 13 else 3 if now.hour < 16 else 4 if now.hour < 17 else 5 if now.hour < 19 else 6)
+    from schedule_config import due_slot, schedule_for
+    day_schedule = schedule_for(local_date)
+    n_slots = len(day_schedule["times"])
+    slot = args.slot or due_slot()[1] or 1
+    if not 1 <= slot <= n_slots:
+        raise ValueError(f"Horário {slot} não existe na agenda de {local_date} ({n_slots} horários)")
     recipes = load_recipes()
     print(f"RECIPE_CATALOG_LOADED: {len(recipes)} receitas no rodízio", flush=True)
-    requested_recipe = select_recipe_for_slot(recipes, local_date, slot)
+    priority = load_priority_terms() if local_date.isoformat() >= PAIRED_ROTATION_FROM else None
+    requested_recipe = select_recipe_for_slot(recipes, local_date, slot, n_slots, priority)
+    if priority is not None:
+        print(f"RECIPE_PRIORITY: {requested_recipe['title']!r} score={recipe_score(requested_recipe, priority):.2f}", flush=True)
     if args.recipe_id:
         matches = [item for item in recipes if item.get("id") == args.recipe_id]
         if len(matches) != 1:
@@ -711,7 +758,7 @@ def main():
         slides.append((f"Preparo • etapa {i}", "Agora é só preparar", [chunk]))
     slides.append(("VivaLeve", "Gostou da receita?", ["Salve para fazer depois.", "Compartilhe com quem vai gostar."]))
 
-    vertical = slot in vertical_slots()
+    vertical = slot in day_schedule["vertical"]
     narration = (build_short_narration if vertical else build_narration)(recipe, trend_references)
     video = day_dir / f"{slot:02d}-{recipe['id']}.mp4"
     audio = work / "narration.mp3"

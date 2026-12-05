@@ -66,7 +66,16 @@ class ChannelConfig:
     def tz(self) -> ZoneInfo:
         return ZoneInfo(self.timezone)
 
-    def slot_times(self) -> list[tuple[int, int, int]]:
+    def slot_times(self, day=None) -> list[tuple[int, int, int]]:
+        """Horários do dia: agenda por data de config/schedule.json (escalada); senão channel.json."""
+        if day is not None:
+            try:
+                import sys as _sys
+                _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cloud"))
+                from schedule_config import schedule_for
+                return [(i, h, m) for i, (h, m) in enumerate(schedule_for(day)["times"], start=1)]
+            except Exception as error:  # agenda indisponível: usa a lista fixa
+                print(f"SCHEDULE_CONFIG_FALLBACK: {error}")
         result = []
         for index, value in enumerate(self.publish_times, start=1):
             hour, minute = (int(part) for part in value.split(":"))
@@ -81,7 +90,7 @@ def due_slots(config: ChannelConfig, now: datetime) -> list[dict]:
     now_local = now.astimezone(config.tz)
     result = []
     for day in (now_local.date() - timedelta(days=1), now_local.date()):
-        for slot, hour, minute in config.slot_times():
+        for slot, hour, minute in config.slot_times(day):
             scheduled = datetime(day.year, day.month, day.day, hour, minute, tzinfo=config.tz)
             late = (now_local - scheduled).total_seconds() / 60
             if late < 0:
@@ -103,7 +112,7 @@ def next_slots(config: ChannelConfig, now: datetime, count: int = 3) -> list[str
     upcoming = []
     for offset in (0, 1):
         day = now_local.date() + timedelta(days=offset)
-        for _slot, hour, minute in config.slot_times():
+        for _slot, hour, minute in config.slot_times(day):
             scheduled = datetime(day.year, day.month, day.day, hour, minute, tzinfo=config.tz)
             if scheduled > now_local:
                 upcoming.append(scheduled.strftime("%d/%m %H:%M"))

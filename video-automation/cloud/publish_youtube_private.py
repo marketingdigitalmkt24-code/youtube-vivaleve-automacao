@@ -91,8 +91,8 @@ def youtube_marker_name(metadata: dict) -> str:
     date = str(metadata.get("date", ""))
     slot = int(metadata.get("slot", 0))
     recipe_id = str(metadata.get("recipe_id", ""))
-    if len(date) != 10 or slot not in (1, 2, 3, 4, 5, 6) or not recipe_id:
-        raise ValueError("YouTube idempotency requires ISO date, slot 1-6 and recipe_id")
+    if len(date) != 10 or not 1 <= slot <= 20 or not recipe_id:
+        raise ValueError("YouTube idempotency requires ISO date, slot 1-20 and recipe_id")
     safe_recipe_id = re.sub(r"[^A-Za-z0-9_-]", "-", recipe_id)
     format_suffix = "-landscape" if metadata.get("video_format") == "landscape_16_9" else ""
     return f"youtube-uploaded-{date}-slot-{slot}-{safe_recipe_id}{format_suffix}.json"
@@ -130,7 +130,8 @@ def upload_short(youtube, session, release, existing_names, metadata, video: Pat
     """Envia o Short do horário (se gerado), sempre apontando para o vídeo principal."""
     from make_short import short_path_for, shorts_slots
     short = short_path_for(video)
-    if int(metadata["slot"]) not in shorts_slots() or not short.is_file():
+    from datetime import date as _date
+    if int(metadata["slot"]) not in shorts_slots(_date.fromisoformat(str(metadata["date"]))) or not short.is_file():
         return None
     marker = short_marker_name(metadata)
     if marker in existing_names:
@@ -317,10 +318,13 @@ def build_seo_title(metadata: dict, research: dict | None = None) -> str:
     Horizontal: '... 🍳 Receita Fácil e Rápida | VivaLeve' (intenção de busca).
     Short: '... 🍳 Com Ovos e Cebola | VivaLeve' (ingredientes que não estão no nome).
     """
-    from title_style import catchy_title
+    from title_style import catchy_title, same_dish_is_trending, viral_hook
     name = recipe_search_name(metadata)
     names = metadata.get("ingredient_names") or metadata.get("ingredients") or []
-    title = catchy_title(name, names, vertical=metadata.get("video_format") == "vertical_9_16")
+    refs = metadata.get("trend_references") or []
+    # Virais do mesmo prato em alta: o gancho deles vem primeiro; senão, os ingredientes.
+    title = catchy_title(name, names, vertical=metadata.get("video_format") == "vertical_9_16",
+                         hook=viral_hook(refs), hook_first=same_dish_is_trending(refs))
     return remove_banned_words(title, "vivaleve") if has_banned_title(title) else title
 
 
@@ -475,7 +479,7 @@ def main() -> int:
                               channel="vivaleve", suffix=" | VivaLeve"), research)
             print(f"READY: {video.name} | {title} | thumbnail={thumbnail.name} | {video.stat().st_size} bytes")
             from make_short import short_path_for, shorts_slots
-            if int(metadata["slot"]) in shorts_slots() and short_path_for(video).is_file():
+            if int(metadata["slot"]) in shorts_slots(datetime.fromisoformat(str(metadata["date"])).date()) and short_path_for(video).is_file():
                 print(f"SHORT_READY: {short_path_for(video).name} | {build_short_title(metadata)}")
             if args.dry_run:
                 continue

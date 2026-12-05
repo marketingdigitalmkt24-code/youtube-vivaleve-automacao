@@ -160,6 +160,28 @@ def summarize(videos: list[dict], channel: str, now: datetime | None = None) -> 
     return result
 
 
+VIRAL_GENERIC = {"receita", "receitas", "facil", "faceis", "rapida", "rapido", "viral", "shorts",
+                 "como", "fazer", "voce", "nunca", "assim", "jeito", "desse", "esse", "essa", "isso",
+                 "muito", "mais", "melhor", "simples", "pratica", "pratico", "caseira", "caseiro",
+                 "delicia", "deliciosa", "delicioso", "minutos", "perfeito", "perfeita", "todo", "mundo",
+                 "dica", "dicas", "hoje", "aqui", "para", "com", "sem", "uma", "seu", "sua", "pra"}
+
+
+def viral_terms_from(references: list[dict], channel: str = "vivaleve", limit: int = 15) -> dict[str, float]:
+    """Termos de comida que se repetem nos Shorts virais (≥2 vídeos), sem termos proibidos."""
+    banned = set(profile(channel).get("banned", set()))
+    counts: dict[str, float] = {}
+    for ref in references or []:
+        weight = 1.0 + math.log10(max(int(ref.get("views") or 0), 10)) / 10
+        for term in set(terms(ref.get("title", ""))):
+            if len(term) < 4 or term in VIRAL_GENERIC or term in banned or term.isdigit():
+                continue
+            counts[term] = counts.get(term, 0.0) + weight
+    frequent = {t: c for t, c in counts.items() if c >= 2.0}
+    top = sorted(frequent.items(), key=lambda kv: -kv[1])[:limit]
+    return {t: round(min(1.0, 0.25 * c), 3) for t, c in top}
+
+
 def report_markdown(data: dict) -> str:
     lines = [f"# Relatório de SEO — {data['channel']}", "",
              f"Gerado em {data['generated_at']} · {data['videos_analyzed']} vídeos públicos analisados", ""]
@@ -183,6 +205,19 @@ def main(argv=None) -> int:
     config = json.loads(args.config.read_text(encoding="utf-8"))
     token = access_token(config["refresh_token_env"])
     data = summarize(fetch_videos(token, config["channel_id"]), args.channel)
+    # Virais da semana (3 buscas amplas): priorizam receitas parecidas com o que está em alta.
+    try:
+        sys.path.insert(0, str(ROOT / "cloud"))
+        from trend_discovery import discover_trending_shorts
+        refs = discover_trending_shorts({"title": "", "ingredients": []}, max_results=40, all_broad=True)
+        data["viral_terms"] = viral_terms_from(refs, args.channel)
+        data["viral_references"] = [{k: r.get(k) for k in ("title", "views", "views_per_day", "hook_type", "url")}
+                                    for r in refs[:10]]
+        if data["viral_terms"]:
+            data["recommendations"].append("Termos em alta nos Shorts virais (priorizam a escolha de receitas): "
+                                           + ", ".join(list(data["viral_terms"])[:10]) + ".")
+    except Exception as error:  # nunca derruba o relatório
+        print(f"VIRAL_TERMS_UNAVAILABLE: {type(error).__name__}: {error}")
     out = ROOT / "seo"
     out.mkdir(exist_ok=True)
     (out / f"learnings-{args.channel}.json").write_text(

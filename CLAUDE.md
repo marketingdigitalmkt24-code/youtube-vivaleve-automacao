@@ -7,7 +7,9 @@ thumbnails, SEO), mas com o **estilo e as regras deste canal**. Não mexer nos o
 ## O canal
 - YouTube: "VivaLeve" (`UCY3xA7DHiiD-8gTeVAcWNgg`). Receitas leves, vídeo horizontal 16:9 (~35 s).
 - Objetivo: busca por receita → assistir → clicar no link da descrição.
-- Horários (Brasília): 08:00 11:00 14:00 16:30 17:00 20:00 — slots 1–6.
+- Horários: agenda por data em `video-automation/config/schedule.json` (`cloud/schedule_config.py`). Até 05/12: 6/dia (08:00 11:00 14:00 16:30 17:00 20:00).
+  Escalada: a partir de 06/12, 10/dia (3 normais + 7 Shorts, 07:00–20:30 intercalados); a partir de 13/12, 15/dia (5 + 10, 07:00–21:00).
+  Mudar volume = editar `schedules` no JSON (vale da meia-noite da data `from`). O horário devido sai de `scripts/next_due_slot.py`.
 - Catálogo de receitas é **privado**: vem do repositório `marketingdigitalmkt24-code/emagrecer-vivaleve`
   (checkout em `private-source/`, secret `VIVALEVE_SOURCE_TOKEN`). `video-automation/data/recipes.json` está no `.gitignore` — nunca commitar.
 - Catálogos extras no repo privado, em `video-automation/data/extra/`: `colecao-1000.json` (Coleção 1.000 Receitas) e
@@ -20,6 +22,7 @@ thumbnails, SEO), mas com o **estilo e as regras deste canal**. Não mexer nos o
 |---|---|
 | Receita do horário e vídeo | `video-automation/cloud/generate_slideshow.py` (rotação, legendas, voz `pt-BR-FranciscaNeural`) |
 | Imagens em movimento licenciadas | `video_clips.py`, `mixkit_clips.py`, `pixabay_clips.py`, `internet_archive_clips.py`, `pexels_clips.py`, `cookcut_free.py` |
+| Virais de referência | `cloud/trend_discovery.py` (2 buscas por vídeo: 1 termo amplo alternado + ingrediente) → gancho do título/narração do Short (`title_style.viral_hook`); o relatório de SEO grava `viral_terms` da semana, que com `boost_terms` priorizam a escolha de receitas (`select_recipe_for_slot` com pares exclusivos por horário, sem repetir no dia) |
 | Pesquisa de busca (YouTube Agent Skill) | `video-automation/affiliate/youtube_agent_research.py` (perfil VivaLeve em `CHANNEL_PROFILES`) |
 | Prévia de criação (cartelas sobre o vídeo) | `cloud/recipe_preview.py`: abertura (nome + selo) → ingredientes (só nomes) → preparo (só verbos) → "receita completa no e-book" |
 | Sem vídeo licenciado do prato | fotos do prato/ingredientes do Pixabay com zoom lento (`pixabay_clips.find_pixabay_food_photos`, `visual_mode=licensed_photos`) |
