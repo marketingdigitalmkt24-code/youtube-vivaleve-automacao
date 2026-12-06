@@ -518,6 +518,27 @@ def ffmpeg_video(frames: list[Path], audio: Path, out: Path, duration: float):
     print(f"VIDEO_TIMING_OK video={rendered:.2f}s narration={duration:.2f}s")
 
 
+def short_style() -> str:
+    """Formato dos Shorts: 'relampago' (modelo do Short que mais performou) ou 'classico'."""
+    try:
+        return json.loads((ROOT / "config" / "schedule.json").read_text(encoding="utf-8")).get("short_style", "classico")
+    except (OSError, ValueError):
+        return "classico"
+
+
+FINISHED_WORDS = ("plate", "plated", "bowl", "served", "serving", "dish", "meal", "finished", "ready",
+                  "breakfast", "lunch", "dinner", "dessert", "table", "eating", "delicious", "tasty")
+
+
+def order_clips_for_short(clips: list, credits: list[dict]) -> tuple[list, list[dict]]:
+    """Começa na ação (cortando, mexendo) e termina no prato pronto, como o Short do açaí."""
+    def finished(credit):
+        text = " ".join(str(credit.get(k, "")) for k in ("title", "search_query", "matched_preparation_actions")).lower()
+        return sum(word in text for word in FINISHED_WORDS)
+    pairs = sorted(zip(clips, credits), key=lambda pair: finished(pair[1]))
+    return [c for c, _ in pairs], [k for _, k in pairs]
+
+
 def render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site):
     """Versão do Short para o Facebook: narração e cartela finais pedem "clique no link da descrição".
 
@@ -530,12 +551,19 @@ def render_facebook_variant(vertical, recipe, trend_references, clips, video, wo
         out = video.with_name(video.stem + "-facebook.mp4")
         audio = work / "narration-facebook.mp3"
         subtitles = out.with_suffix(".srt")
-        asyncio.run(synthesize(build_short_narration(recipe, trend_references, "facebook"), audio, subtitles))
+        lightning = short_style() == "relampago"
+        if lightning:
+            from sales_copy import lightning_narration
+            text = lightning_narration(recipe, "facebook")
+        else:
+            text = build_short_narration(recipe, trend_references, "facebook")
+        asyncio.run(synthesize(text, audio, subtitles))
         duration = float(subprocess.run(
             ["ffprobe", "-v", "error", "-show_entries", "format=duration",
              "-of", "default=noprint_wrappers=1:nokey=1", str(audio)],
             capture_output=True, text=True, check=True).stdout.strip())
-        overlays = build_vertical_overlays(recipe, duration, work / "preview-facebook", site=site, target="facebook")
+        overlays = [] if lightning else build_vertical_overlays(recipe, duration, work / "preview-facebook",
+                                                                site=site, target="facebook")
         render_video_clips(clips, audio, out, duration, subtitles, overlays=overlays, size=(1080, 1920),
                            subtitle_style=VERTICAL_SUBTITLE_STYLE)
         print(f"FACEBOOK_VARIANT_CREATED: {out.name} ({duration:.1f}s)", flush=True)
@@ -788,7 +816,14 @@ def main():
     slides.append(("VivaLeve", "Gostou da receita?", ["Salve para fazer depois.", "Compartilhe com quem vai gostar."]))
 
     vertical = slot in day_schedule["vertical"]
-    narration = (build_short_narration if vertical else build_narration)(recipe, trend_references)
+    lightning = vertical and short_style() == "relampago"
+    if lightning:
+        from sales_copy import lightning_narration
+        narration = lightning_narration(recipe)
+        clips, video_credits = order_clips_for_short(clips, video_credits)
+        print("SHORT_STYLE: relampago (7–10 s, sem cartelas, termina no prato pronto)", flush=True)
+    else:
+        narration = (build_short_narration if vertical else build_narration)(recipe, trend_references)
     video = day_dir / f"{slot:02d}-{recipe['id']}.mp4"
     audio = work / "narration.mp3"
     # Keep the SRT beside the MP4 so the artifact and quality gate share one stable path.
@@ -800,7 +835,7 @@ def main():
     ], capture_output=True, text=True, check=True)
     duration = float(probe.stdout.strip())
     if vertical:
-        overlays = build_vertical_overlays(recipe, duration, work / "preview-vertical", site=site)
+        overlays = [] if lightning else build_vertical_overlays(recipe, duration, work / "preview-vertical", site=site)
         size = (1080, 1920)
     else:
         overlays = build_preview_overlays(recipe, duration, work / "preview", site=site)
