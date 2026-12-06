@@ -225,6 +225,35 @@ def _normalize_search_text(value):
     return unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode("ascii")
 
 
+SECONDARY_INGREDIENTS={"tomato","onion","garlic","oil","olive","salt","pepper","water","herbs","parsley",
+    "cilantro","lemon","paprika","oregano","cumin","sugar","flour","butter","milk"}
+DISH_WORDS={"pancake":"pancake","panqueca":"pancake","omelete":"omelette","omelette":"omelette",
+    "tapioca":"tapioca","crepioca":"crepe","wrap":"wrap","sanduiche":"sandwich","torrada":"toast",
+    "pao":"bread","mingau":"porridge","sopa":"soup","caldo":"broth","creme":"soup","salada":"salad",
+    "suco":"juice","vitamina":"smoothie","smoothie":"smoothie","bowl":"bowl","cha":"tea","agua":"water",
+    "limonada":"lemonade","bolo":"cake","mousse":"mousse","sorvete":"ice cream","pudim":"pudding",
+    "hamburguer":"burger","almondega":"meatballs","almondegas":"meatballs","espetinho":"skewer",
+    "quiche":"quiche","muffin":"muffin","risoto":"risotto","macarrao":"pasta","escondidinho":"casserole",
+    "frango":"chicken","peixe":"fish","tilapia":"tilapia","salmao":"salmon","atum":"tuna",
+    "patinho":"beef","carne":"beef","bife":"steak","musculo":"beef","ovos":"eggs","ovo":"egg",
+    "aveia":"oats","banana":"banana","morango":"strawberry","abacaxi":"pineapple","manga":"mango",
+    "maca":"apple","pera":"pear","uva":"grape","laranja":"orange","melancia":"watermelon",
+    "mamao":"papaya","abacate":"avocado","acai":"acai","gengibre":"ginger","beterraba":"beet",
+    "cenoura":"carrot","abobora":"pumpkin","abobrinha":"zucchini","berinjela":"eggplant",
+    "brocolis":"broccoli","couve":"kale","espinafre":"spinach","lentilha":"lentil","grao":"chickpea",
+    "feijao":"beans","quinoa":"quinoa","arroz":"rice","batata":"potato","cogumelos":"mushrooms",
+    "camarao":"shrimp","iogurte":"yogurt","chia":"chia","coco":"coconut","cafe":"coffee"}
+
+
+def dish_focus_terms(recipe):
+    """Termos (em inglês) do prato: o nome antes de "com"/"recheado" (ex.: panqueca de aveia)."""
+    title=_normalize_search_text(recipe.get("title","")).lower()
+    head=re.split(r"\b(?:com|recheada|recheado|recheadas|recheados|e)\b",title,maxsplit=1)[0]
+    words=re.findall(r"[a-z]+",head)
+    terms=[DISH_WORDS[w] for w in words if w in DISH_WORDS]
+    return list(dict.fromkeys(t for t in terms if t not in ("water",)))
+
+
 def recipe_search_terms(recipe):
     """(ingredient_tokens, primary_anchor, dish_kind, title_words) in English search terms."""
     translations={"lentilha":"lentil","lentilhas":"lentils","cenoura":"carrot","cebola":"onion",
@@ -276,7 +305,14 @@ def recipe_search_terms(recipe):
     # Select an ingredient actually present in both the dish title and ingredient list.
     # This avoids treating generic title words such as "suco" or "chá" as the food anchor.
     title_anchors=[w for w in title_words if w in ingredient_tokens]
-    primary_anchor=title_anchors[0] if title_anchors else ingredient_tokens[0]
+    # Prato primeiro: termos do nome antes de "com" (ex.: "Panqueca de Aveia" em
+    # "Panqueca de Aveia Recheada com Tomate"); temperos/ingredientes secundários
+    # (tomate, cebola, alho...) nunca viram âncora se houver outra opção.
+    focus=[w for w in dish_focus_terms(recipe) if w not in SECONDARY_INGREDIENTS]
+    anchors=[w for w in focus if w in ingredient_tokens] + focus + \
+            [w for w in title_anchors if w not in SECONDARY_INGREDIENTS] + \
+            [w for w in ingredient_tokens if w not in SECONDARY_INGREDIENTS]
+    primary_anchor=anchors[0] if anchors else (title_anchors[0] if title_anchors else ingredient_tokens[0])
     # Search all meaningful recipe ingredients, not just the first three. Commons
     # often has prep clips for supporting ingredients but no clip named after the dish.
     query_terms=list(dict.fromkeys([primary_anchor]+ingredient_tokens))[:8]
@@ -316,18 +352,7 @@ def find_food_videos(recipe, directory, limit=5):
             f"{anchor} incategory:Videos of cooking recipes",
         ])
     queries=list(dict.fromkeys(queries))
-    # Mixkit has a public catalog and does not require an API key. Check the
-    # per-item commercial Free License and keep the same OCR/branding gate.
-    try:
-        from mixkit_clips import find_mixkit_food_videos
-        mixkit_clips, mixkit_credits = find_mixkit_food_videos(
-            recipe, directory / "mixkit", ingredient_tokens, primary_anchor,
-            limit=limit, has_baked_in_text=_has_baked_in_text,
-        )
-        print("FOOTAGE_SOURCE_SELECTED=Mixkit", flush=True)
-        return mixkit_clips, mixkit_credits
-    except Exception as exc:
-        print(f"MIXKIT_PROVIDER_UNAVAILABLE: {type(exc).__name__}: {exc}", flush=True)
+    print(f"FOOTAGE_FOCUS anchor={primary_anchor!r} dish={dish_focus_terms(recipe)}", flush=True)
     # Pixabay (free key in PIXABAY_VIDEO_API_KEY or PIXABAY_API_KEY): large library of
     # real cooking footage; accepted only when its tags contain the defining ingredient.
     try:
@@ -340,6 +365,19 @@ def find_food_videos(recipe, directory, limit=5):
         return pixabay_clips, pixabay_credits
     except Exception as exc:
         print(f"PIXABAY_VIDEO_PROVIDER_UNAVAILABLE: {type(exc).__name__}: {exc}", flush=True)
+    # Mixkit has a public catalog and does not require an API key. Check the
+    # per-item commercial Free License and keep the same OCR/branding gate.
+    try:
+        from mixkit_clips import find_mixkit_food_videos
+        mixkit_clips, mixkit_credits = find_mixkit_food_videos(
+            recipe, directory / "mixkit", ingredient_tokens, primary_anchor,
+            limit=limit, has_baked_in_text=_has_baked_in_text,
+            required_terms=[w for w in dish_focus_terms(recipe) if w not in SECONDARY_INGREDIENTS] or [primary_anchor],
+        )
+        print("FOOTAGE_SOURCE_SELECTED=Mixkit", flush=True)
+        return mixkit_clips, mixkit_credits
+    except Exception as exc:
+        print(f"MIXKIT_PROVIDER_UNAVAILABLE: {type(exc).__name__}: {exc}", flush=True)
     # Use Internet Archive as a secondary no-key fallback. It has a single metadata
     # search endpoint and avoids repeatedly hitting Commons rate limits for
     # recipes that have no relevant Commons footage.

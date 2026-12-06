@@ -614,26 +614,27 @@ def select_recipe_for_slot(recipes: list[dict], local_date, slot: int, n_slots: 
     return max(pair, key=lambda r: recipe_score(r, priority_terms))  # empate: a primeira
 
 
+def public_recipe_title(title: str) -> str:
+    """Nome mostrado/falado no vídeo, sem promessa de saúde (ex.: 'Emagrecedor')."""
+    import sys as _sys
+    _sys.path.insert(0, str(ROOT / "affiliate"))
+    from youtube_agent_research import remove_banned_words
+    return remove_banned_words(str(title), "vivaleve")
+
+
 def build_narration(recipe: dict, trend_references: list[dict] | None = None) -> str:
-    """Create a teaser with the exact recipe title spoken at the beginning."""
+    """Teaser persuasivo: nome da receita falado no início, benefício, e-book e chamada."""
+    from sales_copy import horizontal_narration
     hook_types = [item.get("hook_type") for item in (trend_references or [])]
     if "curiosity" in hook_types:
         hook = "Você já experimentou uma combinação assim?"
     elif "transformation" in hook_types:
         hook = "Olha o resultado dessa ideia deliciosa."
     elif "speed" in hook_types:
-        hook = "Uma ideia prática para variar o cardápio."
+        hook = "Uma ideia rápida para variar o cardápio."
     else:
-        hook = "Uma inspiração leve e cheia de cor no VivaLeve."
-    opening = f"{recipe['title']}. {hook}"
-    return " ".join([
-        opening,
-        f"Hoje a receita em destaque é {recipe['title']}.",
-        "Neste vídeo, você confere uma prévia do prato e a inspiração por trás dessa combinação.",
-        "Quer preparar em casa? No nosso e-book você encontra a lista completa de ingredientes, as quantidades e o passo a passo detalhado.",
-        "Acesse o link que está na descrição, conheça o e-book VivaLeve e veja a receita completa.",
-        "Se esta ideia combina com você, deixe seu gostei e inscreva-se no canal para acompanhar as próximas receitas."
-    ])
+        hook = "Uma receita que todo mundo quer repetir."
+    return horizontal_narration(recipe, hook)
 
 
 def vertical_slots(day=None) -> set[int]:
@@ -643,7 +644,8 @@ def vertical_slots(day=None) -> set[int]:
 
 
 def build_short_narration(recipe: dict, trend_references: list[dict] | None = None) -> str:
-    """Narração curta para o Short: nome logo no início, gancho e chamada para o e-book."""
+    """Narração curta e persuasiva do Short: nome, gancho viral, tempo, e-book e canal."""
+    from sales_copy import short_narration
     from title_style import viral_hook
     hook = {
         "Você Precisa Provar": "Você precisa provar essa combinação!",
@@ -653,13 +655,7 @@ def build_short_narration(recipe: dict, trend_references: list[dict] | None = No
         "Vale a Pena Testar": "Vale muito a pena testar!",
         "Desse Jeito": "Faz desse jeito que fica uma delícia!",
     }.get(viral_hook(trend_references) or "", "Você vai querer fazer hoje mesmo!")
-    return " ".join([
-        f"{recipe['title']}. {hook}",
-        "Olha os ingredientes e a prévia do preparo.",
-        "A receita completa, com as quantidades e o passo a passo, está no e-book VivaLeve.",
-        "Visite o nosso canal VivaLeve e acesse o link do site para conhecer o e-book.",
-        "Salva esse vídeo e segue o canal para mais receitas!",
-    ])
+    return short_narration(recipe, hook)
 
 
 def normalize_recipe_id_env(value: str | None) -> str:
@@ -693,6 +689,10 @@ def main():
         if len(matches) != 1:
             raise ValueError(f"Recipe ID not found or ambiguous: {args.recipe_id}")
         requested_recipe = matches[0]
+    clean_title = public_recipe_title(requested_recipe["title"])
+    if clean_title != requested_recipe["title"]:
+        print(f"TITLE_SANITIZED: {requested_recipe['title']!r} -> {clean_title!r}", flush=True)
+        requested_recipe = dict(requested_recipe, title=clean_title)
     recipe = requested_recipe
     day_dir = OUT / local_date.isoformat()
     day_dir.mkdir(parents=True, exist_ok=True)
