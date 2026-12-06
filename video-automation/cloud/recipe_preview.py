@@ -345,8 +345,8 @@ def vertical_steps(verbs: list[str], path: Path) -> Path:
     return path
 
 
-def vertical_cta(site: str, path: Path) -> Path:
-    """Chamada final do Short: visitar o canal e acessar o link do site para conhecer o e-book."""
+def vertical_cta(site: str, path: Path, target: str = "youtube") -> Path:
+    """Chamada final: YouTube → visitar o canal e o link do site; Facebook → clicar no link da descrição."""
     img, d = _vcanvas()
     domain = re.sub(r"^https?://(www\.)?", "", site or "").split("/")[0].split("?")[0] or "viverleve.site"
     top = 230
@@ -360,12 +360,12 @@ def vertical_cta(site: str, path: Path) -> Path:
     w = d.textbbox((0, 0), sub, font=f2)[2]
     d.text(((VW - w) / 2, top + 326), sub, font=f2, fill=CREAM)
     f3 = _poppins(46)
-    pill = "VISITE NOSSO CANAL"
+    pill = "CLIQUE NO LINK" if target == "facebook" else "VISITE NOSSO CANAL"
     w3 = d.textbbox((0, 0), pill, font=f3)[2]
     d.rounded_rectangle(((VW - w3) / 2 - 36, top + 400, (VW + w3) / 2 + 36, top + 486), radius=43, fill=GOLD)
     d.text(((VW - w3) / 2, top + 412), pill, font=f3, fill=DEEP)
     f4 = _poppins(40)
-    line = "e acesse o link do site"
+    line = "da descrição e conheça o e-book" if target == "facebook" else "e acesse o link do site"
     w4 = d.textbbox((0, 0), line, font=f4)[2]
     d.text(((VW - w4) / 2, top + 508), line, font=f4, fill=CREAM)
     f5 = _poppins(36)
@@ -375,7 +375,8 @@ def vertical_cta(site: str, path: Path) -> Path:
     return path
 
 
-def build_vertical_overlays(recipe: dict, duration: float, directory: Path, site: str = "") -> list[dict]:
+def build_vertical_overlays(recipe: dict, duration: float, directory: Path, site: str = "",
+                            target: str = "youtube") -> list[dict]:
     """Mesma história da prévia, desenhada para o Short em tela cheia."""
     directory.mkdir(parents=True, exist_ok=True)
     title = str(recipe.get("title", "")).strip()
@@ -389,6 +390,6 @@ def build_vertical_overlays(recipe: dict, duration: float, directory: Path, site
         (vertical_opening(title, directory / "v01-abertura.png"), 0.0, opening_end),
         (vertical_ingredients(names, directory / "v02-ingredientes.png"), opening_end + 0.2, ingredients_end),
         (vertical_steps(verbs, directory / "v03-preparo.png"), ingredients_end + 0.2, cta_start),
-        (vertical_cta(site, directory / "v04-ebook.png"), cta_start + 0.2, duration),
+        (vertical_cta(site, directory / f"v04-ebook-{target}.png", target), cta_start + 0.2, duration),
     ]
     return [{"path": p, "start": round(s, 3), "end": round(min(e, duration), 3)} for p, s, e in plan if e - s > 0.8]

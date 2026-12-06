@@ -518,6 +518,33 @@ def ffmpeg_video(frames: list[Path], audio: Path, out: Path, duration: float):
     print(f"VIDEO_TIMING_OK video={rendered:.2f}s narration={duration:.2f}s")
 
 
+def render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site):
+    """Versão do Short para o Facebook: narração e cartela finais pedem "clique no link da descrição".
+
+    O vídeo horizontal já diz "toque no link da descrição" e serve para as duas redes.
+    Falha aqui nunca impede o vídeo do YouTube.
+    """
+    if not vertical:
+        return None
+    try:
+        out = video.with_name(video.stem + "-facebook.mp4")
+        audio = work / "narration-facebook.mp3"
+        subtitles = out.with_suffix(".srt")
+        asyncio.run(synthesize(build_short_narration(recipe, trend_references, "facebook"), audio, subtitles))
+        duration = float(subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=noprint_wrappers=1:nokey=1", str(audio)],
+            capture_output=True, text=True, check=True).stdout.strip())
+        overlays = build_vertical_overlays(recipe, duration, work / "preview-facebook", site=site, target="facebook")
+        render_video_clips(clips, audio, out, duration, subtitles, overlays=overlays, size=(1080, 1920),
+                           subtitle_style=VERTICAL_SUBTITLE_STYLE)
+        print(f"FACEBOOK_VARIANT_CREATED: {out.name} ({duration:.1f}s)", flush=True)
+        return out
+    except Exception as exc:
+        print(f"FACEBOOK_VARIANT_WARNING: {type(exc).__name__}: {exc}", flush=True)
+        return None
+
+
 def extract_clean_frames(clips: list[Path], directory: Path, per_clip: int = 3) -> list[Path]:
     """Frames straight from the footage (no captions/cards) for the thumbnail."""
     directory.mkdir(parents=True, exist_ok=True)
@@ -643,7 +670,8 @@ def vertical_slots(day=None) -> set[int]:
     return schedule_for(day or datetime.now(ZoneInfo("America/Sao_Paulo")).date())["vertical"]
 
 
-def build_short_narration(recipe: dict, trend_references: list[dict] | None = None) -> str:
+def build_short_narration(recipe: dict, trend_references: list[dict] | None = None,
+                          platform: str = "youtube") -> str:
     """Narração curta e persuasiva do Short: nome, gancho viral, tempo, e-book e canal."""
     from sales_copy import short_narration
     from title_style import viral_hook
@@ -655,7 +683,7 @@ def build_short_narration(recipe: dict, trend_references: list[dict] | None = No
         "Vale a Pena Testar": "Vale muito a pena testar!",
         "Desse Jeito": "Faz desse jeito que fica uma delícia!",
     }.get(viral_hook(trend_references) or "", "Você vai querer fazer hoje mesmo!")
-    return short_narration(recipe, hook)
+    return short_narration(recipe, hook, platform)
 
 
 def normalize_recipe_id_env(value: str | None) -> str:
@@ -782,6 +810,8 @@ def main():
     render_video_clips(clips, audio, video, duration, subtitles, overlays=overlays, size=size,
                        subtitle_style=VERTICAL_SUBTITLE_STYLE if vertical else None)
     clean_frames = extract_clean_frames(clips, day_dir / f"{slot:02d}-{recipe['id']}-frames")
+    facebook_video = render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site) \
+        if os.getenv("FACEBOOK_VARIANT", "").lower() == "true" else None
     (day_dir / f"{slot:02d}-{recipe['id']}.json").write_text(
         json.dumps({"date": local_date.isoformat(), "slot": slot, "recipe_id": recipe["id"],
                     "title": recipe["title"], "primary_keyword": recipe["title"], "spoken_keyword": recipe["title"], "voice": VOICE, "video": video.name,
@@ -795,6 +825,7 @@ def main():
                     "ingredient_names": ingredient_names(ingredients),
                     "step_verbs": step_verbs(recipe.get("preparation", "")),
                     "thumbnail_frames": [str(f.relative_to(day_dir)) for f in clean_frames],
+                    "facebook_video": facebook_video.name if facebook_video else video.name,
                     "video_credits": video_credits,
                     "captions": subtitles.name,
                     "captions_synced": True,
