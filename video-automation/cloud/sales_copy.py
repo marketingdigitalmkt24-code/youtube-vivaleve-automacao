@@ -84,3 +84,11 @@ def selling_points(metadata: dict) -> list[str]:
     points.append("✅ Quantidades certinhas e passo a passo completo no e-book")
     points.append(f"✅ {offer(ebook)['written']}")
     return points
+
+
+def lightning_narration(recipe: dict, platform: str = "youtube") -> str:
+    """Short relâmpago (7–10 s): nome da receita, tempo e chamada em uma frase curta."""
+    minutes = prep_minutes(recipe.get("time_and_calories"))
+    where = "link na descrição" if platform == "facebook" else "link no nosso canal"
+    middle = f" Pronto em {minutes} minutos!" if minutes else ""
+    return f"{recipe['title']}!{middle} Receita completa no e-book, {where}."
