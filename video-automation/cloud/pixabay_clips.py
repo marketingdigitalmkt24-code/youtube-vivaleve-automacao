@@ -59,9 +59,33 @@ def _anchor_variants(anchor: str) -> set[str]:
     return variants
 
 
+# Contexto obrigatório de comida/cozinha: uma etiqueta "papaya" sozinha pode ser um pássaro
+# comendo mamão no pé. Etiquetas de animal/natureza recusam o resultado na hora.
+FOOD_CONTEXT = {
+    "food", "foods", "cooking", "cook", "cooked", "kitchen", "recipe", "meal", "dish", "plate", "bowl",
+    "breakfast", "lunch", "dinner", "dessert", "snack", "cutting", "chopping", "chopped", "slicing", "sliced",
+    "knife", "preparing", "preparation", "chef", "baking", "bake", "baked", "fry", "frying", "fried", "grill",
+    "grilled", "roasted", "juice", "smoothie", "drink", "glass", "salad", "soup", "cuisine", "gastronomy",
+    "delicious", "tasty", "dining", "table", "cutting board", "homemade", "vegetarian", "vegan", "pan", "pot",
+    "tea", "coffee", "beverage", "ingredient", "ingredients", "spice", "spices", "porridge", "oatmeal",
+}
+REJECT_CONTEXT = {
+    "bird", "birds", "animal", "animals", "wildlife", "parrot", "toucan", "monkey", "squirrel", "insect",
+    "insects", "bee", "butterfly", "ant", "fly", "dog", "cat", "horse", "cow", "goat", "pig", "rooster", "hen",
+    "duck", "nature", "tree", "trees", "forest", "jungle", "plantation", "farm", "farming", "field", "garden",
+    "orchard", "harvest", "agriculture", "market", "landscape", "sky", "rain", "zoo", "wild", "beak", "feather",
+    "feathers", "hummingbird", "pet", "pets",
+}
+
+
 def matches_recipe(hit: dict, primary_anchor: str) -> bool:
-    """The defining ingredient must be one of the Pixabay tags."""
-    return bool(_tags(hit) & _anchor_variants(primary_anchor))
+    """Etiqueta do ingrediente principal + contexto de comida, e nenhuma de animal/natureza."""
+    tags = _tags(hit)
+    if not tags & _anchor_variants(primary_anchor):
+        return False
+    if tags & REJECT_CONTEXT:
+        return False
+    return bool(tags & FOOD_CONTEXT)
 
 
 def _search(session, url, key, params):
@@ -150,7 +174,8 @@ def find_pixabay_food_videos(recipe, directory, ingredient_tokens, primary_ancho
                 "matched_preparation_actions": sorted(set(ACTIONS) & _tags(hit)),
             })
             clips.append(path)
-            print(f"PIXABAY_VIDEO_APPROVED id={clip_id} query={query!r} duration={seconds:.1f}s", flush=True)
+            print(f"PIXABAY_VIDEO_APPROVED id={clip_id} query={query!r} duration={seconds:.1f}s "
+                  f"tags={hit.get('tags', '')!r}", flush=True)
         except Exception as exc:
             path.unlink(missing_ok=True)
             print(f"PIXABAY_VIDEO_REJECTED id={clip_id}: {type(exc).__name__}: {exc}", flush=True)
@@ -214,7 +239,7 @@ def find_pixabay_food_photos(recipe, directory, ingredient_tokens, primary_ancho
                 "matched_recipe_ingredients": [primary_anchor],
             })
             clips.append(clip)
-            print(f"PIXABAY_PHOTO_APPROVED id={photo_id} query={query!r}", flush=True)
+            print(f"PIXABAY_PHOTO_APPROVED id={photo_id} query={query!r} tags={hit.get('tags', '')!r}", flush=True)
         except Exception as exc:
             print(f"PIXABAY_PHOTO_REJECTED id={photo_id}: {type(exc).__name__}: {exc}", flush=True)
     if len(clips) < 2:

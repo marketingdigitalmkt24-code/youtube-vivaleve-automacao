@@ -45,11 +45,11 @@ class FakeSession:
             self.searches.append(params)
             self.assert_key(params)
             return FakeResponse({"hits": [
-                {"id": 1, "tags": "ginger, lemon, tea", "largeImageURL": "https://cdn/1.jpg",
+                {"id": 1, "tags": "ginger, lemon, tea, drink", "largeImageURL": "https://cdn/1.jpg",
                  "pageURL": "https://pixabay.com/photos/ginger-1/", "user": "a", "likes": 10},
                 {"id": 2, "tags": "pizza, cheese", "largeImageURL": "https://cdn/2.jpg",
                  "pageURL": "https://pixabay.com/photos/pizza-2/", "user": "b", "likes": 99},
-                {"id": 3, "tags": "fresh gingers, root", "largeImageURL": "https://cdn/3.jpg",
+                {"id": 3, "tags": "fresh gingers, root, cooking", "largeImageURL": "https://cdn/3.jpg",
                  "pageURL": "https://pixabay.com/photos/ginger-3/", "user": "c", "likes": 5},
             ]})
         return FakeResponse(content=self.jpeg)
@@ -61,9 +61,15 @@ class FakeSession:
 
 class PixabayTests(unittest.TestCase):
     def test_tags_must_contain_the_defining_ingredient(self):
-        self.assertTrue(matches_recipe({"tags": "ginger, lemon"}, "ginger"))
-        self.assertTrue(matches_recipe({"tags": "fresh gingers"}, "ginger"))
-        self.assertFalse(matches_recipe({"tags": "pizza, cheese"}, "ginger"))
+        self.assertTrue(matches_recipe({"tags": "ginger, lemon, tea"}, "ginger"))
+        self.assertTrue(matches_recipe({"tags": "fresh gingers, cooking"}, "ginger"))
+        self.assertFalse(matches_recipe({"tags": "pizza, cheese, food"}, "ginger"))
+
+    def test_animals_and_nature_are_rejected_even_with_the_ingredient(self):
+        self.assertFalse(matches_recipe({"tags": "bird, papaya, eating, nature"}, "papaya"))
+        self.assertFalse(matches_recipe({"tags": "papaya, tree, fruit"}, "papaya"))
+        self.assertFalse(matches_recipe({"tags": "papaya, fruit"}, "papaya"))  # sem contexto de comida
+        self.assertTrue(matches_recipe({"tags": "papaya, fruit, cutting, knife"}, "papaya"))
 
     def test_missing_key_fails_closed(self):
         with patch.dict(os.environ, {}, clear=True):
