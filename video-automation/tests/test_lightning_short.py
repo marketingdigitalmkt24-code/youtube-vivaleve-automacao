@@ -34,3 +34,13 @@ class LightningShortTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HealthClaimTests(unittest.TestCase):
+    def test_hyphenated_health_claims_are_removed(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "affiliate"))
+        from youtube_agent_research import has_banned, remove_banned_words
+        self.assertEqual(remove_banned_words("Bowl Anti-inflamatório de Açaí", "vivaleve"), "Bowl de Açaí")
+        self.assertEqual(remove_banned_words("Chá Termogênico de Canela", "vivaleve"), "Chá de Canela")
+        self.assertTrue(has_banned("Suco Anti-Inchaço", "vivaleve"))
+        self.assertFalse(has_banned("Smoothie Bowl de Açaí", "vivaleve"))

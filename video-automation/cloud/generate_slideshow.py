@@ -539,7 +539,7 @@ def order_clips_for_short(clips: list, credits: list[dict]) -> tuple[list, list[
     return [c for c, _ in pairs], [k for _, k in pairs]
 
 
-def render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site):
+def render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site, credits=None):
     """Versão do Short para o Facebook: narração e cartela finais pedem "clique no link da descrição".
 
     O vídeo horizontal já diz "toque no link da descrição" e serve para as duas redes.
@@ -551,7 +551,8 @@ def render_facebook_variant(vertical, recipe, trend_references, clips, video, wo
         out = video.with_name(video.stem + "-facebook.mp4")
         audio = work / "narration-facebook.mp3"
         subtitles = out.with_suffix(".srt")
-        lightning = short_style() == "relampago"
+        lightning = short_style() == "relampago" and not any(
+            c.get("kind") == "original_motion_scene" for c in (credits or []))
         if lightning:
             from sales_copy import lightning_narration
             text = lightning_narration(recipe, "facebook")
@@ -816,7 +817,8 @@ def main():
     slides.append(("VivaLeve", "Gostou da receita?", ["Salve para fazer depois.", "Compartilhe com quem vai gostar."]))
 
     vertical = slot in day_schedule["vertical"]
-    lightning = vertical and short_style() == "relampago"
+    # Sem imagem real do prato (cenas animadas), o Short mantém as cartelas para não ficar só fundo.
+    lightning = vertical and short_style() == "relampago" and visual_mode != "original_motion_scenes"
     if lightning:
         from sales_copy import lightning_narration
         narration = lightning_narration(recipe)
@@ -845,7 +847,8 @@ def main():
     render_video_clips(clips, audio, video, duration, subtitles, overlays=overlays, size=size,
                        subtitle_style=VERTICAL_SUBTITLE_STYLE if vertical else None)
     clean_frames = extract_clean_frames(clips, day_dir / f"{slot:02d}-{recipe['id']}-frames")
-    facebook_video = render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site) \
+    facebook_video = render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site,
+                                             video_credits) \
         if os.getenv("FACEBOOK_VARIANT", "").lower() == "true" else None
     (day_dir / f"{slot:02d}-{recipe['id']}.json").write_text(
         json.dumps({"date": local_date.isoformat(), "slot": slot, "recipe_id": recipe["id"],

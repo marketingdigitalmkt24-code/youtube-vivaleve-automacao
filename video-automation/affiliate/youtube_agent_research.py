@@ -73,7 +73,10 @@ CHANNEL_PROFILES: dict[str, dict] = {
                    "detox", "secar", "seca", "barriga", "queima", "queimar", "gordura", "cura",
                    "curar", "milagre", "milagrosa", "milagroso", "remedio", "diabetes",
                    "diabetico", "diabeticos", "colesterol", "pressao", "inflamacao",
-                   "anti-inflamatorio", "antiinflamatorio", "perder", "dieta"},
+                   "anti-inflamatorio", "antiinflamatorio", "perder", "dieta",
+                   "inflamatorio", "inflamatoria", "antiinflamatoria", "inchaco", "antiinchaco",
+                   "termogenico", "termogenica", "diuretico", "diuretica", "desintoxicante",
+                   "desinflamar", "imunidade", "metabolismo", "glicemia", "glicemico", "funcional"},
         "hooks": ["fácil", "simples", "caseira", "prática"],
     },
 }
@@ -95,15 +98,22 @@ def profile(channel: str) -> dict:
                                           "banned": set(), "hooks": []})
 
 
+def _is_banned_word(word: str, banned: set) -> bool:
+    """'Anti-inflamatório' vira 'anti inflamatorio' ao normalizar: confere junto e por partes."""
+    norm = normalize(word)
+    return bool(norm) and (norm in banned or norm.replace(" ", "") in banned
+                           or any(part in banned for part in norm.split() if len(part) > 3))
+
+
 def has_banned(text: str, channel: str) -> bool:
     banned = profile(channel)["banned"]
-    return any(word in banned for word in normalize(text).split())
+    return any(_is_banned_word(word, banned) for word in str(text).split())
 
 
 def remove_banned_words(text: str, channel: str) -> str:
     """Remove termos proibidos do perfil (ex.: 'Emagrecedor') mantendo o resto do nome."""
     banned = profile(channel)["banned"]
-    kept = [w for w in str(text).split() if normalize(w) not in banned]
+    kept = [w for w in str(text).split() if not _is_banned_word(w, banned)]
     cleaned = " ".join(kept).strip(" -–—|,.;:")
     cleaned = re.sub(r"\s+(de|da|do|para|com|e|que)$", "", cleaned, flags=re.IGNORECASE)
     return cleaned or str(text).strip()
