@@ -45,7 +45,7 @@ class FakeSession:
             self.searches.append(params)
             self.assert_key(params)
             return FakeResponse({"hits": [
-                {"id": 1, "tags": "ginger, lemon, tea, drink", "largeImageURL": "https://cdn/1.jpg",
+                {"id": 1, "tags": "ginger, lemon, cutting, food", "largeImageURL": "https://cdn/1.jpg",
                  "pageURL": "https://pixabay.com/photos/ginger-1/", "user": "a", "likes": 10},
                 {"id": 2, "tags": "pizza, cheese", "largeImageURL": "https://cdn/2.jpg",
                  "pageURL": "https://pixabay.com/photos/pizza-2/", "user": "b", "likes": 99},
@@ -61,7 +61,7 @@ class FakeSession:
 
 class PixabayTests(unittest.TestCase):
     def test_tags_must_contain_the_defining_ingredient(self):
-        self.assertTrue(matches_recipe({"tags": "ginger, lemon, tea"}, "ginger"))
+        self.assertTrue(matches_recipe({"tags": "ginger, lemon, ingredients"}, "ginger"))
         self.assertTrue(matches_recipe({"tags": "fresh gingers, cooking"}, "ginger"))
         self.assertFalse(matches_recipe({"tags": "pizza, cheese, food"}, "ginger"))
 
@@ -70,6 +70,14 @@ class PixabayTests(unittest.TestCase):
         self.assertFalse(matches_recipe({"tags": "papaya, tree, fruit"}, "papaya"))
         self.assertFalse(matches_recipe({"tags": "papaya, fruit"}, "papaya"))  # sem contexto de comida
         self.assertTrue(matches_recipe({"tags": "papaya, fruit, cutting, knife"}, "papaya"))
+
+    def test_other_dishes_are_rejected_unless_it_is_the_recipe(self):
+        thai = {"tags": "papaya salad, isaan food, thai food, dining table"}
+        self.assertFalse(matches_recipe(thai, "papaya"))
+        self.assertFalse(matches_recipe({"tags": "banana, cake, dessert, food"}, "banana"))
+        self.assertTrue(matches_recipe({"tags": "banana, pancakes, breakfast, food"}, "banana", {"pancake", "pancakes"}))
+        from pixabay_clips import recipe_dishes
+        self.assertIn("juice", recipe_dishes({"title": "Suco de laranja com cenoura"}))
 
     def test_missing_key_fails_closed(self):
         with patch.dict(os.environ, {}, clear=True):

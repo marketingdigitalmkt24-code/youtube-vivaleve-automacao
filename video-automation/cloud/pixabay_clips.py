@@ -78,14 +78,46 @@ REJECT_CONTEXT = {
 }
 
 
-def matches_recipe(hit: dict, primary_anchor: str) -> bool:
-    """Etiqueta do ingrediente principal + contexto de comida, e nenhuma de animal/natureza."""
+# Pratos prontos: só valem se forem o prato da receita (ex.: "papaya salad" ≠ fruta assada).
+OTHER_DISHES = {
+    "salad", "soup", "pizza", "burger", "hamburger", "sandwich", "cake", "pie", "curry", "sushi", "pasta",
+    "spaghetti", "noodles", "noodle", "taco", "tacos", "burrito", "somtam", "smoothie", "juice", "icecream",
+    "pancake", "pancakes", "bread", "stew", "omelette", "omelet", "risotto", "lasagna", "pudding", "cookie",
+    "cookies", "muffin", "donut", "dessert", "cocktail", "wine", "beer", "steak", "barbecue", "bbq", "kebab",
+    "skewer", "dumpling", "dumplings", "ramen", "porridge", "oatmeal", "granola", "yogurt", "milkshake",
+    "lemonade", "tea", "coffee", "sauce", "jam", "chutney", "thai", "mexican", "indian", "chinese", "japanese",
+}
+
+
+def matches_recipe(hit: dict, primary_anchor: str, allowed_dishes: set[str] | None = None) -> bool:
+    """Ingrediente principal + contexto de comida; sem animal/natureza e sem outro prato pronto."""
     tags = _tags(hit)
     if not tags & _anchor_variants(primary_anchor):
         return False
     if tags & REJECT_CONTEXT:
         return False
+    allowed = set(allowed_dishes or set())
+    if (tags & OTHER_DISHES) - allowed - _anchor_variants(primary_anchor):
+        return False
     return bool(tags & FOOD_CONTEXT)
+
+
+def recipe_dishes(recipe: dict) -> set[str]:
+    """Pratos que a própria receita é (ex.: suco, panqueca), em inglês, para o filtro acima."""
+    try:
+        from video_clips import dish_focus_terms
+        terms = set(dish_focus_terms(recipe))
+    except Exception:
+        terms = set()
+    words = set()
+    for term in terms:
+        words.update(term.split())
+    extra = {"juice": {"smoothie", "drink"}, "smoothie": {"juice", "drink"}, "pancake": {"pancakes"},
+             "porridge": {"oatmeal"}, "oats": {"oatmeal", "porridge"}, "tea": {"drink"}, "ice": {"icecream", "dessert"},
+             "cake": {"dessert"}, "pudding": {"dessert"}, "mousse": {"dessert"}, "soup": {"stew"}}
+    for word in list(words):
+        words |= extra.get(word, set())
+    return words
 
 
 def _search(session, url, key, params):
@@ -131,10 +163,11 @@ def find_pixabay_food_videos(recipe, directory, ingredient_tokens, primary_ancho
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     session = session or requests.Session()
+    allowed = recipe_dishes(recipe)
     seen, candidates = set(), []
     for query in _queries(primary_anchor, ingredient_tokens, dish_hint):
         for hit in _search(session, VIDEO_API, key, {"q": query, "per_page": 20, "video_type": "film"}):
-            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor):
+            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor, allowed):
                 continue
             seen.add(hit.get("id"))
             files = hit.get("videos") or {}
@@ -206,12 +239,13 @@ def find_pixabay_food_photos(recipe, directory, ingredient_tokens, primary_ancho
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     session = session or requests.Session()
+    allowed = recipe_dishes(recipe)
     seen, hits = set(), []
     for query in _queries(primary_anchor, ingredient_tokens, dish_hint):
         for hit in _search(session, IMAGE_API, key, {"q": query, "per_page": 20, "image_type": "photo",
                                                      "orientation": "horizontal", "category": "food",
                                                      "min_width": 1920}):
-            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor):
+            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor, allowed):
                 continue
             seen.add(hit.get("id"))
             hits.append((query, hit))
