@@ -1,0 +1,83 @@
+"""Copy de venda do VivaLeve (narração e descrição), igual em todos os vídeos.
+
+Estrutura: gancho → benefício concreto (tempo de preparo, ingredientes do dia a dia)
+→ o que falta (quantidades, passo a passo, dica) está no e-book → chamada para a ação.
+Só usa fatos dos próprios e-books (tempo, número de receitas, plano de 4 semanas)
+e nunca promete saúde/emagrecimento. Não revela ingredientes nem quantidades.
+"""
+from __future__ import annotations
+
+import re
+
+OFFERS = {
+    "colecao-1000-receitas": {
+        "spoken": "na Coleção VivaLeve, com mil receitas",
+        "written": "Coleção VivaLeve com 1.000 receitas, organizadas em 10 capítulos",
+        "tip": True,
+    },
+    "sucos-naturais": {
+        "spoken": "no e-book Sucos Naturais, com 152 receitas e um plano de 4 semanas",
+        "written": "E-book Sucos Naturais: 152 receitas + plano de 4 semanas com lista de compras",
+        "tip": True,
+    },
+}
+DEFAULT_OFFER = {"spoken": "no e-book VivaLeve", "written": "E-book VivaLeve com receitas leves para o dia a dia",
+                 "tip": False}
+
+
+def offer(ebook: str | None) -> dict:
+    return OFFERS.get(str(ebook or ""), DEFAULT_OFFER)
+
+
+def prep_minutes(time_and_calories: str | None) -> int | None:
+    """'10 min • ≈ 195 kcal' -> 10 (até 90 min; acima disso não vira argumento de venda)."""
+    match = re.search(r"(\d{1,3})\s*min", str(time_and_calories or ""))
+    if not match:
+        return None
+    minutes = int(match.group(1))
+    return minutes if 1 <= minutes <= 90 else None
+
+
+def _details(ebook: str | None) -> str:
+    return ("as quantidades certinhas, o passo a passo completo e a dica VivaLeve"
+            if offer(ebook)["tip"] else "as quantidades certinhas e o passo a passo completo")
+
+
+def horizontal_narration(recipe: dict, hook: str) -> str:
+    title, ebook = recipe["title"], recipe.get("ebook")
+    minutes = prep_minutes(recipe.get("time_and_calories"))
+    speed = (f"Fica pronta em {minutes} minutos, com ingredientes do dia a dia."
+             if minutes else "Uma receita com ingredientes do dia a dia.")
+    return " ".join([
+        f"{title}. {hook}",
+        speed,
+        "Neste vídeo você vê uma prévia: os ingredientes e o jeitinho de preparar.",
+        f"Mas o segredo está nos detalhes: {_details(ebook)} estão {offer(ebook)['spoken']}.",
+        "Chega de ficar sem ideia do que preparar.",
+        "Toque no link da descrição e conheça o e-book VivaLeve agora mesmo.",
+        "E se inscreva no canal para ver uma receita nova todos os dias.",
+    ])
+
+
+def short_narration(recipe: dict, hook: str) -> str:
+    title, ebook = recipe["title"], recipe.get("ebook")
+    minutes = prep_minutes(recipe.get("time_and_calories"))
+    return " ".join([
+        f"{title}. {hook}",
+        f"Fica pronto em {minutes} minutos!" if minutes else "Olha que delícia!",
+        f"A receita completa, com {_details(ebook)}, está {offer(ebook)['spoken']}.",
+        "Visite o nosso canal VivaLeve e acesse o link do site para conhecer o e-book.",
+        "Salva esse vídeo e segue o canal para mais receitas!",
+    ])
+
+
+def selling_points(metadata: dict) -> list[str]:
+    """Bullets de benefício para a descrição (sem ingredientes nem quantidades)."""
+    ebook = metadata.get("source_ebook") or metadata.get("ebook")
+    minutes = prep_minutes(metadata.get("time_and_calories"))
+    points = ["✅ Ingredientes do dia a dia"]
+    if minutes:
+        points.append(f"✅ Pronta em cerca de {minutes} minutos")
+    points.append("✅ Quantidades certinhas e passo a passo completo no e-book")
+    points.append(f"✅ {offer(ebook)['written']}")
+    return points

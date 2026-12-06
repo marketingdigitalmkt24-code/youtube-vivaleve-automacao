@@ -18,10 +18,15 @@ class VideoSlideLayoutTests(unittest.TestCase):
         self.draw = ImageDraw.Draw(self.image)
 
     def test_recipe_title_keyword_is_spoken_at_the_start(self):
-        recipe = {"title": "Overnight Oats Emagrecedor"}
+        recipe = {"title": "Overnight Oats com Banana"}
         narration = build_narration(recipe)
-        self.assertTrue(narration.startswith("Overnight Oats Emagrecedor."))
-        self.assertIn("a receita em destaque é Overnight Oats Emagrecedor", narration)
+        self.assertTrue(narration.startswith("Overnight Oats com Banana."))
+        self.assertIn("e-book", narration)
+
+    def test_spoken_title_drops_health_promises(self):
+        from generate_slideshow import public_recipe_title
+        self.assertEqual(public_recipe_title("Overnight Oats Emagrecedor"), "Overnight Oats")
+        self.assertEqual(public_recipe_title("Sopa Cremosa de Brócolis"), "Sopa Cremosa de Brócolis")
 
     def test_vivaleve_seo_uses_recipe_specific_title_and_tags(self):
         metadata = {

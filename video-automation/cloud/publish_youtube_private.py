@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "affiliate"))
 from youtube_agent_research import (build_tags, choose_variant, hashtag, hashtags_line, load_learnings,
                                     log_seo, relevant_suggestions, remove_banned_words,
                                     research_keyword, seo_audit, trim_words)
+from sales_copy import selling_points
 from archive_github_release import find_release_by_tag, find_releases_by_tag, list_release_asset_names, request as github_request
 
 
@@ -123,6 +124,8 @@ def build_short_description(metadata: dict, main_video_id: str = "", research: d
     parts = [
         f"📘 Conheça o e-book VivaLeve com a receita completa de {name} 👉 {PUBLIC_SITE_URL}",
         f"Como fazer {lower}: veja a prévia desta receita {modifier} para variar o cardápio do dia a dia.",
+        "",
+        *selling_points(metadata),
         "",
         SHORT_CHANNEL_CTA,
         "",
@@ -367,16 +370,19 @@ def build_description(metadata: dict, research: dict | None = None) -> str:
         f"📘 Receita completa de {name} no e-book VivaLeve 👉 {PUBLIC_SITE_URL}",
         f"Como fazer {lower}: veja a prévia desta receita {modifier} para variar o cardápio do dia a dia.",
         "",
+        *selling_points(metadata),
+        "",
         "Este vídeo é uma prévia. A receita completa, com ingredientes, quantidades e modo de preparo "
-        "detalhado, está no e-book VivaLeve.",
+        "detalhado, está no e-book VivaLeve. Chega de ficar sem ideia do que cozinhar: garanta o seu "
+        "e-book e tenha receitas novas para a semana inteira.",
         "",
         "📘 ACESSE O E-BOOK E VEJA A RECEITA COMPLETA:",
         PUBLIC_SITE_URL,
         "",
         f"Gostou de {name}? Salve o vídeo, compartilhe com quem cozinha com você e inscreva-se no "
-        "canal VivaLeve para receber novas ideias de receitas caseiras e alimentação equilibrada.",
+        "canal VivaLeve para receber uma receita nova todos os dias.",
         "",
-        hashtags_line([hashtag(name), "#ReceitasFaceis", "#VivaLeve", "#ReceitasPraticas"], limit=4),
+        hashtags_line([hashtag(name), "#ReceitasFaceis", "#VivaLeve", "#ReceitaCaseira"], limit=4),
     ]
     return sanitize_public_description("\n".join(parts))
 
