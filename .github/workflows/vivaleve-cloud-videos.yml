@@ -52,6 +52,11 @@ on:
         required: true
         type: boolean
         default: false
+      facebook_only:
+        description: "Teste: publicar só na Página do Facebook (não envia ao YouTube; não ocupa horário)"
+        required: false
+        type: boolean
+        default: false
       source:
         description: "Origem do disparo (manual ou watchdog)"
         required: false
@@ -85,6 +90,9 @@ jobs:
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
       YOUTUBE_CHANNEL_ID: UCY3xA7DHiiD-8gTeVAcWNgg
       VIVALEVE_SITE_URL: https://viverleve.site/?utm_source=youtube
+      FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+      FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+      FACEBOOK_VARIANT: ${{ secrets.FACEBOOK_PAGE_TOKEN != '' && 'true' || 'false' }}
     steps:
       - name: Checkout da automação pública
         uses: actions/checkout@v6
@@ -255,14 +263,15 @@ jobs:
           VIDEO_DATE: ${{ inputs.date }}
           VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_FACEBOOK_ONLY: ${{ inputs.facebook_only }}
         run: |
           args=(--directory video-automation/output/cloud)
           if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
           if [[ "$VIDEO_SLOT" =~ ^([1-9]|1[0-9]|20)$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$INPUT_DRY_RUN" == "true" ]]; then args+=(--dry-run); fi
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && ( "$INPUT_DRY_RUN" == "true" || "$INPUT_FACEBOOK_ONLY" == "true" ) ]]; then args+=(--dry-run); fi
           python video-automation/cloud/archive_github_release.py "${args[@]}"
       - name: Validar ou publicar no YouTube
-        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' && steps.ledger.outputs.already_published != 'true' }}
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' && steps.ledger.outputs.already_published != 'true' && !inputs.facebook_only }}
         env:
           VIDEO_DATE: ${{ inputs.date }}
           VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
@@ -279,3 +288,23 @@ jobs:
             args+=(--publish-public)
           fi
           python video-automation/cloud/publish_youtube_private.py "${args[@]}"
+      - name: Publicar na Página do Facebook (depois do YouTube)
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.schedule.outputs.slot != '0' && steps.ledger.outputs.already_published != 'true' }}
+        env:
+          VIDEO_DATE: ${{ inputs.date }}
+          VIDEO_SLOT: ${{ steps.schedule.outputs.slot }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_PUBLISH_PUBLIC: ${{ inputs.publish_public }}
+          INPUT_FACEBOOK_ONLY: ${{ inputs.facebook_only }}
+        run: |
+          args=(--directory video-automation/output/cloud)
+          if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
+          if [[ "$VIDEO_SLOT" =~ ^([1-9]|1[0-9]|20)$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ "$INPUT_FACEBOOK_ONLY" == "true" && "$INPUT_DRY_RUN" != "true" ]]; then
+              args+=(--test)
+            elif [[ "$INPUT_DRY_RUN" == "true" || "$INPUT_PUBLISH_PUBLIC" != "true" ]]; then
+              args+=(--dry-run)
+            fi
+          fi
+          python video-automation/cloud/publish_facebook.py "${args[@]}"

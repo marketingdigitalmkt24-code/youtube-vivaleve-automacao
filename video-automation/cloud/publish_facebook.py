@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Publica o vídeo do horário na Página do Facebook do VivaLeve (Graph API).
+
+* Vídeo da Página com texto de post (o link da descrição é clicável).
+* Short (vertical): usa a versão "-facebook.mp4" que termina com "clique no link da
+  descrição"; o vídeo horizontal já pede isso e serve para as duas redes.
+* Link com rastreio: utm_source=facebook (o YouTube continua com utm_source=youtube).
+* Registro próprio no ledger privado (facebook-uploaded-...): nunca publica duas vezes o
+  mesmo horário; testes usam facebook-test-... e não ocupam horário.
+* Falha no Facebook nunca derruba o YouTube (o workflow roda este passo depois).
+
+Segredos: FACEBOOK_PAGE_ID e FACEBOOK_PAGE_TOKEN (token da Página com pages_manage_posts).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import quote
+from zoneinfo import ZoneInfo
+
+import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "affiliate"))
+from publish_youtube_private import (build_seo_title, recipe_search_name, sanitize_public_description,  # noqa: E402
+                                     youtube_marker_name, youtube_release_state)
+from archive_github_release import request as github_request  # noqa: E402
+from sales_copy import selling_points  # noqa: E402
+from youtube_agent_research import hashtag, hashtags_line  # noqa: E402
+
+GRAPH_VERSION = os.getenv("FACEBOOK_GRAPH_VERSION", "v23.0").strip() or "v23.0"
+FACEBOOK_SITE_URL = os.getenv(
+    "FACEBOOK_SITE_URL",
+    "https://viverleve.site/?utm_source=facebook&utm_medium=video&utm_campaign=vivaleve_facebook",
+).strip()
+
+
+def facebook_marker_name(metadata: dict, test: bool = False) -> str:
+    name = youtube_marker_name(metadata).replace("youtube-uploaded-", "facebook-uploaded-", 1)
+    return name.replace("facebook-uploaded-", "facebook-test-", 1) if test else name
+
+
+def build_facebook_description(metadata: dict) -> str:
+    name = recipe_search_name(metadata)
+    parts = [
+        f"{build_seo_title(metadata).replace(' | VivaLeve', '')}",
+        "",
+        f"👉 Receita completa de {name} no e-book VivaLeve: {FACEBOOK_SITE_URL}",
+        "",
+        *selling_points(metadata),
+        "",
+        "Este vídeo é uma prévia. As quantidades certinhas e o passo a passo completo estão no e-book. "
+        "Clique no link e conheça o e-book VivaLeve agora mesmo. 👇",
+        FACEBOOK_SITE_URL,
+        "",
+        "Salve este vídeo e siga a página VivaLeve para receber uma receita nova todos os dias.",
+        "",
+        hashtags_line([hashtag(name), "#ReceitasFaceis", "#VivaLeve", "#ReceitaCaseira"], limit=4),
+    ]
+    return sanitize_public_description("\n".join(parts))
+
+
+def find_video(root: Path, day: str, slot: str) -> tuple[Path, dict]:
+    found = []
+    for video in sorted((root / day).glob("*.mp4")):
+        sidecar = video.with_suffix(".json")
+        if not sidecar.is_file():
+            continue
+        meta = json.loads(sidecar.read_text(encoding="utf-8"))
+        if not slot or str(meta.get("slot")) == str(slot):
+            found.append((video, meta))
+    if len(found) != 1:
+        raise SystemExit(f"Esperado 1 vídeo para data={day} slot={slot}; encontrados {len(found)}")
+    video, meta = found[0]
+    fb = video.parent / str(meta.get("facebook_video") or video.name)
+    return (fb if fb.is_file() else video), meta
+
+
+def graph(method: str, path: str, token: str, video_host: bool = False, **kwargs) -> dict:
+    host = "graph-video.facebook.com" if video_host else "graph.facebook.com"
+    response = requests.request(method, f"https://{host}/{GRAPH_VERSION}/{path}",
+                                params={"access_token": token} if method == "GET" else None,
+                                timeout=(30, 600), **kwargs)
+    try:
+        data = response.json()
+    except ValueError:
+        data = {"raw": response.text[:300]}
+    if response.status_code >= 400 or "error" in data:
+        error = data.get("error", data)
+        raise RuntimeError(f"Facebook API {response.status_code}: {error.get('message', error) if isinstance(error, dict) else error}")
+    return data
+
+
+def record(session, release, marker: str, payload: dict) -> None:
+    upload_base = release["upload_url"].split("{", 1)[0]
+    github_request(session, "POST", f"{upload_base}?name={quote(marker, safe='')}",
+                   headers={"Content-Type": "application/json"},
+                   data=json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--directory", type=Path, required=True)
+    ap.add_argument("--date", default=os.getenv("VIDEO_DATE", "") or datetime.now(ZoneInfo("America/Sao_Paulo")).date().isoformat())
+    ap.add_argument("--slot", default=os.getenv("VIDEO_SLOT", ""))
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--test", action="store_true", help="Publicação de teste: registro facebook-test-, não ocupa horário")
+    args = ap.parse_args()
+
+    video, meta = find_video(args.directory, args.date, args.slot)
+    description = build_facebook_description(meta)
+    title = build_seo_title(meta)[:250]
+    print(f"FACEBOOK_READY: {video.name} | {title} | {video.stat().st_size} bytes")
+    print("FACEBOOK_DESCRIPTION_BEGIN\n" + description + "\nFACEBOOK_DESCRIPTION_END")
+    if args.dry_run:
+        print("FACEBOOK_DRY_RUN_OK: nada foi publicado no Facebook.")
+        return 0
+
+    page_id = os.getenv("FACEBOOK_PAGE_ID", "").strip()
+    token = os.getenv("FACEBOOK_PAGE_TOKEN", "").strip()
+    if not page_id or not token:
+        print("FACEBOOK_SKIPPED: configure FACEBOOK_PAGE_ID e FACEBOOK_PAGE_TOKEN nos segredos do GitHub.")
+        return 0
+    try:
+        page = graph("GET", f"{page_id}?fields=name", token)
+        print(f"FACEBOOK_PAGE_OK: {page.get('name')}")
+        marker = facebook_marker_name(meta, test=args.test)
+        session, release, existing = youtube_release_state(meta)
+        if marker in existing:
+            print(f"FACEBOOK_SKIP_DUPLICATE: {marker}")
+            return 0
+        with video.open("rb") as handle:
+            result = graph("POST", f"{page_id}/videos", token, video_host=True,
+                           data={"access_token": token, "title": title, "description": description,
+                                 "published": "true"},
+                           files={"source": (video.name, handle, "video/mp4")})
+        video_id = result.get("id")
+        if not video_id:
+            raise RuntimeError(f"Facebook não retornou o ID do vídeo: {result}")
+        link = f"https://www.facebook.com/{page_id}/videos/{video_id}"
+        try:
+            link = graph("GET", f"{video_id}?fields=permalink_url", token).get("permalink_url") or link
+            if link.startswith("/"):
+                link = "https://www.facebook.com" + link
+        except Exception as exc:
+            print(f"FACEBOOK_PERMALINK_WARNING: {exc}")
+        record(session, release, marker, {
+            "date": meta["date"], "slot": int(meta["slot"]), "recipe_id": meta["recipe_id"],
+            "page_id": page_id, "video_id": video_id, "url": link, "test": args.test,
+            "uploaded_at": datetime.now(timezone.utc).isoformat(), "github_run": os.getenv("GITHUB_RUN_ID", ""),
+        })
+        print(f"FACEBOOK_UPLOAD_OK: {link} ; ledger={marker}")
+    except Exception as exc:
+        # Nunca derruba o YouTube; o próximo horário tenta de novo.
+        print(f"::warning::FACEBOOK_UPLOAD_FAILED: {type(exc).__name__}: {exc}")
+        print(f"FACEBOOK_UPLOAD_FAILED: {type(exc).__name__}: {exc}")
+        return 1 if args.test else 0
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
