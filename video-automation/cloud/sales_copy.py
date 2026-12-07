@@ -92,3 +92,28 @@ def lightning_narration(recipe: dict, platform: str = "youtube") -> str:
     where = "link na descrição" if platform == "facebook" else "link no nosso canal"
     middle = f" Pronto em {minutes} minutos!" if minutes else ""
     return f"{recipe['title']}!{middle} Receita completa no e-book, {where}."
+
+
+def open_recipe_narration(recipe: dict) -> str:
+    """Receita completa (gratuita, fora dos e-books): tudo falado, com chamada para o e-book no fim."""
+    ingredients = "; ".join(recipe.get("ingredients") or [])
+    steps = " ".join(f"Passo {i}: {step}" for i, step in enumerate(recipe.get("steps") or [], start=1))
+    minutes = prep_minutes(recipe.get("time_and_calories"))
+    timing = f" Fica pronta em {minutes} minutos." if minutes else ""
+    return " ".join([
+        f"{recipe['title']}. Hoje a receita é completinha, anota aí!{timing}",
+        f"Você vai precisar de: {ingredients}.",
+        f"Modo de preparo. {steps}",
+        "Gostou? No e-book VivaLeve você encontra mais de mil receitas como essa, com passo a passo e dicas.",
+        "Toque no link da descrição e conheça o e-book. E salva esse vídeo para fazer depois!",
+    ])
+
+
+def open_recipe_text(recipe: dict) -> list[str]:
+    """Receita escrita (descrição do YouTube e post do Facebook)."""
+    lines = ["🛒 INGREDIENTES"] + [f"• {item}" for item in recipe.get("ingredients") or []]
+    lines += ["", "👩‍🍳 MODO DE PREPARO"] + [f"{i}. {step}" for i, step in enumerate(recipe.get("steps") or [], start=1)]
+    extra = " • ".join(x for x in (recipe.get("time_and_calories"), f"Rende {recipe['yield']}" if recipe.get("yield") else "") if x)
+    if extra:
+        lines += ["", f"⏱ {extra}"]
+    return lines

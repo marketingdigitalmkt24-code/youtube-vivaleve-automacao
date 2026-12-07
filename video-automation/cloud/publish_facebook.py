@@ -63,6 +63,27 @@ def build_facebook_description(metadata: dict) -> str:
     return sanitize_public_description("\n".join(parts))
 
 
+def build_facebook_open_post(metadata: dict) -> str:
+    """Receita completa gratuita (post com imagens): receita escrita + link clicável do e-book."""
+    from sales_copy import open_recipe_text
+    name = recipe_search_name(metadata)
+    parts = [
+        f"{build_seo_title(metadata).replace(' | VivaLeve', '')}",
+        "",
+        f"📘 Mais de 1.000 receitas como esta no e-book VivaLeve: {FACEBOOK_SITE_URL}",
+        "",
+        *open_recipe_text(metadata),
+        "",
+        "Gostou? Clique no link e conheça o e-book VivaLeve, com mais de 1.000 receitas. 👇",
+        FACEBOOK_SITE_URL,
+        "",
+        "Salve este post e siga a página VivaLeve para receber uma receita nova todos os dias.",
+        "",
+        hashtags_line([hashtag(name), "#ReceitasFaceis", "#VivaLeve", "#ReceitaCompleta"], limit=4),
+    ]
+    return sanitize_public_description("\n".join(parts))
+
+
 def find_video(root: Path, day: str, slot: str) -> tuple[Path, dict]:
     found = []
     for video in sorted((root / day).glob("*.mp4")):
@@ -111,7 +132,12 @@ def main() -> int:
     args = ap.parse_args()
 
     video, meta = find_video(args.directory, args.date, args.slot)
-    description = build_facebook_description(meta)
+    images = [video.parent / str(x) for x in meta.get("facebook_images") or []]
+    images = [x for x in images if x.is_file()]
+    as_images = meta.get("content_type") == "open_recipe" and len(images) >= 2
+    description = build_facebook_open_post(meta) if as_images else build_facebook_description(meta)
+    if as_images:
+        print(f"FACEBOOK_IMAGE_POST: {len(images)} imagens (receita completa)")
     title = build_seo_title(meta)[:250]
     print(f"FACEBOOK_READY: {video.name} | {title} | {video.stat().st_size} bytes")
     print("FACEBOOK_DESCRIPTION_BEGIN\n" + description + "\nFACEBOOK_DESCRIPTION_END")
@@ -132,17 +158,33 @@ def main() -> int:
         if marker in existing:
             print(f"FACEBOOK_SKIP_DUPLICATE: {marker}")
             return 0
-        with video.open("rb") as handle:
-            result = graph("POST", f"{page_id}/videos", token, video_host=True,
-                           data={"access_token": token, "title": title, "description": description,
-                                 "published": "true"},
-                           files={"source": (video.name, handle, "video/mp4")})
-        video_id = result.get("id")
+        if as_images:
+            media = []
+            for image in images:
+                with image.open("rb") as handle:
+                    photo = graph("POST", f"{page_id}/photos", token,
+                                  data={"access_token": token, "published": "false"},
+                                  files={"source": (image.name, handle, "image/jpeg")})
+                media.append(photo["id"])
+            data = {"access_token": token, "message": description}
+            for i, media_id in enumerate(media):
+                data[f"attached_media[{i}]"] = json.dumps({"media_fbid": media_id})
+            result = graph("POST", f"{page_id}/feed", token, data=data)
+            video_id = result.get("id")
+            link = f"https://www.facebook.com/{video_id}"
+        else:
+            with video.open("rb") as handle:
+                result = graph("POST", f"{page_id}/videos", token, video_host=True,
+                               data={"access_token": token, "title": title, "description": description,
+                                     "published": "true"},
+                               files={"source": (video.name, handle, "video/mp4")})
+            video_id = result.get("id")
+            link = f"https://www.facebook.com/{page_id}/videos/{video_id}"
         if not video_id:
-            raise RuntimeError(f"Facebook não retornou o ID do vídeo: {result}")
-        link = f"https://www.facebook.com/{page_id}/videos/{video_id}"
+            raise RuntimeError(f"Facebook não retornou o ID da publicação: {result}")
         try:
-            link = graph("GET", f"{video_id}?fields=permalink_url", token).get("permalink_url") or link
+            fields = "permalink_url"
+            link = graph("GET", f"{video_id}?fields={fields}", token).get("permalink_url") or link
             if link.startswith("/"):
                 link = "https://www.facebook.com" + link
         except Exception as exc:

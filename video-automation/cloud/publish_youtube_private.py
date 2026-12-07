@@ -338,6 +338,12 @@ def build_seo_title(metadata: dict, research: dict | None = None) -> str:
     names = metadata.get("ingredient_names") or metadata.get("ingredients") or []
     refs = metadata.get("trend_references") or []
     # Virais do mesmo prato em alta: o gancho deles vem primeiro; senão, os ingredientes.
+    if metadata.get("content_type") == "open_recipe":
+        from title_style import dish_emoji, title_case
+        clean = title_case(name)
+        for middle in (f" {dish_emoji(clean)} Receita Completa e Fácil", f" {dish_emoji(clean)} Receita Completa", ""):
+            if len(clean + middle) <= 70:
+                return f"{clean}{middle} | VivaLeve"
     title = catchy_title(name, names, vertical=metadata.get("video_format") == "vertical_9_16",
                          hook=viral_hook(refs), hook_first=same_dish_is_trending(refs))
     return remove_banned_words(title, "vivaleve") if has_banned_title(title) else title
@@ -361,8 +367,31 @@ def build_seo_tags(metadata: dict, suggestions: list[str] | None = None) -> list
     ], max_tags=20, channel="vivaleve")
 
 
+def build_open_recipe_description(metadata: dict, research: dict | None = None) -> str:
+    """Receita completa gratuita: link do e-book no topo, receita escrita e chamada no fim."""
+    from sales_copy import open_recipe_text
+    name = recipe_search_name(metadata)
+    parts = [
+        f"📘 Mais de 1.000 receitas como esta no e-book VivaLeve 👉 {PUBLIC_SITE_URL}",
+        f"Como fazer {name.lower()}: receita completa, com ingredientes e modo de preparo.",
+        "",
+        *open_recipe_text(metadata),
+        "",
+        "Gostou? No e-book VivaLeve você encontra mais de 1.000 receitas com passo a passo e dicas.",
+        "📘 CONHEÇA O E-BOOK:",
+        PUBLIC_SITE_URL,
+        "",
+        "Salve o vídeo, compartilhe com quem cozinha com você e inscreva-se no canal VivaLeve.",
+        "",
+        hashtags_line([hashtag(name), "#ReceitasFaceis", "#VivaLeve", "#ReceitaCompleta"], limit=4),
+    ]
+    return sanitize_public_description("\n".join(parts))
+
+
 def build_description(metadata: dict, research: dict | None = None) -> str:
     """Descrição de prévia: link do e-book no topo, busca 'como fazer' visível e sem spoilers."""
+    if metadata.get("content_type") == "open_recipe":
+        return build_open_recipe_description(metadata, research)
     name = recipe_search_name(metadata)
     lower = name.lower()
     modifier = recipe_modifier(metadata, research)
@@ -407,12 +436,16 @@ def require_real_uploads_enabled() -> None:
 def is_publication_eligible(metadata: dict) -> bool:
     """Only a validated, captioned landscape teaser with an ebook CTA can publish automatically."""
     return (
-        metadata.get("content_type") == "recipe_teaser"
+        (
+            (metadata.get("content_type") == "recipe_teaser" and metadata.get("full_recipe_disclosed") is False)
+            # Receita completa só se for do catálogo aberto (nunca uma receita paga dos e-books).
+            or (metadata.get("content_type") == "open_recipe"
+                and str(metadata.get("recipe_id", "")).startswith("open-"))
+        )
         and metadata.get("ebook_cta") is True
         and (metadata.get("video_format"), metadata.get("video_width"), metadata.get("video_height"))
         in (("landscape_16_9", 1920, 1080), ("vertical_9_16", 1080, 1920))
         and metadata.get("captions_synced") is True
-        and metadata.get("full_recipe_disclosed") is False
     )
 
 

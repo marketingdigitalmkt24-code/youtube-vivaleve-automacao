@@ -25,17 +25,20 @@ def schedule_for(day: date, path: Path = SCHEDULE) -> dict:
     data = _load(path)
     active = {"publish_times": data["publish_times"],
               "vertical_slots": data.get("vertical_slots", []),
-              "shorts_slots": data.get("shorts_slots", [])}
+              "shorts_slots": data.get("shorts_slots", []),
+              "open_recipe_slots": data.get("open_recipe_slots", [])}
     for entry in sorted(data.get("schedules", []), key=lambda e: e["from"]):
         if date.fromisoformat(entry["from"]) <= day:
             active = {"publish_times": entry["publish_times"],
                       "vertical_slots": entry.get("vertical_slots", []),
-                      "shorts_slots": entry.get("shorts_slots", [])}
+                      "shorts_slots": entry.get("shorts_slots", []),
+                      "open_recipe_slots": entry.get("open_recipe_slots", [])}
     times = [tuple(int(x) for x in t.split(":")) for t in active["publish_times"]]
     if not 1 <= len(times) <= MAX_SLOT:
         raise ValueError(f"Agenda inválida: {len(times)} horários")
     return {"times": times, "vertical": {int(s) for s in active["vertical_slots"]},
-            "shorts": {int(s) for s in active["shorts_slots"]}}
+            "shorts": {int(s) for s in active["shorts_slots"]},
+            "open": {int(s) for s in active["open_recipe_slots"]} - {int(s) for s in active["vertical_slots"]}}
 
 
 def timezone() -> ZoneInfo:
