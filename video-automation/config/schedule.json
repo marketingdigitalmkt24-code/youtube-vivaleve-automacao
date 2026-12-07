@@ -50,6 +50,9 @@
         7,
         8,
         10
+      ],
+      "open_recipe_slots": [
+        6
       ]
     },
     {
@@ -83,9 +86,13 @@
         12,
         13,
         15
+      ],
+      "open_recipe_slots": [
+        8
       ]
     }
   ],
   "short_style": "relampago",
-  "short_style_note": "relampago = 7–10 s, direto na ação, só legenda curta, termina no prato pronto (modelo do Short 'Smoothie Bowl de Açaí'); classico = cartelas + narração longa"
+  "short_style_note": "relampago = 7–10 s, direto na ação, só legenda curta, termina no prato pronto (modelo do Short 'Smoothie Bowl de Açaí'); classico = cartelas + narração longa",
+  "open_recipe_note": "1 vídeo normal por dia vira receita completa gratuita (config/open_recipes.json, fora dos e-books); no Facebook vira post com imagens"
 }

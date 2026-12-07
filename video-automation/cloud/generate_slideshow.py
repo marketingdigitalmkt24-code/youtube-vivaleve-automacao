@@ -518,6 +518,15 @@ def ffmpeg_video(frames: list[Path], audio: Path, out: Path, duration: float):
     print(f"VIDEO_TIMING_OK video={rendered:.2f}s narration={duration:.2f}s")
 
 
+def load_open_recipes() -> list[dict]:
+    """Receitas completas gratuitas, originais e fora dos e-books (config/open_recipes.json)."""
+    path = ROOT / "config" / "open_recipes.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("recipes", [])
+    except (OSError, ValueError):
+        return []
+
+
 def short_style() -> str:
     """Formato dos Shorts: 'relampago' (modelo do Short que mais performou) ou 'classico'."""
     try:
@@ -741,11 +750,17 @@ def main():
     requested_recipe = select_recipe_for_slot(recipes, local_date, slot, n_slots, priority)
     if priority is not None:
         print(f"RECIPE_PRIORITY: {requested_recipe['title']!r} score={recipe_score(requested_recipe, priority):.2f}", flush=True)
+    open_slot = slot in day_schedule.get("open", set())
+    open_recipes = load_open_recipes()
+    if open_slot and open_recipes:
+        requested_recipe = open_recipes[local_date.toordinal() % len(open_recipes)]
+        print(f"OPEN_RECIPE_SLOT: receita completa gratuita {requested_recipe['id']} {requested_recipe['title']!r}", flush=True)
     if args.recipe_id:
-        matches = [item for item in recipes if item.get("id") == args.recipe_id]
+        matches = [item for item in recipes + open_recipes if item.get("id") == args.recipe_id]
         if len(matches) != 1:
             raise ValueError(f"Recipe ID not found or ambiguous: {args.recipe_id}")
         requested_recipe = matches[0]
+    open_recipe = str(requested_recipe.get("id", "")).startswith("open-")
     clean_title = public_recipe_title(requested_recipe["title"])
     if clean_title != requested_recipe["title"]:
         print(f"TITLE_SANITIZED: {requested_recipe['title']!r} -> {clean_title!r}", flush=True)
@@ -826,6 +841,9 @@ def main():
         narration = lightning_narration(recipe)
         clips, video_credits = order_clips_for_short(clips, video_credits)
         print("SHORT_STYLE: relampago (7–10 s, sem cartelas, termina no prato pronto)", flush=True)
+    elif open_recipe and not vertical:
+        from sales_copy import open_recipe_narration
+        narration = open_recipe_narration(recipe)
     else:
         narration = (build_short_narration if vertical else build_narration)(recipe, trend_references)
     video = day_dir / f"{slot:02d}-{recipe['id']}.mp4"
@@ -841,6 +859,10 @@ def main():
     if vertical:
         overlays = [] if lightning else build_vertical_overlays(recipe, duration, work / "preview-vertical", site=site)
         size = (1080, 1920)
+    elif open_recipe:
+        from open_recipe_cards import build_open_recipe_overlays
+        overlays = build_open_recipe_overlays(recipe, duration, work / "preview-open", site=site)
+        size = (1920, 1080)
     else:
         overlays = build_preview_overlays(recipe, duration, work / "preview", site=site)
         size = (1920, 1080)
@@ -849,6 +871,13 @@ def main():
     render_video_clips(clips, audio, video, duration, subtitles, overlays=overlays, size=size,
                        subtitle_style=VERTICAL_SUBTITLE_STYLE if vertical else None)
     clean_frames = extract_clean_frames(clips, day_dir / f"{slot:02d}-{recipe['id']}-frames")
+    facebook_images = []
+    if open_recipe:
+        from open_recipe_cards import facebook_images as build_facebook_images
+        fb_site = os.getenv("FACEBOOK_SITE_URL", "https://viverleve.site/")
+        facebook_images = build_facebook_images(recipe, clean_frames[-1] if clean_frames else None,
+                                                day_dir / f"{slot:02d}-{recipe['id']}-facebook", fb_site)
+        print(f"FACEBOOK_IMAGES_CREATED: {len(facebook_images)} imagens (carrossel da receita completa)", flush=True)
     facebook_video = render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site,
                                              video_credits) \
         if os.getenv("FACEBOOK_VARIANT", "").lower() == "true" else None
@@ -857,7 +886,10 @@ def main():
                     "title": recipe["title"], "primary_keyword": recipe["title"], "spoken_keyword": recipe["title"], "voice": VOICE, "video": video.name,
                     "video_format": "vertical_9_16" if vertical else "landscape_16_9",
                     "video_width": size[0], "video_height": size[1],
-                    "content_type": "recipe_teaser", "ebook_cta": True, "full_recipe_disclosed": False,
+                    "content_type": "open_recipe" if open_recipe else "recipe_teaser", "ebook_cta": True,
+                    "full_recipe_disclosed": open_recipe,
+                    "steps": recipe.get("steps") if open_recipe else None, "yield": recipe.get("yield"),
+                    "facebook_images": [str(f.relative_to(day_dir)) for f in facebook_images],
                     "visual_style": {"licensed_footage": "Licensed cooking footage", "licensed_photos": "Licensed dish photos with slow zoom"}.get(visual_mode, "Original VivaLeve animated scenes")
                                     + " with VivaLeve creation-preview cards, landscape 16:9 and original teaser narration",
                     "visual_mode": visual_mode,

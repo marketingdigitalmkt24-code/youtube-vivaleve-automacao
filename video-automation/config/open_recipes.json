@@ -1,0 +1,1421 @@
+{
+  "source": {
+    "title": "VivaLeve – Receitas abertas (originais, fora dos e-books)",
+    "recipe_count": 60
+  },
+  "recipes": [
+    {
+      "id": "open-001",
+      "title": "Pão de queijo de frigideira",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 ovo",
+        "2 colheres (sopa) de goma de tapioca",
+        "2 colheres (sopa) de queijo minas ralado",
+        "1 colher (sopa) de requeijão",
+        "1 pitada de sal"
+      ],
+      "steps": [
+        "Misture todos os ingredientes em uma tigela até formar uma massa lisa.",
+        "Aqueça uma frigideira antiaderente em fogo baixo.",
+        "Despeje metade da massa, tampe e doure 2 minutos de cada lado.",
+        "Repita com o restante e sirva quente."
+      ],
+      "preparation": "Misture todos os ingredientes em uma tigela até formar uma massa lisa. Aqueça uma frigideira antiaderente em fogo baixo. Despeje metade da massa, tampe e doure 2 minutos de cada lado. Repita com o restante e sirva quente.",
+      "time_and_calories": "15 min",
+      "yield": "2 unidades",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-002",
+      "title": "Arroz de forno com legumes",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "3 xícaras de arroz cozido",
+        "1 cenoura ralada",
+        "1 xícara de ervilha",
+        "1 xícara de milho",
+        "1 xícara de molho de tomate",
+        "100 g de mussarela ralada",
+        "cheiro-verde a gosto"
+      ],
+      "steps": [
+        "Pré-aqueça o forno a 200 °C.",
+        "Misture o arroz com a cenoura, a ervilha, o milho e o molho de tomate.",
+        "Coloque em um refratário e cubra com a mussarela.",
+        "Asse por 20 minutos, até gratinar, e finalize com cheiro-verde."
+      ],
+      "preparation": "Pré-aqueça o forno a 200 °C. Misture o arroz com a cenoura, a ervilha, o milho e o molho de tomate. Coloque em um refratário e cubra com a mussarela. Asse por 20 minutos, até gratinar, e finalize com cheiro-verde.",
+      "time_and_calories": "35 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-003",
+      "title": "Escondidinho de mandioca com carne moída",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "500 g de mandioca cozida",
+        "1/2 xícara de leite",
+        "1 colher (sopa) de manteiga",
+        "300 g de carne moída",
+        "1 cebola picada",
+        "2 dentes de alho",
+        "1 tomate picado",
+        "50 g de queijo ralado"
+      ],
+      "steps": [
+        "Amasse a mandioca com o leite e a manteiga até virar um purê.",
+        "Refogue a cebola e o alho, junte a carne e cozinhe até dourar.",
+        "Acrescente o tomate, tempere com sal e cozinhe por 5 minutos.",
+        "Monte em camadas: carne embaixo e purê por cima.",
+        "Polvilhe o queijo e leve ao forno a 200 °C por 20 minutos."
+      ],
+      "preparation": "Amasse a mandioca com o leite e a manteiga até virar um purê. Refogue a cebola e o alho, junte a carne e cozinhe até dourar. Acrescente o tomate, tempere com sal e cozinhe por 5 minutos. Monte em camadas: carne embaixo e purê por cima. Polvilhe o queijo e leve ao forno a 200 °C por 20 minutos.",
+      "time_and_calories": "50 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-004",
+      "title": "Bolinho de arroz assado",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 xícaras de arroz cozido",
+        "1 ovo",
+        "3 colheres (sopa) de farinha de trigo",
+        "2 colheres (sopa) de queijo parmesão",
+        "salsinha picada",
+        "sal a gosto"
+      ],
+      "steps": [
+        "Pré-aqueça o forno a 200 °C e unte uma forma.",
+        "Misture todos os ingredientes até dar liga.",
+        "Modele bolinhas com uma colher e coloque na forma.",
+        "Asse por 20 minutos, virando na metade do tempo."
+      ],
+      "preparation": "Pré-aqueça o forno a 200 °C e unte uma forma. Misture todos os ingredientes até dar liga. Modele bolinhas com uma colher e coloque na forma. Asse por 20 minutos, virando na metade do tempo.",
+      "time_and_calories": "30 min",
+      "yield": "12 unidades",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-005",
+      "title": "Frango xadrez caseiro",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "400 g de peito de frango em cubos",
+        "1 pimentão verde em cubos",
+        "1 pimentão vermelho em cubos",
+        "1 cebola em pétalas",
+        "3 colheres (sopa) de molho de soja",
+        "1 colher (chá) de amido de milho",
+        "1/2 xícara de água",
+        "amendoim torrado a gosto"
+      ],
+      "steps": [
+        "Doure o frango em uma frigideira grande com um fio de óleo.",
+        "Junte a cebola e os pimentões e refogue por 3 minutos.",
+        "Dissolva o amido na água com o molho de soja e adicione.",
+        "Mexa até engrossar e finalize com o amendoim."
+      ],
+      "preparation": "Doure o frango em uma frigideira grande com um fio de óleo. Junte a cebola e os pimentões e refogue por 3 minutos. Dissolva o amido na água com o molho de soja e adicione. Mexa até engrossar e finalize com o amendoim.",
+      "time_and_calories": "30 min",
+      "yield": "3 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-006",
+      "title": "Strogonoff de frango de panela única",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "500 g de peito de frango em tiras",
+        "1 cebola picada",
+        "2 dentes de alho",
+        "1 colher (sopa) de mostarda",
+        "3 colheres (sopa) de ketchup",
+        "1 xícara de champignon fatiado",
+        "1 caixinha de creme de leite"
+      ],
+      "steps": [
+        "Refogue a cebola e o alho em uma panela.",
+        "Junte o frango, tempere com sal e doure bem.",
+        "Adicione a mostarda, o ketchup e o champignon e cozinhe por 5 minutos.",
+        "Desligue o fogo, misture o creme de leite e sirva."
+      ],
+      "preparation": "Refogue a cebola e o alho em uma panela. Junte o frango, tempere com sal e doure bem. Adicione a mostarda, o ketchup e o champignon e cozinhe por 5 minutos. Desligue o fogo, misture o creme de leite e sirva.",
+      "time_and_calories": "30 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-007",
+      "title": "Panqueca de carne moída",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 xícara de farinha de trigo",
+        "1 xícara de leite",
+        "1 ovo",
+        "1 pitada de sal",
+        "300 g de carne moída refogada",
+        "1 xícara de molho de tomate",
+        "queijo ralado a gosto"
+      ],
+      "steps": [
+        "Bata a farinha, o leite, o ovo e o sal no liquidificador.",
+        "Faça discos finos em frigideira untada, dourando dos dois lados.",
+        "Recheie cada disco com a carne e enrole.",
+        "Cubra com molho e queijo e leve ao forno por 10 minutos."
+      ],
+      "preparation": "Bata a farinha, o leite, o ovo e o sal no liquidificador. Faça discos finos em frigideira untada, dourando dos dois lados. Recheie cada disco com a carne e enrole. Cubra com molho e queijo e leve ao forno por 10 minutos.",
+      "time_and_calories": "40 min",
+      "yield": "6 panquecas",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-008",
+      "title": "Cuscuz nordestino com ovo",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 xícara de flocão de milho",
+        "1/2 xícara de água",
+        "1/2 colher (chá) de sal",
+        "2 ovos",
+        "1 colher (chá) de manteiga"
+      ],
+      "steps": [
+        "Hidrate o flocão com a água e o sal por 10 minutos.",
+        "Coloque na cuscuzeira e cozinhe no vapor por 10 minutos.",
+        "Frite os ovos na manteiga.",
+        "Sirva o cuscuz quentinho com os ovos por cima."
+      ],
+      "preparation": "Hidrate o flocão com a água e o sal por 10 minutos. Coloque na cuscuzeira e cozinhe no vapor por 10 minutos. Frite os ovos na manteiga. Sirva o cuscuz quentinho com os ovos por cima.",
+      "time_and_calories": "15 min",
+      "yield": "2 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-009",
+      "title": "Feijão tropeiro rápido",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 xícaras de feijão carioca cozido e escorrido",
+        "150 g de bacon em cubos",
+        "1 linguiça calabresa em rodelas",
+        "1 cebola picada",
+        "2 ovos",
+        "1 xícara de farinha de mandioca",
+        "couve fatiada a gosto"
+      ],
+      "steps": [
+        "Frite o bacon e a calabresa até dourar.",
+        "Junte a cebola e refogue.",
+        "Quebre os ovos na panela e mexa até cozinhar.",
+        "Adicione o feijão, depois a farinha aos poucos, e finalize com a couve."
+      ],
+      "preparation": "Frite o bacon e a calabresa até dourar. Junte a cebola e refogue. Quebre os ovos na panela e mexa até cozinhar. Adicione o feijão, depois a farinha aos poucos, e finalize com a couve.",
+      "time_and_calories": "30 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-010",
+      "title": "Polenta cremosa com molho de tomate",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 xícara de fubá",
+        "4 xícaras de água",
+        "1 colher (chá) de sal",
+        "1 colher (sopa) de manteiga",
+        "2 xícaras de molho de tomate caseiro",
+        "queijo parmesão a gosto"
+      ],
+      "steps": [
+        "Dissolva o fubá em 1 xícara de água fria.",
+        "Ferva o restante da água com sal e junte o fubá, mexendo sempre.",
+        "Cozinhe por 20 minutos em fogo baixo e finalize com a manteiga.",
+        "Sirva com o molho quente e parmesão."
+      ],
+      "preparation": "Dissolva o fubá em 1 xícara de água fria. Ferva o restante da água com sal e junte o fubá, mexendo sempre. Cozinhe por 20 minutos em fogo baixo e finalize com a manteiga. Sirva com o molho quente e parmesão.",
+      "time_and_calories": "30 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-011",
+      "title": "Macarrão alho e óleo com brócolis",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "200 g de espaguete",
+        "1 maço pequeno de brócolis em floretes",
+        "4 dentes de alho fatiados",
+        "4 colheres (sopa) de azeite",
+        "sal e pimenta a gosto"
+      ],
+      "steps": [
+        "Cozinhe o macarrão em água com sal; nos últimos 3 minutos, junte o brócolis.",
+        "Escorra, reservando meia xícara da água do cozimento.",
+        "Doure o alho no azeite em fogo baixo.",
+        "Misture o macarrão, o brócolis e um pouco da água reservada e sirva."
+      ],
+      "preparation": "Cozinhe o macarrão em água com sal; nos últimos 3 minutos, junte o brócolis. Escorra, reservando meia xícara da água do cozimento. Doure o alho no azeite em fogo baixo. Misture o macarrão, o brócolis e um pouco da água reservada e sirva.",
+      "time_and_calories": "20 min",
+      "yield": "2 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-012",
+      "title": "Torta de liquidificador de frango",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 ovos",
+        "1 xícara de leite",
+        "1/2 xícara de óleo",
+        "2 xícaras de farinha de trigo",
+        "1 colher (sopa) de fermento em pó",
+        "2 xícaras de frango cozido desfiado e temperado",
+        "1 xícara de milho"
+      ],
+      "steps": [
+        "Bata os ovos, o leite, o óleo e a farinha no liquidificador.",
+        "Misture o fermento delicadamente.",
+        "Em forma untada, coloque metade da massa, o recheio e o restante da massa.",
+        "Asse a 180 °C por 35 minutos."
+      ],
+      "preparation": "Bata os ovos, o leite, o óleo e a farinha no liquidificador. Misture o fermento delicadamente. Em forma untada, coloque metade da massa, o recheio e o restante da massa. Asse a 180 °C por 35 minutos.",
+      "time_and_calories": "50 min",
+      "yield": "8 fatias",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-013",
+      "title": "Bolo de cenoura de liquidificador",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "3 cenouras médias",
+        "3 ovos",
+        "1/2 xícara de óleo",
+        "2 xícaras de açúcar",
+        "2 xícaras de farinha de trigo",
+        "1 colher (sopa) de fermento em pó"
+      ],
+      "steps": [
+        "Bata as cenouras, os ovos e o óleo no liquidificador.",
+        "Transfira para uma tigela e misture o açúcar e a farinha.",
+        "Junte o fermento delicadamente.",
+        "Asse em forma untada a 180 °C por 40 minutos."
+      ],
+      "preparation": "Bata as cenouras, os ovos e o óleo no liquidificador. Transfira para uma tigela e misture o açúcar e a farinha. Junte o fermento delicadamente. Asse em forma untada a 180 °C por 40 minutos.",
+      "time_and_calories": "50 min",
+      "yield": "12 fatias",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-014",
+      "title": "Brigadeiro de colher",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 lata de leite condensado",
+        "2 colheres (sopa) de chocolate em pó",
+        "1 colher (sopa) de manteiga",
+        "1/2 caixinha de creme de leite"
+      ],
+      "steps": [
+        "Leve o leite condensado, o chocolate e a manteiga ao fogo baixo.",
+        "Mexa sem parar por cerca de 8 minutos, até engrossar.",
+        "Desligue o fogo e misture o creme de leite.",
+        "Sirva em potinhos, morno ou gelado."
+      ],
+      "preparation": "Leve o leite condensado, o chocolate e a manteiga ao fogo baixo. Mexa sem parar por cerca de 8 minutos, até engrossar. Desligue o fogo e misture o creme de leite. Sirva em potinhos, morno ou gelado.",
+      "time_and_calories": "15 min",
+      "yield": "6 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-015",
+      "title": "Pudim de leite de geladeira",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 lata de leite condensado",
+        "2 medidas da lata de leite",
+        "1 envelope de gelatina incolor hidratada",
+        "1 xícara de açúcar para a calda"
+      ],
+      "steps": [
+        "Derreta o açúcar em fogo baixo até virar caramelo e forre uma forma.",
+        "Bata o leite condensado e o leite no liquidificador.",
+        "Junte a gelatina dissolvida e bata mais um pouco.",
+        "Despeje na forma e leve à geladeira por 6 horas antes de desenformar."
+      ],
+      "preparation": "Derreta o açúcar em fogo baixo até virar caramelo e forre uma forma. Bata o leite condensado e o leite no liquidificador. Junte a gelatina dissolvida e bata mais um pouco. Despeje na forma e leve à geladeira por 6 horas antes de desenformar.",
+      "time_and_calories": "20 min",
+      "yield": "8 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-016",
+      "title": "Pavê de bolacha maizena",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 lata de leite condensado",
+        "2 xícaras de leite",
+        "2 gemas",
+        "2 colheres (sopa) de amido de milho",
+        "1 pacote de bolacha maizena",
+        "1 caixinha de creme de leite"
+      ],
+      "steps": [
+        "Cozinhe o leite condensado, o leite, as gemas e o amido até engrossar.",
+        "Desligue e misture o creme de leite.",
+        "Em um refratário, alterne camadas de creme e bolachas umedecidas no leite.",
+        "Leve à geladeira por 4 horas."
+      ],
+      "preparation": "Cozinhe o leite condensado, o leite, as gemas e o amido até engrossar. Desligue e misture o creme de leite. Em um refratário, alterne camadas de creme e bolachas umedecidas no leite. Leve à geladeira por 4 horas.",
+      "time_and_calories": "30 min",
+      "yield": "8 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-017",
+      "title": "Cookies de aveia e banana",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 bananas maduras",
+        "1 xícara de aveia em flocos",
+        "2 colheres (sopa) de uva-passa",
+        "1 colher (chá) de canela"
+      ],
+      "steps": [
+        "Amasse as bananas com um garfo.",
+        "Misture a aveia, a uva-passa e a canela.",
+        "Faça montinhos em uma forma forrada.",
+        "Asse a 180 °C por 15 minutos."
+      ],
+      "preparation": "Amasse as bananas com um garfo. Misture a aveia, a uva-passa e a canela. Faça montinhos em uma forma forrada. Asse a 180 °C por 15 minutos.",
+      "time_and_calories": "25 min",
+      "yield": "12 unidades",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-018",
+      "title": "Pipoca doce de panela",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1/2 xícara de milho de pipoca",
+        "3 colheres (sopa) de açúcar",
+        "2 colheres (sopa) de óleo",
+        "2 colheres (sopa) de água"
+      ],
+      "steps": [
+        "Coloque o óleo, o açúcar e a água na panela e misture.",
+        "Junte o milho e tampe.",
+        "Em fogo médio, chacoalhe a panela até os estouros diminuírem.",
+        "Espalhe em uma assadeira para esfriar sem grudar."
+      ],
+      "preparation": "Coloque o óleo, o açúcar e a água na panela e misture. Junte o milho e tampe. Em fogo médio, chacoalhe a panela até os estouros diminuírem. Espalhe em uma assadeira para esfriar sem grudar.",
+      "time_and_calories": "10 min",
+      "yield": "2 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-019",
+      "title": "Mousse de maracujá de liquidificador",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 lata de leite condensado",
+        "1 caixinha de creme de leite",
+        "1 medida da lata de suco concentrado de maracujá"
+      ],
+      "steps": [
+        "Bata o leite condensado e o creme de leite no liquidificador.",
+        "Com o liquidificador ligado, junte o suco aos poucos.",
+        "Bata até ficar cremoso.",
+        "Leve à geladeira por 3 horas."
+      ],
+      "preparation": "Bata o leite condensado e o creme de leite no liquidificador. Com o liquidificador ligado, junte o suco aos poucos. Bata até ficar cremoso. Leve à geladeira por 3 horas.",
+      "time_and_calories": "15 min",
+      "yield": "6 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-020",
+      "title": "Salpicão de frango",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 xícaras de frango cozido desfiado",
+        "1 cenoura ralada",
+        "1 maçã em cubos",
+        "1/2 xícara de milho",
+        "1/2 xícara de uva-passa",
+        "4 colheres (sopa) de maionese",
+        "batata palha para finalizar"
+      ],
+      "steps": [
+        "Misture o frango, a cenoura, a maçã, o milho e a uva-passa.",
+        "Junte a maionese e acerte o sal.",
+        "Leve à geladeira por 30 minutos.",
+        "Sirva com batata palha por cima."
+      ],
+      "preparation": "Misture o frango, a cenoura, a maçã, o milho e a uva-passa. Junte a maionese e acerte o sal. Leve à geladeira por 30 minutos. Sirva com batata palha por cima.",
+      "time_and_calories": "25 min",
+      "yield": "6 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-021",
+      "title": "Vinagrete tradicional",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 tomates em cubos",
+        "1 cebola em cubos",
+        "1/2 pimentão verde em cubos",
+        "cheiro-verde picado",
+        "3 colheres (sopa) de vinagre",
+        "3 colheres (sopa) de azeite",
+        "sal a gosto"
+      ],
+      "steps": [
+        "Pique todos os vegetais em cubinhos do mesmo tamanho.",
+        "Misture em uma tigela com o cheiro-verde.",
+        "Tempere com vinagre, azeite e sal.",
+        "Deixe descansar 10 minutos antes de servir."
+      ],
+      "preparation": "Pique todos os vegetais em cubinhos do mesmo tamanho. Misture em uma tigela com o cheiro-verde. Tempere com vinagre, azeite e sal. Deixe descansar 10 minutos antes de servir.",
+      "time_and_calories": "10 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-022",
+      "title": "Farofa de ovos",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 colheres (sopa) de manteiga",
+        "1 cebola picada",
+        "3 ovos",
+        "2 xícaras de farinha de mandioca",
+        "salsinha a gosto"
+      ],
+      "steps": [
+        "Derreta a manteiga e doure a cebola.",
+        "Junte os ovos e mexa até cozinharem.",
+        "Adicione a farinha aos poucos, mexendo até tostar.",
+        "Finalize com sal e salsinha."
+      ],
+      "preparation": "Derreta a manteiga e doure a cebola. Junte os ovos e mexa até cozinharem. Adicione a farinha aos poucos, mexendo até tostar. Finalize com sal e salsinha.",
+      "time_and_calories": "15 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-023",
+      "title": "Purê de batata cremoso",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "4 batatas grandes",
+        "1/2 xícara de leite quente",
+        "2 colheres (sopa) de manteiga",
+        "noz-moscada e sal a gosto"
+      ],
+      "steps": [
+        "Cozinhe as batatas descascadas em água com sal até ficarem macias.",
+        "Escorra e amasse ainda quentes.",
+        "Junte a manteiga e o leite aos poucos, mexendo.",
+        "Tempere com sal e noz-moscada."
+      ],
+      "preparation": "Cozinhe as batatas descascadas em água com sal até ficarem macias. Escorra e amasse ainda quentes. Junte a manteiga e o leite aos poucos, mexendo. Tempere com sal e noz-moscada.",
+      "time_and_calories": "30 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-024",
+      "title": "Batata rústica assada",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "4 batatas com casca em gomos",
+        "3 colheres (sopa) de azeite",
+        "2 dentes de alho amassados",
+        "1 ramo de alecrim",
+        "sal grosso a gosto"
+      ],
+      "steps": [
+        "Cozinhe os gomos em água por 8 minutos e escorra.",
+        "Misture com o azeite, o alho, o alecrim e o sal.",
+        "Espalhe em uma assadeira sem sobrepor.",
+        "Asse a 220 °C por 25 minutos, até dourar."
+      ],
+      "preparation": "Cozinhe os gomos em água por 8 minutos e escorra. Misture com o azeite, o alho, o alecrim e o sal. Espalhe em uma assadeira sem sobrepor. Asse a 220 °C por 25 minutos, até dourar.",
+      "time_and_calories": "40 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-025",
+      "title": "Quibe assado de forno",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 xícara de trigo para quibe hidratado",
+        "500 g de carne moída",
+        "1 cebola ralada",
+        "hortelã picada",
+        "1 colher (chá) de pimenta síria",
+        "sal a gosto"
+      ],
+      "steps": [
+        "Esprema bem o trigo hidratado.",
+        "Misture com a carne, a cebola, a hortelã e os temperos.",
+        "Espalhe em uma assadeira untada e faça cortes em losango.",
+        "Regue com azeite e asse a 200 °C por 35 minutos."
+      ],
+      "preparation": "Esprema bem o trigo hidratado. Misture com a carne, a cebola, a hortelã e os temperos. Espalhe em uma assadeira untada e faça cortes em losango. Regue com azeite e asse a 200 °C por 35 minutos.",
+      "time_and_calories": "50 min",
+      "yield": "8 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-026",
+      "title": "Arroz carreteiro",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 xícaras de arroz",
+        "300 g de carne-seca dessalgada e desfiada",
+        "1 cebola picada",
+        "2 dentes de alho",
+        "1 tomate picado",
+        "4 xícaras de água quente",
+        "cheiro-verde a gosto"
+      ],
+      "steps": [
+        "Refogue a carne-seca com a cebola e o alho.",
+        "Junte o tomate e o arroz e refogue mais 2 minutos.",
+        "Adicione a água quente e cozinhe em fogo baixo até secar.",
+        "Finalize com cheiro-verde."
+      ],
+      "preparation": "Refogue a carne-seca com a cebola e o alho. Junte o tomate e o arroz e refogue mais 2 minutos. Adicione a água quente e cozinhe em fogo baixo até secar. Finalize com cheiro-verde.",
+      "time_and_calories": "35 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-027",
+      "title": "Galinhada caipira",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "600 g de sobrecoxa de frango",
+        "2 xícaras de arroz",
+        "1 cebola picada",
+        "3 dentes de alho",
+        "1 colher (chá) de açafrão-da-terra",
+        "1 tomate picado",
+        "4 xícaras de água quente",
+        "cheiro-verde a gosto"
+      ],
+      "steps": [
+        "Doure o frango temperado em uma panela grande.",
+        "Junte a cebola, o alho, o tomate e o açafrão.",
+        "Adicione o arroz, refogue e cubra com a água quente.",
+        "Cozinhe tampado até o arroz ficar macio e finalize com cheiro-verde."
+      ],
+      "preparation": "Doure o frango temperado em uma panela grande. Junte a cebola, o alho, o tomate e o açafrão. Adicione o arroz, refogue e cubra com a água quente. Cozinhe tampado até o arroz ficar macio e finalize com cheiro-verde.",
+      "time_and_calories": "50 min",
+      "yield": "5 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-028",
+      "title": "Baião de dois",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 xícaras de arroz",
+        "2 xícaras de feijão-de-corda cozido",
+        "150 g de bacon em cubos",
+        "1 cebola picada",
+        "4 xícaras do caldo do feijão",
+        "150 g de queijo coalho em cubos",
+        "coentro a gosto"
+      ],
+      "steps": [
+        "Frite o bacon e refogue a cebola.",
+        "Junte o arroz e refogue.",
+        "Adicione o feijão e o caldo e cozinhe até secar.",
+        "Misture o queijo coalho e o coentro antes de servir."
+      ],
+      "preparation": "Frite o bacon e refogue a cebola. Junte o arroz e refogue. Adicione o feijão e o caldo e cozinhe até secar. Misture o queijo coalho e o coentro antes de servir.",
+      "time_and_calories": "40 min",
+      "yield": "5 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-029",
+      "title": "Moqueca de peixe simples",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "600 g de filé de peixe branco em postas",
+        "1 cebola em rodelas",
+        "2 tomates em rodelas",
+        "1 pimentão em rodelas",
+        "200 ml de leite de coco",
+        "2 colheres (sopa) de azeite de dendê",
+        "coentro a gosto"
+      ],
+      "steps": [
+        "Tempere o peixe com sal e limão.",
+        "Em uma panela, faça camadas de cebola, tomate, pimentão e peixe.",
+        "Regue com o leite de coco e o dendê.",
+        "Cozinhe tampado por 20 minutos e finalize com coentro."
+      ],
+      "preparation": "Tempere o peixe com sal e limão. Em uma panela, faça camadas de cebola, tomate, pimentão e peixe. Regue com o leite de coco e o dendê. Cozinhe tampado por 20 minutos e finalize com coentro.",
+      "time_and_calories": "40 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-030",
+      "title": "Peixe empanado no forno",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "4 filés de tilápia",
+        "1 ovo batido",
+        "1 xícara de farinha de rosca",
+        "2 colheres (sopa) de parmesão",
+        "sal, limão e páprica a gosto"
+      ],
+      "steps": [
+        "Tempere os filés com sal, limão e páprica.",
+        "Passe no ovo e depois na mistura de farinha de rosca com parmesão.",
+        "Coloque em assadeira untada.",
+        "Asse a 200 °C por 20 minutos, virando na metade."
+      ],
+      "preparation": "Tempere os filés com sal, limão e páprica. Passe no ovo e depois na mistura de farinha de rosca com parmesão. Coloque em assadeira untada. Asse a 200 °C por 20 minutos, virando na metade.",
+      "time_and_calories": "30 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-031",
+      "title": "Carne de panela com batata",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "800 g de acém em cubos",
+        "1 cebola picada",
+        "3 dentes de alho",
+        "2 tomates picados",
+        "3 batatas em cubos",
+        "2 xícaras de água"
+      ],
+      "steps": [
+        "Doure a carne em panela de pressão.",
+        "Junte a cebola, o alho e o tomate e refogue.",
+        "Adicione a água e cozinhe na pressão por 30 minutos.",
+        "Abra, junte as batatas e cozinhe sem pressão até ficarem macias."
+      ],
+      "preparation": "Doure a carne em panela de pressão. Junte a cebola, o alho e o tomate e refogue. Adicione a água e cozinhe na pressão por 30 minutos. Abra, junte as batatas e cozinhe sem pressão até ficarem macias.",
+      "time_and_calories": "60 min",
+      "yield": "5 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-032",
+      "title": "Bife acebolado de frigideira",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "4 bifes de alcatra",
+        "2 cebolas em rodelas",
+        "2 dentes de alho",
+        "sal e pimenta a gosto",
+        "1 colher (sopa) de óleo"
+      ],
+      "steps": [
+        "Tempere os bifes com sal, alho e pimenta.",
+        "Frite em frigideira bem quente, 2 minutos de cada lado, e reserve.",
+        "Na mesma frigideira, doure as cebolas.",
+        "Volte os bifes, misture com a cebola e sirva."
+      ],
+      "preparation": "Tempere os bifes com sal, alho e pimenta. Frite em frigideira bem quente, 2 minutos de cada lado, e reserve. Na mesma frigideira, doure as cebolas. Volte os bifes, misture com a cebola e sirva.",
+      "time_and_calories": "20 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-033",
+      "title": "Linguiça acebolada com batata",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "500 g de linguiça toscana em pedaços",
+        "3 batatas em rodelas cozidas",
+        "2 cebolas em rodelas",
+        "páprica a gosto"
+      ],
+      "steps": [
+        "Doure a linguiça em uma frigideira grande.",
+        "Junte as batatas e deixe dourar.",
+        "Adicione as cebolas e a páprica.",
+        "Mexa até a cebola murchar e sirva."
+      ],
+      "preparation": "Doure a linguiça em uma frigideira grande. Junte as batatas e deixe dourar. Adicione as cebolas e a páprica. Mexa até a cebola murchar e sirva.",
+      "time_and_calories": "35 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-034",
+      "title": "Canja de galinha",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 sobrecoxas de frango",
+        "1/2 xícara de arroz",
+        "1 cenoura em cubos",
+        "1 batata em cubos",
+        "1 cebola picada",
+        "1,5 litro de água",
+        "salsinha a gosto"
+      ],
+      "steps": [
+        "Cozinhe o frango na água com a cebola por 20 minutos e desfie.",
+        "Volte o frango ao caldo e junte o arroz, a cenoura e a batata.",
+        "Cozinhe até o arroz ficar macio.",
+        "Acerte o sal e finalize com salsinha."
+      ],
+      "preparation": "Cozinhe o frango na água com a cebola por 20 minutos e desfie. Volte o frango ao caldo e junte o arroz, a cenoura e a batata. Cozinhe até o arroz ficar macio. Acerte o sal e finalize com salsinha.",
+      "time_and_calories": "45 min",
+      "yield": "5 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-035",
+      "title": "Caldo verde tradicional",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "5 batatas em pedaços",
+        "1 cebola picada",
+        "2 dentes de alho",
+        "1 linguiça calabresa em rodelas",
+        "1 maço de couve em tiras finas",
+        "1,5 litro de água"
+      ],
+      "steps": [
+        "Cozinhe as batatas com a cebola e o alho na água até desmancharem.",
+        "Bata no liquidificador e volte à panela.",
+        "Doure a calabresa à parte e junte ao caldo.",
+        "Acrescente a couve, ferva 2 minutos e sirva."
+      ],
+      "preparation": "Cozinhe as batatas com a cebola e o alho na água até desmancharem. Bata no liquidificador e volte à panela. Doure a calabresa à parte e junte ao caldo. Acrescente a couve, ferva 2 minutos e sirva.",
+      "time_and_calories": "40 min",
+      "yield": "5 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-036",
+      "title": "Omelete de forno com legumes",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "6 ovos",
+        "1/2 xícara de leite",
+        "1 abobrinha ralada",
+        "1 cenoura ralada",
+        "1 tomate picado",
+        "1/2 xícara de queijo ralado",
+        "sal e orégano"
+      ],
+      "steps": [
+        "Bata os ovos com o leite e os temperos.",
+        "Misture os legumes e o queijo.",
+        "Despeje em refratário untado.",
+        "Asse a 180 °C por 25 minutos."
+      ],
+      "preparation": "Bata os ovos com o leite e os temperos. Misture os legumes e o queijo. Despeje em refratário untado. Asse a 180 °C por 25 minutos.",
+      "time_and_calories": "35 min",
+      "yield": "6 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-037",
+      "title": "Sanduíche de pernil desfiado",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "400 g de pernil assado desfiado",
+        "1 cebola em rodelas",
+        "1/2 xícara de molho de tomate",
+        "4 pães franceses",
+        "folhas de alface"
+      ],
+      "steps": [
+        "Refogue a cebola e junte o pernil desfiado.",
+        "Adicione o molho de tomate e aqueça bem.",
+        "Abra os pães e coloque a alface.",
+        "Recheie com o pernil e sirva."
+      ],
+      "preparation": "Refogue a cebola e junte o pernil desfiado. Adicione o molho de tomate e aqueça bem. Abra os pães e coloque a alface. Recheie com o pernil e sirva.",
+      "time_and_calories": "20 min",
+      "yield": "4 sanduíches",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-038",
+      "title": "Misto quente de frigideira",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 fatias de pão de forma",
+        "1 fatia de presunto",
+        "2 fatias de queijo",
+        "1 colher (chá) de manteiga"
+      ],
+      "steps": [
+        "Monte o sanduíche com o presunto entre as fatias de queijo.",
+        "Passe manteiga por fora do pão.",
+        "Doure em frigideira em fogo baixo, tampada.",
+        "Vire e doure o outro lado até o queijo derreter."
+      ],
+      "preparation": "Monte o sanduíche com o presunto entre as fatias de queijo. Passe manteiga por fora do pão. Doure em frigideira em fogo baixo, tampada. Vire e doure o outro lado até o queijo derreter.",
+      "time_and_calories": "10 min",
+      "yield": "1 sanduíche",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-039",
+      "title": "Pastel de forno de carne",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 pacote de massa de pastel em discos",
+        "300 g de carne moída refogada",
+        "1 ovo batido",
+        "orégano a gosto"
+      ],
+      "steps": [
+        "Recheie cada disco com uma colher de carne.",
+        "Feche e aperte as bordas com um garfo.",
+        "Pincele ovo batido por cima.",
+        "Asse a 200 °C por 20 minutos, até dourar."
+      ],
+      "preparation": "Recheie cada disco com uma colher de carne. Feche e aperte as bordas com um garfo. Pincele ovo batido por cima. Asse a 200 °C por 20 minutos, até dourar.",
+      "time_and_calories": "40 min",
+      "yield": "12 unidades",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-040",
+      "title": "Esfiha aberta de carne",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 xícaras de farinha de trigo",
+        "1 colher (sopa) de fermento biológico seco",
+        "1/2 xícara de água morna",
+        "3 colheres (sopa) de óleo",
+        "300 g de carne moída temperada com cebola, tomate e hortelã"
+      ],
+      "steps": [
+        "Misture a farinha, o fermento, a água, o óleo e uma pitada de sal até formar uma massa.",
+        "Deixe crescer por 30 minutos.",
+        "Abra pequenos discos e cubra com a carne crua temperada.",
+        "Asse a 200 °C por 15 minutos."
+      ],
+      "preparation": "Misture a farinha, o fermento, a água, o óleo e uma pitada de sal até formar uma massa. Deixe crescer por 30 minutos. Abra pequenos discos e cubra com a carne crua temperada. Asse a 200 °C por 15 minutos.",
+      "time_and_calories": "60 min",
+      "yield": "16 unidades",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-041",
+      "title": "Pão caseiro de liquidificador",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 xícara de leite morno",
+        "1 ovo",
+        "1/3 xícara de óleo",
+        "1 colher (sopa) de açúcar",
+        "1 colher (sopa) de fermento biológico",
+        "3 xícaras de farinha de trigo",
+        "1 colher (chá) de sal"
+      ],
+      "steps": [
+        "Bata o leite, o ovo, o óleo, o açúcar e o fermento.",
+        "Transfira para uma tigela e junte a farinha e o sal.",
+        "Coloque em forma untada e deixe crescer por 40 minutos.",
+        "Asse a 180 °C por 35 minutos."
+      ],
+      "preparation": "Bata o leite, o ovo, o óleo, o açúcar e o fermento. Transfira para uma tigela e junte a farinha e o sal. Coloque em forma untada e deixe crescer por 40 minutos. Asse a 180 °C por 35 minutos.",
+      "time_and_calories": "90 min",
+      "yield": "1 pão",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-042",
+      "title": "Biscoito de polvilho assado",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 xícaras de polvilho azedo",
+        "1/2 xícara de leite",
+        "1/2 xícara de óleo",
+        "1/2 xícara de água",
+        "1 ovo",
+        "1 colher (chá) de sal"
+      ],
+      "steps": [
+        "Ferva o leite, a água, o óleo e o sal e escalde o polvilho.",
+        "Misture bem e junte o ovo.",
+        "Modele com saco de confeitar em forma untada.",
+        "Asse a 200 °C por 25 minutos."
+      ],
+      "preparation": "Ferva o leite, a água, o óleo e o sal e escalde o polvilho. Misture bem e junte o ovo. Modele com saco de confeitar em forma untada. Asse a 200 °C por 25 minutos.",
+      "time_and_calories": "40 min",
+      "yield": "30 unidades",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-043",
+      "title": "Arroz doce cremoso",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 xícara de arroz",
+        "2 xícaras de água",
+        "1 litro de leite",
+        "1 lata de leite condensado",
+        "canela em pau e em pó"
+      ],
+      "steps": [
+        "Cozinhe o arroz na água com a canela em pau até secar.",
+        "Junte o leite e cozinhe em fogo baixo, mexendo.",
+        "Adicione o leite condensado e cozinhe até ficar cremoso.",
+        "Sirva com canela em pó."
+      ],
+      "preparation": "Cozinhe o arroz na água com a canela em pau até secar. Junte o leite e cozinhe em fogo baixo, mexendo. Adicione o leite condensado e cozinhe até ficar cremoso. Sirva com canela em pó.",
+      "time_and_calories": "40 min",
+      "yield": "6 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-044",
+      "title": "Canjica com amendoim",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 xícaras de canjica de molho de véspera",
+        "1 litro de leite",
+        "1 lata de leite condensado",
+        "1/2 xícara de amendoim torrado moído",
+        "canela a gosto"
+      ],
+      "steps": [
+        "Cozinhe a canjica na pressão com água por 30 minutos.",
+        "Escorra e junte o leite.",
+        "Adicione o leite condensado e o amendoim e cozinhe até engrossar.",
+        "Sirva com canela."
+      ],
+      "preparation": "Cozinhe a canjica na pressão com água por 30 minutos. Escorra e junte o leite. Adicione o leite condensado e o amendoim e cozinhe até engrossar. Sirva com canela.",
+      "time_and_calories": "60 min",
+      "yield": "8 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-045",
+      "title": "Banana caramelizada com canela",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 bananas maduras",
+        "1 colher (sopa) de manteiga",
+        "1 colher (sopa) de açúcar mascavo",
+        "canela a gosto"
+      ],
+      "steps": [
+        "Corte as bananas ao meio no sentido do comprimento.",
+        "Derreta a manteiga com o açúcar em uma frigideira.",
+        "Doure as bananas dos dois lados.",
+        "Polvilhe canela e sirva."
+      ],
+      "preparation": "Corte as bananas ao meio no sentido do comprimento. Derreta a manteiga com o açúcar em uma frigideira. Doure as bananas dos dois lados. Polvilhe canela e sirva.",
+      "time_and_calories": "15 min",
+      "yield": "2 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-046",
+      "title": "Salada de macarrão",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "250 g de macarrão parafuso cozido",
+        "1 cenoura ralada",
+        "1 xícara de milho",
+        "1 xícara de ervilha",
+        "100 g de presunto em cubos",
+        "4 colheres (sopa) de maionese",
+        "cheiro-verde a gosto"
+      ],
+      "steps": [
+        "Esfrie o macarrão cozido em água corrente.",
+        "Misture com a cenoura, o milho, a ervilha e o presunto.",
+        "Junte a maionese e acerte o sal.",
+        "Leve à geladeira e sirva frio."
+      ],
+      "preparation": "Esfrie o macarrão cozido em água corrente. Misture com a cenoura, o milho, a ervilha e o presunto. Junte a maionese e acerte o sal. Leve à geladeira e sirva frio.",
+      "time_and_calories": "25 min",
+      "yield": "6 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-047",
+      "title": "Maionese de batata com cenoura",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "4 batatas em cubos",
+        "2 cenouras em cubos",
+        "3 colheres (sopa) de maionese",
+        "1 colher (sopa) de azeite",
+        "cheiro-verde e sal a gosto"
+      ],
+      "steps": [
+        "Cozinhe as batatas e as cenouras até ficarem macias, sem desmanchar.",
+        "Escorra e deixe esfriar.",
+        "Misture a maionese, o azeite e o sal.",
+        "Finalize com cheiro-verde."
+      ],
+      "preparation": "Cozinhe as batatas e as cenouras até ficarem macias, sem desmanchar. Escorra e deixe esfriar. Misture a maionese, o azeite e o sal. Finalize com cheiro-verde.",
+      "time_and_calories": "35 min",
+      "yield": "6 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-048",
+      "title": "Abobrinha recheada de forno",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 abobrinhas cortadas ao meio",
+        "200 g de carne moída refogada",
+        "1 tomate picado",
+        "1/2 xícara de queijo ralado"
+      ],
+      "steps": [
+        "Retire o miolo das abobrinhas com uma colher.",
+        "Pique o miolo e misture com a carne e o tomate.",
+        "Recheie as abobrinhas e cubra com queijo.",
+        "Asse a 200 °C por 25 minutos."
+      ],
+      "preparation": "Retire o miolo das abobrinhas com uma colher. Pique o miolo e misture com a carne e o tomate. Recheie as abobrinhas e cubra com queijo. Asse a 200 °C por 25 minutos.",
+      "time_and_calories": "40 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-049",
+      "title": "Berinjela à parmegiana de forno",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 berinjelas em fatias",
+        "2 xícaras de molho de tomate",
+        "200 g de mussarela",
+        "parmesão a gosto",
+        "orégano"
+      ],
+      "steps": [
+        "Grelhe as fatias de berinjela em frigideira até dourar.",
+        "Em um refratário, alterne camadas de molho, berinjela e mussarela.",
+        "Finalize com parmesão e orégano.",
+        "Asse a 200 °C por 25 minutos."
+      ],
+      "preparation": "Grelhe as fatias de berinjela em frigideira até dourar. Em um refratário, alterne camadas de molho, berinjela e mussarela. Finalize com parmesão e orégano. Asse a 200 °C por 25 minutos.",
+      "time_and_calories": "50 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-050",
+      "title": "Couve-flor gratinada",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 couve-flor em floretes",
+        "1 xícara de leite",
+        "1 colher (sopa) de farinha de trigo",
+        "1 colher (sopa) de manteiga",
+        "100 g de queijo ralado"
+      ],
+      "steps": [
+        "Cozinhe a couve-flor por 5 minutos e escorra.",
+        "Faça um molho branco com manteiga, farinha e leite.",
+        "Coloque a couve-flor em refratário e cubra com o molho.",
+        "Polvilhe o queijo e gratine a 220 °C por 15 minutos."
+      ],
+      "preparation": "Cozinhe a couve-flor por 5 minutos e escorra. Faça um molho branco com manteiga, farinha e leite. Coloque a couve-flor em refratário e cubra com o molho. Polvilhe o queijo e gratine a 220 °C por 15 minutos.",
+      "time_and_calories": "35 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-051",
+      "title": "Ovos mexidos com tomate e cebolinha",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "4 ovos",
+        "1 tomate picado sem sementes",
+        "cebolinha picada",
+        "1 colher (chá) de manteiga",
+        "sal a gosto"
+      ],
+      "steps": [
+        "Derreta a manteiga em fogo baixo.",
+        "Junte o tomate e refogue por 1 minuto.",
+        "Adicione os ovos batidos e mexa devagar.",
+        "Finalize com cebolinha e sal."
+      ],
+      "preparation": "Derreta a manteiga em fogo baixo. Junte o tomate e refogue por 1 minuto. Adicione os ovos batidos e mexa devagar. Finalize com cebolinha e sal.",
+      "time_and_calories": "10 min",
+      "yield": "2 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-052",
+      "title": "Panqueca americana",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 xícara de farinha de trigo",
+        "1 xícara de leite",
+        "1 ovo",
+        "1 colher (sopa) de açúcar",
+        "1 colher (chá) de fermento em pó",
+        "1 colher (sopa) de manteiga derretida"
+      ],
+      "steps": [
+        "Misture os ingredientes secos.",
+        "Junte o leite, o ovo e a manteiga e mexa até ficar liso.",
+        "Despeje pequenas porções em frigideira untada.",
+        "Vire quando surgirem bolhas e doure o outro lado."
+      ],
+      "preparation": "Misture os ingredientes secos. Junte o leite, o ovo e a manteiga e mexa até ficar liso. Despeje pequenas porções em frigideira untada. Vire quando surgirem bolhas e doure o outro lado.",
+      "time_and_calories": "20 min",
+      "yield": "8 panquecas",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-053",
+      "title": "Tapioca de coco com leite condensado",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "3 colheres (sopa) de goma de tapioca",
+        "1 colher (sopa) de coco ralado",
+        "1 colher (sopa) de leite condensado"
+      ],
+      "steps": [
+        "Espalhe a goma em frigideira quente, sem óleo.",
+        "Quando firmar, vire.",
+        "Espalhe o coco e o leite condensado.",
+        "Dobre e sirva quente."
+      ],
+      "preparation": "Espalhe a goma em frigideira quente, sem óleo. Quando firmar, vire. Espalhe o coco e o leite condensado. Dobre e sirva quente.",
+      "time_and_calories": "10 min",
+      "yield": "1 unidade",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-054",
+      "title": "Vitamina de banana com aveia",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 banana",
+        "1 xícara de leite gelado",
+        "1 colher (sopa) de aveia",
+        "1 colher (chá) de mel"
+      ],
+      "steps": [
+        "Coloque todos os ingredientes no liquidificador.",
+        "Bata por 1 minuto.",
+        "Sirva gelado."
+      ],
+      "preparation": "Coloque todos os ingredientes no liquidificador. Bata por 1 minuto. Sirva gelado.",
+      "time_and_calories": "5 min",
+      "yield": "1 copo",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-055",
+      "title": "Chocolate quente cremoso",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 xícaras de leite",
+        "2 colheres (sopa) de chocolate em pó",
+        "1 colher (sopa) de açúcar",
+        "1 colher (chá) de amido de milho"
+      ],
+      "steps": [
+        "Misture tudo na panela ainda fria.",
+        "Leve ao fogo baixo, mexendo sempre.",
+        "Cozinhe até engrossar levemente.",
+        "Sirva quente."
+      ],
+      "preparation": "Misture tudo na panela ainda fria. Leve ao fogo baixo, mexendo sempre. Cozinhe até engrossar levemente. Sirva quente.",
+      "time_and_calories": "10 min",
+      "yield": "2 xícaras",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-056",
+      "title": "Limonada suíça",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "2 limões com casca em pedaços",
+        "1 litro de água gelada",
+        "4 colheres (sopa) de açúcar",
+        "1/2 lata de leite condensado (opcional)",
+        "gelo"
+      ],
+      "steps": [
+        "Bata os limões com a água e o açúcar por 10 segundos.",
+        "Coe imediatamente.",
+        "Volte ao liquidificador com o leite condensado, se usar, e bata rápido.",
+        "Sirva com gelo."
+      ],
+      "preparation": "Bata os limões com a água e o açúcar por 10 segundos. Coe imediatamente. Volte ao liquidificador com o leite condensado, se usar, e bata rápido. Sirva com gelo.",
+      "time_and_calories": "5 min",
+      "yield": "4 copos",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-057",
+      "title": "Frango assado com batatas na assadeira",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 kg de coxas e sobrecoxas",
+        "4 batatas em gomos",
+        "1 cebola em gomos",
+        "4 dentes de alho",
+        "suco de 1 limão",
+        "páprica, sal e alecrim"
+      ],
+      "steps": [
+        "Tempere o frango com limão, alho, páprica e sal.",
+        "Espalhe na assadeira com as batatas e a cebola.",
+        "Cubra com papel-alumínio e asse a 200 °C por 30 minutos.",
+        "Retire o papel e asse mais 20 minutos para dourar."
+      ],
+      "preparation": "Tempere o frango com limão, alho, páprica e sal. Espalhe na assadeira com as batatas e a cebola. Cubra com papel-alumínio e asse a 200 °C por 30 minutos. Retire o papel e asse mais 20 minutos para dourar.",
+      "time_and_calories": "60 min",
+      "yield": "5 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-058",
+      "title": "Almôndegas ao molho de tomate",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "500 g de carne moída",
+        "1 ovo",
+        "3 colheres (sopa) de farinha de rosca",
+        "1 cebola ralada",
+        "2 xícaras de molho de tomate",
+        "manjericão a gosto"
+      ],
+      "steps": [
+        "Misture a carne, o ovo, a farinha, a cebola e o sal.",
+        "Modele bolinhas.",
+        "Doure as almôndegas em uma panela.",
+        "Junte o molho e cozinhe tampado por 20 minutos."
+      ],
+      "preparation": "Misture a carne, o ovo, a farinha, a cebola e o sal. Modele bolinhas. Doure as almôndegas em uma panela. Junte o molho e cozinhe tampado por 20 minutos.",
+      "time_and_calories": "45 min",
+      "yield": "5 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-059",
+      "title": "Risoto de frango de panela comum",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 xícara de arroz arbóreo",
+        "1 xícara de frango cozido desfiado",
+        "1 cebola picada",
+        "1 litro de caldo de legumes quente",
+        "1/2 xícara de queijo parmesão",
+        "1 colher (sopa) de manteiga"
+      ],
+      "steps": [
+        "Refogue a cebola e junte o arroz.",
+        "Adicione o caldo aos poucos, mexendo, por 18 minutos.",
+        "Junte o frango quando o arroz estiver quase macio.",
+        "Desligue e misture a manteiga e o parmesão."
+      ],
+      "preparation": "Refogue a cebola e junte o arroz. Adicione o caldo aos poucos, mexendo, por 18 minutos. Junte o frango quando o arroz estiver quase macio. Desligue e misture a manteiga e o parmesão.",
+      "time_and_calories": "35 min",
+      "yield": "4 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    },
+    {
+      "id": "open-060",
+      "title": "Lasanha de presunto e queijo",
+      "ebook": "receita-aberta",
+      "ingredients": [
+        "1 pacote de massa de lasanha pré-cozida",
+        "3 xícaras de molho de tomate",
+        "300 g de presunto fatiado",
+        "400 g de mussarela fatiada",
+        "parmesão a gosto"
+      ],
+      "steps": [
+        "Espalhe molho no fundo de um refratário.",
+        "Alterne camadas de massa, molho, presunto e mussarela.",
+        "Termine com molho e parmesão.",
+        "Asse a 200 °C por 35 minutos."
+      ],
+      "preparation": "Espalhe molho no fundo de um refratário. Alterne camadas de massa, molho, presunto e mussarela. Termine com molho e parmesão. Asse a 200 °C por 35 minutos.",
+      "time_and_calories": "50 min",
+      "yield": "6 porções",
+      "details_status": "original_vivaleve",
+      "status": "approved_open"
+    }
+  ]
+}
