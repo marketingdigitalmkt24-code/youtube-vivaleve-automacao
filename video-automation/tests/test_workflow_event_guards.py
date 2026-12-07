@@ -64,3 +64,11 @@ class WorkflowEventGuardTests(unittest.TestCase):
         self.assertIn("VIVALEVE_PRIVATE_REPOSITORY", self.workflow)
         self.assertIn("VIVALEVE_SOURCE_TOKEN", self.workflow)
         self.assertIn("archive_github_release.py", self.workflow)
+
+
+class HeartbeatOAuthRecoveryTests(unittest.TestCase):
+    def test_heartbeat_restarts_after_repeated_oauth_failures(self):
+        hb = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "vivaleve-heartbeat.yml").read_text(encoding="utf-8")
+        self.assertIn('grep -q "OAUTH_STATUS: falha"', hb)
+        self.assertIn('if [ "$oauth_failures" -ge 3 ]; then', hb)
+        self.assertIn("always()", hb.split("Disparar a próxima execução do relógio", 1)[1])
