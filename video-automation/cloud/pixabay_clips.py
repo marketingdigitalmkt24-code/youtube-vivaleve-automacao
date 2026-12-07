@@ -156,7 +156,7 @@ def _queries(primary_anchor, ingredient_tokens, dish_hint=""):
 
 
 def find_pixabay_food_videos(recipe, directory, ingredient_tokens, primary_anchor,
-                             limit=3, has_baked_in_text=None, session=None, dish_hint=""):
+                             limit=3, has_baked_in_text=None, session=None, dish_hint="", exclude=None):
     key = _key("video")
     if not key:
         raise RuntimeError("PIXABAY_VIDEO_API_KEY/PIXABAY_API_KEY is not configured in GitHub Actions secrets")
@@ -164,10 +164,12 @@ def find_pixabay_food_videos(recipe, directory, ingredient_tokens, primary_ancho
     directory.mkdir(parents=True, exist_ok=True)
     session = session or requests.Session()
     allowed = recipe_dishes(recipe)
+    used = {str(u).split("?", 1)[0].rstrip("/").lower() for u in (exclude or set())}
     seen, candidates = set(), []
     for query in _queries(primary_anchor, ingredient_tokens, dish_hint):
         for hit in _search(session, VIDEO_API, key, {"q": query, "per_page": 20, "video_type": "film"}):
-            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor, allowed):
+            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor, allowed) \
+                    or str(hit.get("pageURL", "")).split("?", 1)[0].rstrip("/").lower() in used:
                 continue
             seen.add(hit.get("id"))
             files = hit.get("videos") or {}
@@ -231,7 +233,7 @@ def photo_to_clip(photo: Path, clip: Path, seconds: float, index: int) -> Path:
 
 
 def find_pixabay_food_photos(recipe, directory, ingredient_tokens, primary_anchor, dish_hint="",
-                             limit=3, seconds=14.0, session=None):
+                             limit=3, seconds=14.0, session=None, exclude=None):
     """Photos of the dish/ingredients turned into moving clips (used when no video exists)."""
     key = _key("image")
     if not key:
@@ -240,12 +242,14 @@ def find_pixabay_food_photos(recipe, directory, ingredient_tokens, primary_ancho
     directory.mkdir(parents=True, exist_ok=True)
     session = session or requests.Session()
     allowed = recipe_dishes(recipe)
+    used = {str(u).split("?", 1)[0].rstrip("/").lower() for u in (exclude or set())}
     seen, hits = set(), []
     for query in _queries(primary_anchor, ingredient_tokens, dish_hint):
         for hit in _search(session, IMAGE_API, key, {"q": query, "per_page": 20, "image_type": "photo",
                                                      "orientation": "horizontal", "category": "food",
                                                      "min_width": 1920}):
-            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor, allowed):
+            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor, allowed) \
+                    or str(hit.get("pageURL", "")).split("?", 1)[0].rstrip("/").lower() in used:
                 continue
             seen.add(hit.get("id"))
             hits.append((query, hit))

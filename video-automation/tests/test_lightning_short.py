@@ -44,3 +44,20 @@ class HealthClaimTests(unittest.TestCase):
         self.assertEqual(remove_banned_words("Chá Termogênico de Canela", "vivaleve"), "Chá de Canela")
         self.assertTrue(has_banned("Suco Anti-Inchaço", "vivaleve"))
         self.assertFalse(has_banned("Smoothie Bowl de Açaí", "vivaleve"))
+
+
+class RecentClipsTests(unittest.TestCase):
+    def test_clip_key_and_sidecar_pattern(self):
+        from recent_clips import SIDECAR, clip_key
+        self.assertEqual(clip_key("https://mixkit.co/free-stock-video/salad-40524/?x=1"),
+                         "https://mixkit.co/free-stock-video/salad-40524")
+        self.assertTrue(SIDECAR.match("2026-12-06-slot-10-10-col-0195.json"))
+        self.assertTrue(SIDECAR.match("2026-12-02-slot-1-01-vl-c05-r04-landscape.json"))
+        self.assertFalse(SIDECAR.match("youtube-uploaded-2026-12-06-slot-1-col-0195.json"))
+
+    def test_without_token_returns_empty(self):
+        import os
+        from unittest.mock import patch
+        from recent_clips import recent_clip_urls
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(recent_clip_urls("2026-12-07"), set())

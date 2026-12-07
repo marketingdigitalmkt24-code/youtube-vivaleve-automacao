@@ -780,8 +780,10 @@ def main():
     site = os.getenv("VIVALEVE_SITE_URL", "https://viverleve.site/")
     visual_mode = "licensed_footage"
     try:
+        from recent_clips import recent_clip_urls
+        used_recently = recent_clip_urls(local_date.isoformat())
         clips, video_credits = find_food_videos(
-            recipe, work / "videos", limit=3
+            recipe, work / "videos", limit=3, exclude=used_recently
         )
         print(f"MOVING_VIDEO_ASSETS_APPROVED: {len(clips)} clipes licenciados")
     except RuntimeError as exc:
@@ -793,7 +795,7 @@ def main():
             from pixabay_clips import find_pixabay_food_photos
             tokens, anchor, dish_kind, _ = recipe_search_terms(recipe)
             clips, video_credits = find_pixabay_food_photos(
-                recipe, work / "photos", tokens, anchor, dish_hint=dish_kind, limit=3)
+                recipe, work / "photos", tokens, anchor, dish_hint=dish_kind, limit=3, exclude=used_recently)
             visual_mode = "licensed_photos"
             print(f"PHOTO_ASSETS_APPROVED: {len(clips)} fotos licenciadas (Pixabay)", flush=True)
         except Exception as photo_exc:

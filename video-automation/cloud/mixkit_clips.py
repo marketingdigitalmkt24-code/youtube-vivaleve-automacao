@@ -157,7 +157,7 @@ def _has_commercial_free_license(page_html):
 
 
 def find_mixkit_food_videos(recipe, directory, ingredient_tokens, primary_anchor,
-                            limit=5, has_baked_in_text=None, required_terms=None):
+                            limit=5, has_baked_in_text=None, required_terms=None, exclude=None):
     """Find, license-check, download and OCR-check real Mixkit cooking clips."""
     directory.mkdir(parents=True, exist_ok=True)
     session = requests.Session()
@@ -198,7 +198,10 @@ def find_mixkit_food_videos(recipe, directory, ingredient_tokens, primary_anchor
         time.sleep(0.4)
 
     ranked = []
+    used = {str(u).split("?", 1)[0].rstrip("/").lower() for u in (exclude or set())}
     for page_url, seed in candidates.items():
+        if page_url.split("?", 1)[0].rstrip("/").lower() in used:
+            continue  # já usado nos últimos dias: evita vídeos repetidos
         seed_text = f"{seed.get('name', '')} {seed.get('description', '')} {page_url}"
         score, matched, actions = _candidate_score(seed_text, recipe, ingredient_tokens)
         if score and required_terms:
