@@ -48,3 +48,19 @@ class FacebookTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FacebookTokenTests(unittest.TestCase):
+    def test_user_token_is_exchanged_for_page_token(self):
+        from unittest.mock import patch
+        import publish_facebook
+
+        def fake(method, path, token, **kwargs):
+            if path.startswith("me?"):
+                return {"id": "user-1"} if token == "USER" else {"id": "123"}
+            if path.startswith("me/accounts"):
+                return {"data": [{"id": "999", "access_token": "OTHER"}, {"id": "123", "name": "VivaLeve", "access_token": "PAGE"}]}
+            raise AssertionError(path)
+        with patch.object(publish_facebook, "graph", side_effect=fake):
+            self.assertEqual(publish_facebook.resolve_page_token("123", "USER"), "PAGE")
+            self.assertEqual(publish_facebook.resolve_page_token("123", "PAGETOKEN"), "PAGETOKEN")

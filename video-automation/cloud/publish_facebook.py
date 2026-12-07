@@ -111,8 +111,32 @@ def graph(method: str, path: str, token: str, video_host: bool = False, **kwargs
         data = {"raw": response.text[:300]}
     if response.status_code >= 400 or "error" in data:
         error = data.get("error", data)
-        raise RuntimeError(f"Facebook API {response.status_code}: {error.get('message', error) if isinstance(error, dict) else error}")
+        if isinstance(error, dict):
+            detail = (f"{error.get('message', '')} (code={error.get('code')}, subcode={error.get('error_subcode')}, "
+                      f"type={error.get('type')})").replace("\n", " ")
+        else:
+            detail = str(error)
+        raise RuntimeError(f"Facebook API {response.status_code}: {detail}")
     return data
+
+
+def resolve_page_token(page_id: str, token: str) -> str:
+    """Aceita token da Página ou de usuário: com token de usuário, busca o token da Página em /me/accounts.
+
+    O token de Página obtido de um token de usuário de longa duração (60 dias) não expira.
+    """
+    me = graph("GET", "me?fields=id,name", token)
+    if str(me.get("id")) == str(page_id):
+        print("FACEBOOK_TOKEN_TYPE: token da Página")
+        return token
+    print("FACEBOOK_TOKEN_TYPE: token de usuário — buscando o token da Página em /me/accounts")
+    accounts = graph("GET", "me/accounts?fields=id,name,access_token&limit=100", token)
+    for page in accounts.get("data", []):
+        if str(page.get("id")) == str(page_id) and page.get("access_token"):
+            print(f"FACEBOOK_TOKEN_RESOLVED: token da Página '{page.get('name')}' obtido do token de usuário")
+            return page["access_token"]
+    raise RuntimeError("O token salvo não é da Página e o usuário não administra a Página configurada "
+                       "(ou falta a permissão pages_show_list/pages_manage_posts).")
 
 
 def record(session, release, marker: str, payload: dict) -> None:
@@ -141,16 +165,26 @@ def main() -> int:
     title = build_seo_title(meta)[:250]
     print(f"FACEBOOK_READY: {video.name} | {title} | {video.stat().st_size} bytes")
     print("FACEBOOK_DESCRIPTION_BEGIN\n" + description + "\nFACEBOOK_DESCRIPTION_END")
+    page_id = os.getenv("FACEBOOK_PAGE_ID", "").strip()
+    token = os.getenv("FACEBOOK_PAGE_TOKEN", "").strip()
     if args.dry_run:
+        if page_id and token:
+            # Só leitura: confere o token sem publicar nada.
+            try:
+                page_token = resolve_page_token(page_id, token)
+                page = graph("GET", f"{page_id}?fields=name", page_token)
+                print(f"FACEBOOK_TOKEN_OK: Página '{page.get('name')}' acessível para publicar.")
+            except Exception as exc:
+                print(f"::warning::FACEBOOK_TOKEN_INVALID: {exc}")
+                print(f"FACEBOOK_TOKEN_INVALID: {exc}")
         print("FACEBOOK_DRY_RUN_OK: nada foi publicado no Facebook.")
         return 0
 
-    page_id = os.getenv("FACEBOOK_PAGE_ID", "").strip()
-    token = os.getenv("FACEBOOK_PAGE_TOKEN", "").strip()
     if not page_id or not token:
         print("FACEBOOK_SKIPPED: configure FACEBOOK_PAGE_ID e FACEBOOK_PAGE_TOKEN nos segredos do GitHub.")
         return 0
     try:
+        token = resolve_page_token(page_id, token)
         page = graph("GET", f"{page_id}?fields=name", token)
         print(f"FACEBOOK_PAGE_OK: {page.get('name')}")
         marker = facebook_marker_name(meta, test=args.test)
