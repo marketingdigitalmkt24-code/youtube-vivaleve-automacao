@@ -323,7 +323,7 @@ def recipe_search_terms(recipe):
     return ingredient_tokens, primary_anchor, dish_kind, title_words
 
 
-def find_food_videos(recipe, directory, limit=5):
+def find_food_videos(recipe, directory, limit=5, exclude=None):
     """Search Commons in batches; reject unrelated dishes even when their license is valid."""
     directory.mkdir(parents=True, exist_ok=True)
     ingredient_tokens, primary_anchor, dish_kind, title_words = recipe_search_terms(recipe)
@@ -360,6 +360,7 @@ def find_food_videos(recipe, directory, limit=5):
         pixabay_clips, pixabay_credits = find_pixabay_food_videos(
             recipe, directory / "pixabay", ingredient_tokens, primary_anchor,
             limit=min(limit, 3), has_baked_in_text=_has_baked_in_text, dish_hint=dish_kind,
+            exclude=exclude,
         )
         print("FOOTAGE_SOURCE_SELECTED=Pixabay", flush=True)
         return pixabay_clips, pixabay_credits
@@ -373,6 +374,7 @@ def find_food_videos(recipe, directory, limit=5):
             recipe, directory / "mixkit", ingredient_tokens, primary_anchor,
             limit=limit, has_baked_in_text=_has_baked_in_text,
             required_terms=[w for w in dish_focus_terms(recipe) if w not in SECONDARY_INGREDIENTS] or [primary_anchor],
+            exclude=exclude,
         )
         print("FOOTAGE_SOURCE_SELECTED=Mixkit", flush=True)
         return mixkit_clips, mixkit_credits

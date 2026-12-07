@@ -21,6 +21,7 @@ thumbnails, SEO), mas com o **estilo e as regras deste canal**. Não mexer nos o
 | Etapa | Arquivo |
 |---|---|
 | Receita do horário e vídeo | `video-automation/cloud/generate_slideshow.py` (rotação, legendas, voz `pt-BR-FranciscaNeural`) |
+| Sem repetir visual | `cloud/recent_clips.py` lê os metadados arquivados (últimos 3 dias) e Mixkit/Pixabay pulam clipes/fotos já usados |
 | Imagens em movimento licenciadas | `video_clips.py`, `mixkit_clips.py`, `pixabay_clips.py`, `internet_archive_clips.py`, `pexels_clips.py`, `cookcut_free.py` |
 | Virais de referência | `cloud/trend_discovery.py` (2 buscas por vídeo: 1 termo amplo alternado + ingrediente) → gancho do título/narração do Short (`title_style.viral_hook`); o relatório de SEO grava `viral_terms` da semana, que com `boost_terms` priorizam a escolha de receitas (`select_recipe_for_slot` com pares exclusivos por horário, sem repetir no dia) |
 | Pesquisa de busca (YouTube Agent Skill) | `video-automation/affiliate/youtube_agent_research.py` (perfil VivaLeve em `CHANNEL_PROFILES`) |

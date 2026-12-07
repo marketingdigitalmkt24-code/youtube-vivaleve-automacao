@@ -109,6 +109,18 @@ class PixabayTests(unittest.TestCase):
             self.assertTrue(all(c["license"] == "Pixabay Content License" for c in credits))
             self.assertTrue(all(p["category"] == "food" for p in session.searches))
 
+    def test_recently_used_photos_are_skipped(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            jpeg = root / "src.jpg"
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=1920x1080",
+                            "-frames:v", "1", str(jpeg)], check=True)
+            session = FakeSession(jpeg.read_bytes())
+            with patch.dict(os.environ, {"PIXABAY_IMAGE_API_KEY": "test-key"}, clear=True):
+                with self.assertRaises(RuntimeError):  # só sobra 1 foto nova (<2)
+                    find_pixabay_food_photos({}, root / "out", ["ginger"], "ginger", limit=2, seconds=2,
+                                             session=session, exclude={"https://pixabay.com/photos/ginger-1/"})
+
     def test_search_terms_are_english_and_anchor_on_title_ingredient(self):
         recipe = {"title": "Água de Gengibre com Limão e Cúrcuma",
                   "ingredients": ["1 pedaço de gengibre fatiado", "1 limão", "1 colher de cúrcuma"]}
