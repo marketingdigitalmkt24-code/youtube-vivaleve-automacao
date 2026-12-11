@@ -1,31 +1,31 @@
 # Relatório de SEO — vivaleve
 
-Gerado em 2026-12-08T02:00:10+00:00 · 57 vídeos públicos analisados
+Gerado em 2026-12-11T05:50:33+00:00 · 87 vídeos públicos analisados
 
-- Média: 97.423 visualizações/dia por vídeo (mediana 33.781)
+- Média: 36.451 visualizações/dia por vídeo (mediana 10.32)
 
 ## Recomendações aplicadas automaticamente
 
 - Títulos curtos (≤70) estão trazendo mais visualizações por dia.
-- Termos que puxam audiência (priorizados nas tags e na escolha de buscas): salada, atum, mundo, todo, ama, beterraba, desse, jeito, quinoa, cozida.
-- Termos abaixo da média (perdem prioridade): legumes, rapida, xicara, saudaveis, espinafre, chuchu, sopa, leve.
+- Termos que puxam audiência (priorizados nas tags e na escolha de buscas): manha, cafe, saudavel, frutas, beterraba, leves, bowl, smoothie, desse, jeito.
+- Termos abaixo da média (perdem prioridade): rapida, xicara, carne, pimentao, legumes, forno, limao, espinafre.
 - Gancho de título com melhor resultado: “fácil”.
-- Termos em alta nos Shorts virais (priorizam a escolha de receitas): doces, brigadeiro, lanche, recipe, food, batata, manual, basico, jovem, anos.
+- Termos em alta nos Shorts virais (priorizam a escolha de receitas): recipe, batata, doces, lanche, brigadeiro, masala, basico, anos, manual, jovem.
 
 ## Melhores vídeos
 
 | Vídeo | Views | Views/dia |
 |---|---|---|
-| [Salada de Quinoa com Cenoura Ralada e Beterraba 🥗 Todo Mundo Ama | VivaLeve](https://youtu.be/8U22dFowbGA) | 975 | 886.84 |
-| [Salada de Atum com Milho e Beterraba 🥗 Desse Jeito | VivaLeve](https://youtu.be/iZozc3N31SM) | 1066 | 871.283 |
-| [Salada de Frango com Pepino e Manga 🥗 Desse Jeito | VivaLeve](https://youtu.be/nVXCWiorDQM) | 1039 | 807.586 |
-| [Smoothie Bowl de Açaí 🍓 Com Frutas, Chia e Granola | VivaLeve](https://youtu.be/6St5-UPN6C4) | 4297 | 446.442 |
-| [Tapioca Proteica com Ovos e Cottage 🥚 Fácil e Rápida | VivaLeve](https://youtu.be/ADyt_s-tVzg) | 1738 | 183.355 |
-| [Overnight Oats com Maçã e Chia 🍎 Café da Manhã | VivaLeve](https://youtu.be/yoWbuv3XKbI) | 1687 | 163.259 |
-| [Panqueca de Banana Fit | VivaLeve](https://youtu.be/86VwVY_7zQs) | 1643 | 162.947 |
-| [Fruta Assada com Mamão e Frutas Vermelhas 🍓 Todo Mundo Ama | VivaLeve](https://youtu.be/5reLyj2PTlk) | 202 | 137.022 |
-| [Salada de Grão-De-Bico com Milho e Brócolis 🥗 Com Folhas Verdes | VivaLeve](https://youtu.be/r3hWIZXyj3E) | 689 | 130.891 |
-| [Sanduíche Natural com Batata-Doce e Alface 🍞 Com Pão Integral e Frango | VivaLeve](https://youtu.be/-EYHQHtXPjU) | 566 | 129.613 |
+| [Smoothie Bowl de Açaí 🍓 Com Frutas, Chia e Granola | VivaLeve](https://youtu.be/6St5-UPN6C4) | 4299 | 336.254 |
+| [Salada de Atum com Milho e Beterraba 🥗 Desse Jeito | VivaLeve](https://youtu.be/iZozc3N31SM) | 1076 | 245.468 |
+| [Salada de Quinoa com Cenoura Ralada e Beterraba 🥗 Todo Mundo Ama | VivaLeve](https://youtu.be/8U22dFowbGA) | 1009 | 236.888 |
+| [Salada de Frango com Pepino e Manga 🥗 Desse Jeito | VivaLeve](https://youtu.be/nVXCWiorDQM) | 1049 | 235.914 |
+| [Tapioca Proteica com Ovos e Cottage 🥚 Fácil e Rápida | VivaLeve](https://youtu.be/ADyt_s-tVzg) | 1742 | 137.829 |
+| [Overnight Oats com Maçã e Chia 🍎 Café da Manhã | VivaLeve](https://youtu.be/yoWbuv3XKbI) | 1688 | 125.099 |
+| [Panqueca de Banana Fit | VivaLeve](https://youtu.be/86VwVY_7zQs) | 1643 | 124.066 |
+| [Bife Acebolado Leve com Chuchu e Berinjela 🥩 Desse Jeito | VivaLeve](https://youtu.be/_6H0PgeYfwI) | 427 | 114.362 |
+| [Shot Matinal de Cúrcuma 🥗 Desse Jeito | VivaLeve](https://youtu.be/ZcDOs-DjCvo) | 346 | 100.466 |
+| [Omelete Verde Proteica 🥑 Café da Manhã Leve e Saboroso | VivaLeve](https://youtu.be/v2SAEI093DE) | 1277 | 93.556 |
 
 ## Vídeos com menor alcance
 
