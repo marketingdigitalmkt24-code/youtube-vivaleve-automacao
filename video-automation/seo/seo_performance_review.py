@@ -41,7 +41,7 @@ def access_token(refresh_env: str) -> str:
     return response.json()["access_token"]
 
 
-def fetch_videos(token: str, channel_id: str, limit: int = 200) -> list[dict]:
+def fetch_videos(token: str, channel_id: str, limit: int = 500) -> list[dict]:
     headers = {"Authorization": f"Bearer {token}"}
     channel = requests.get(f"{API}/channels", params={"part": "contentDetails", "id": channel_id},
                            headers=headers, timeout=20)
@@ -204,7 +204,8 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     config = json.loads(args.config.read_text(encoding="utf-8"))
     token = access_token(config["refresh_token_env"])
-    data = summarize(fetch_videos(token, config["channel_id"]), args.channel)
+    videos = fetch_videos(token, config["channel_id"])
+    data = summarize(videos, args.channel)
     # Virais da semana (3 buscas amplas): priorizam receitas parecidas com o que está em alta.
     try:
         sys.path.insert(0, str(ROOT / "cloud"))
@@ -222,7 +223,20 @@ def main(argv=None) -> int:
     out.mkdir(exist_ok=True)
     (out / f"learnings-{args.channel}.json").write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    (out / f"RELATORIO-SEO-{args.channel}.md").write_text(report_markdown(data), encoding="utf-8")
+    report = report_markdown(data)
+    # Quantidade de vídeos por dia: mede cada quantidade e planeja os próximos 7 dias.
+    try:
+        sys.path.insert(0, str(ROOT / "cloud"))
+        from volume_plan import TZ, analyze, report_lines, update_plan
+        analysis = analyze(videos)
+        today = datetime.now(TZ).date()
+        plan = update_plan(analysis, today)
+        upcoming = {d: n for d, n in plan["days"].items() if d > today.isoformat()}
+        report += "\n" + "\n".join(report_lines(analysis, upcoming))
+        print("VOLUME_PLAN_OK: " + ", ".join(f"{d}={n}" for d, n in sorted(upcoming.items())))
+    except Exception as error:  # nunca derruba o relatório
+        print(f"VOLUME_PLAN_UNAVAILABLE: {type(error).__name__}: {error}")
+    (out / f"RELATORIO-SEO-{args.channel}.md").write_text(report, encoding="utf-8")
     print(f"SEO_REVIEW_OK: {data['videos_analyzed']} vídeos | "
           f"boost={len(data['boost_terms'])} | weak={len(data['weak_terms'])}")
     for rec in data["recommendations"]:
@@ -230,7 +244,7 @@ def main(argv=None) -> int:
     summary = os.getenv("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as handle:
-            handle.write(report_markdown(data))
+            handle.write(report)
     return 0
 
 

@@ -3,7 +3,8 @@
 `publish_times`/`vertical_slots` na raiz valem até a primeira entrada de `schedules`;
 cada entrada de `schedules` vale a partir da sua data `from` (horário de Brasília).
 Assim a escalada (6 → 10 → 15 vídeos/dia) muda só à meia-noite, sem renumerar
-horários de um dia já em andamento.
+horários de um dia já em andamento. Datas presentes em config/volume_plan.json (quantidade
+variável escolhida pelo desempenho, ver cloud/volume_plan.py) têm prioridade.
 """
 from __future__ import annotations
 
@@ -23,6 +24,12 @@ def _load(path: Path = SCHEDULE) -> dict:
 
 def schedule_for(day: date, path: Path = SCHEDULE) -> dict:
     data = _load(path)
+    if path == SCHEDULE:
+        # Quantidade variável por dia (config/volume_plan.json, escolhida pela revisão de SEO).
+        from volume_plan import day_layout, planned_count
+        count = planned_count(day)
+        if count:
+            data = {**day_layout(count), "schedules": []}
     active = {"publish_times": data["publish_times"],
               "vertical_slots": data.get("vertical_slots", []),
               "shorts_slots": data.get("shorts_slots", []),

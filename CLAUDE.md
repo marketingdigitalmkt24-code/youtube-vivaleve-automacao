@@ -9,6 +9,10 @@ thumbnails, SEO), mas com o **estilo e as regras deste canal**. Não mexer nos o
 - Objetivo: busca por receita → assistir → clicar no link da descrição.
 - Horários: agenda por data em `video-automation/config/schedule.json` (`cloud/schedule_config.py`). Até 05/12: 6/dia (08:00 11:00 14:00 16:30 17:00 20:00).
   Escalada: a partir de 06/12, 10/dia (3 normais + 7 Shorts, 07:00–20:30 intercalados); a partir de 13/12, 15/dia (5 + 10, 07:00–21:00).
+  **Volume variável (desde 13/12/2026):** `config/volume_plan.json` (`cloud/volume_plan.py`) define quantos vídeos cada data publica
+  (6, 8, 10, 12 ou 15, nunca igual ao dia anterior; horários 07:00–21:00 de hora em hora, 2 Shorts por horizontal, receita completa perto das 14:00).
+  O `seo-review.yml` roda todo dia, mede as visualizações/dia de cada lote diário por quantidade e replaneja os 7 dias seguintes
+  (testa até cada quantidade ter 3 dias medidos; depois usa mais a melhor). Hoje e o passado nunca são reescritos. Datas fora do plano usam `schedule.json`.
   Mudar volume = editar `schedules` no JSON (vale da meia-noite da data `from`). O horário devido sai de `scripts/next_due_slot.py`.
 - Catálogo de receitas é **privado**: vem do repositório `marketingdigitalmkt24-code/emagrecer-vivaleve`
   (checkout em `private-source/`, secret `VIVALEVE_SOURCE_TOKEN`). `video-automation/data/recipes.json` está no `.gitignore` — nunca commitar.
