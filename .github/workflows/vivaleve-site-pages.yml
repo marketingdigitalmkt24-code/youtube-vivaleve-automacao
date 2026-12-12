@@ -1,7 +1,7 @@
 name: VivaLeve — site de receitas (GitHub Pages)
 run-name: "Site de receitas — ${{ github.event_name }}"
 
-# Publica https://marketingdigitalmkt24-code.github.io/youtube-vivaleve-automacao/
+# Publica https://receitas.viverleve.site/ (domínio próprio configurado no Pages + CNAME no DNS)
 # (receitas completas com vídeo do canal, dados estruturados para o Google e botões do e-book).
 on:
   push:
