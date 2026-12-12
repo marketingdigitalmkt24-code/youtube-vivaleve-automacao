@@ -20,13 +20,12 @@ jobs:
       YOUTUBE_MANAGE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_MANAGE_REFRESH_TOKEN }}
       YOUTUBE_MANAGE_CLIENT_ID: ${{ secrets.YOUTUBE_MANAGE_CLIENT_ID }}
       YOUTUBE_MANAGE_CLIENT_SECRET: ${{ secrets.YOUTUBE_MANAGE_CLIENT_SECRET }}
-      YOUTUBE_MANAGE_SCOPE_GRANTED: ${{ secrets.YOUTUBE_MANAGE_REFRESH_TOKEN != '' && 'true' || 'false' }}
       YOUTUBE_CHANNEL_ID: UCY3xA7DHiiD-8gTeVAcWNgg
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-      - run: pip install google-api-python-client google-auth
+      - run: pip install google-api-python-client google-auth requests
       - name: Testar o token
         run: python video-automation/cloud/youtube_extras.py

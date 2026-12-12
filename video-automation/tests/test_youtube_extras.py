@@ -29,10 +29,28 @@ class PlaylistChoiceTest(unittest.TestCase):
         self.assertEqual(len(titles), 2)
 
     def test_disabled_without_scope_never_calls_api(self):
-        with mock.patch.dict("os.environ", {"YOUTUBE_MANAGE_SCOPE_GRANTED": "false"}):
+        with mock.patch.object(youtube_extras, "manage_credentials", return_value=None):
             with mock.patch.object(youtube_extras, "add_to_playlists") as add:
                 youtube_extras.apply_extras("vid", Path("x.mp4"), {}, "Salada")
                 add.assert_not_called()
+
+    def test_upload_token_is_used_only_if_it_has_the_scope(self):
+        env = {"YOUTUBE_REFRESH_TOKEN": "r", "YOUTUBE_CLIENT_ID": "c", "YOUTUBE_CLIENT_SECRET": "s",
+               "YOUTUBE_MANAGE_REFRESH_TOKEN": ""}
+        upload_only = {"https://www.googleapis.com/auth/youtube.upload"}
+        with mock.patch.dict("os.environ", env):
+            with mock.patch.object(youtube_extras, "granted_scopes", return_value=upload_only):
+                self.assertIsNone(youtube_extras.manage_credentials())
+            with mock.patch.object(youtube_extras, "granted_scopes",
+                                   return_value=upload_only | {youtube_extras.MANAGE_SCOPE}):
+                self.assertEqual(youtube_extras.manage_credentials(), ("r", "c", "s"))
+
+    def test_manage_secret_wins_without_checking_upload_token(self):
+        env = {"YOUTUBE_MANAGE_REFRESH_TOKEN": "m", "YOUTUBE_CLIENT_ID": "c", "YOUTUBE_CLIENT_SECRET": "s"}
+        with mock.patch.dict("os.environ", env):
+            with mock.patch.object(youtube_extras, "granted_scopes") as scopes:
+                self.assertEqual(youtube_extras.manage_credentials()[0], "m")
+                scopes.assert_not_called()
 
     def test_api_errors_are_only_warnings(self):
         youtube = mock.Mock()
