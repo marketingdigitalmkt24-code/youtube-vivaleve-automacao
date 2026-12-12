@@ -330,7 +330,7 @@ def recipe_modifier(metadata: dict, research: dict | None = None) -> str:
 def build_seo_title(metadata: dict, research: dict | None = None) -> str:
     """Estilo dos vídeos que mais performam: nome em Title Case + emoji + gancho + marca.
 
-    Horizontal: '... 🍳 Receita Fácil e Rápida | VivaLeve' (intenção de busca).
+    Horizontal: '... 🍳 Com Ovos e Cebola | VivaLeve' (senão '... 🍳 Receita Fácil | VivaLeve').
     Short: '... 🍳 Com Ovos e Cebola | VivaLeve' (ingredientes que não estão no nome).
     """
     from title_style import catchy_title, same_dish_is_trending, viral_hook
@@ -362,7 +362,7 @@ def build_seo_tags(metadata: dict, suggestions: list[str] | None = None) -> list
     return build_tags([
         name, f"receita de {lower}", f"como fazer {lower}", f"{lower} fácil",
         *(suggestions or [])[:8],
-        "receita fácil", "receita prática", "receitas caseiras", "VivaLeve",
+        "receita fácil", "receita caseira", "receitas caseiras", "VivaLeve",
         *ingredients, "receitas saudáveis", "alimentação equilibrada",
     ], max_tags=20, channel="vivaleve")
 
@@ -600,6 +600,9 @@ def main() -> int:
             verify_uploaded_video(youtube, video_id, channel_id, privacy_status)
             print(f"YOUTUBE_{privacy_status.upper()}_UPLOAD_OK: {video_id}; ledger={marker_name}")
             if privacy_status == "public":
+                # Playlist temática + legenda pesquisável (opcional, nunca derruba o upload).
+                from youtube_extras import apply_extras
+                apply_extras(video_id, video, metadata, search_name)
                 upload_short(youtube, session, release, existing_names, metadata, video,
                              video_id, channel_id, tags)
 

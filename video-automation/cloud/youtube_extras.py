@@ -1,0 +1,148 @@
+"""Extras de SEO depois do upload: playlist temática e legenda (.srt) como faixa de legenda.
+
+Por que ajuda:
+  * Playlists com nome de busca ("Receitas de Salada Fácil") aparecem na busca do YouTube e do
+    Google e fazem o espectador assistir o próximo vídeo do canal (sessão mais longa).
+  * A legenda enviada como faixa (e não só gravada na imagem) é texto que o YouTube e o Google
+    leem: o nome do prato falado vira palavra-chave indexada.
+
+Exige o escopo ``youtube.force-ssl`` no refresh token. Os tokens atuais só têm upload +
+readonly, então tudo aqui fica desligado até ``YOUTUBE_MANAGE_SCOPE_GRANTED=true`` (depois de
+autorizar de novo com o escopo extra). Qualquer falha só gera aviso: nunca derruba o upload.
+"""
+from __future__ import annotations
+
+import os
+import re
+import unicodedata
+from pathlib import Path
+
+MANAGE_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl"
+
+# (regex no nome do prato, título da playlist, descrição) — primeira que casar vence.
+PLAYLISTS = [
+    (r"suco|vitamina|smoothie|shake|limonada|detox|ch[aá]\b|shot",
+     "Sucos, Vitaminas e Smoothies Fáceis | VivaLeve",
+     "Receitas de sucos naturais, vitaminas e smoothies fáceis de fazer em casa."),
+    (r"salada", "Receitas de Salada Fácil | VivaLeve",
+     "Saladas fáceis e coloridas para o almoço e o jantar: receitas caseiras do canal VivaLeve."),
+    (r"sopa|caldo|creme de", "Sopas e Caldos Caseiros | VivaLeve",
+     "Receitas de sopas e caldos caseiros fáceis para o dia a dia."),
+    (r"panqueca|tapioca|crepioca|omelete|ovos?\b|mingau|aveia|overnight|granola|bowl|p[aã]o|torrada|caf[eé]",
+     "Receitas para o Café da Manhã | VivaLeve",
+     "Ideias de café da manhã fáceis e rápidas: panquecas, tapiocas, omeletes, bowls e mais."),
+    (r"mousse|sorvete|pudim|doce|brigadeiro|bolo|cookie|biscoito|torta doce|sobremesa",
+     "Sobremesas Fáceis | VivaLeve",
+     "Receitas de sobremesas e doces caseiros fáceis de fazer."),
+    (r"wrap|sandu[ií]che|lanche|hamb[uú]rguer|espetinho|petisco|chips|snack",
+     "Lanches Fáceis e Rápidos | VivaLeve",
+     "Receitas de lanches caseiros fáceis e rápidos."),
+]
+DEFAULT_PLAYLIST = ("Almoço e Jantar Fácil | VivaLeve",
+                    "Receitas caseiras fáceis para o almoço e o jantar do dia a dia.")
+OPEN_RECIPE_PLAYLIST = ("Receitas Completas Grátis | VivaLeve",
+                        "Receitas completas com ingredientes e modo de preparo, de graça, no canal VivaLeve.")
+
+
+def enabled() -> bool:
+    return os.getenv("YOUTUBE_MANAGE_SCOPE_GRANTED", "").strip().lower() == "true"
+
+
+def _fold(text: str) -> str:
+    return unicodedata.normalize("NFKD", str(text)).encode("ascii", "ignore").decode().lower()
+
+
+def playlists_for(metadata: dict, recipe_name: str) -> list[tuple[str, str]]:
+    """Playlists do vídeo: a do tipo de prato e, para receita completa, a de receitas grátis."""
+    head = re.split(r"\s(?:com|de)\s", _fold(recipe_name), maxsplit=1)[0]
+    chosen = DEFAULT_PLAYLIST
+    for text in (head, _fold(recipe_name)):
+        match = next(((title, desc) for pattern, title, desc in PLAYLISTS if re.search(_fold(pattern), text)), None)
+        if match:
+            chosen = match
+            break
+    result = [chosen]
+    if metadata.get("content_type") == "open_recipe":
+        result.insert(0, OPEN_RECIPE_PLAYLIST)
+    return result
+
+
+def find_or_create_playlist(youtube, title: str, description: str) -> str:
+    page_token = None
+    while True:
+        response = youtube.playlists().list(part="snippet", mine=True, maxResults=50,
+                                            pageToken=page_token).execute()
+        for item in response.get("items", []):
+            if item.get("snippet", {}).get("title", "").strip() == title:
+                return item["id"]
+        page_token = response.get("nextPageToken")
+        if not page_token:
+            break
+    created = youtube.playlists().insert(part="snippet,status", body={
+        "snippet": {"title": title, "description": description, "defaultLanguage": "pt-BR"},
+        "status": {"privacyStatus": "public"},
+    }).execute()
+    print(f"YOUTUBE_PLAYLIST_CREATED: {created['id']} | {title}")
+    return created["id"]
+
+
+def add_to_playlists(youtube, video_id: str, metadata: dict, recipe_name: str) -> None:
+    for title, description in playlists_for(metadata, recipe_name):
+        try:
+            playlist_id = find_or_create_playlist(youtube, title, description)
+            youtube.playlistItems().insert(part="snippet", body={"snippet": {
+                "playlistId": playlist_id,
+                "resourceId": {"kind": "youtube#video", "videoId": video_id},
+                "position": 0,  # vídeo novo no topo da playlist
+            }}).execute()
+            print(f"YOUTUBE_PLAYLIST_ADDED: {video_id} -> {title}")
+        except Exception as exc:  # noqa: BLE001 - extra opcional
+            print(f"YOUTUBE_PLAYLIST_WARNING: {title}: {exc}")
+
+
+def upload_captions(youtube, video_id: str, srt: Path) -> None:
+    if not srt.is_file() or srt.stat().st_size == 0:
+        print(f"YOUTUBE_CAPTIONS_SKIPPED: {srt.name} não encontrado")
+        return
+    from googleapiclient.http import MediaFileUpload
+    try:
+        youtube.captions().insert(
+            part="snippet",
+            body={"snippet": {"videoId": video_id, "language": "pt-BR", "name": "Português",
+                              "isDraft": False}},
+            media_body=MediaFileUpload(str(srt), mimetype="application/octet-stream"),
+        ).execute()
+        print(f"YOUTUBE_CAPTIONS_SET: {video_id}")
+    except Exception as exc:  # noqa: BLE001 - extra opcional
+        print(f"YOUTUBE_CAPTIONS_WARNING: {video_id}: {exc}")
+
+
+def manage_client():
+    """Cliente com escopo force-ssl, ou None se o escopo não foi autorizado."""
+    if not enabled():
+        return None
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+    credentials = Credentials(
+        token=None,
+        refresh_token=os.getenv("YOUTUBE_MANAGE_REFRESH_TOKEN") or os.environ["YOUTUBE_REFRESH_TOKEN"],
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=os.environ["YOUTUBE_CLIENT_ID"],
+        client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],
+        scopes=[MANAGE_SCOPE],
+    )
+    return build("youtube", "v3", credentials=credentials, cache_discovery=False)
+
+
+def apply_extras(video_id: str, video: Path, metadata: dict, recipe_name: str) -> None:
+    """Playlist + legenda depois de um upload público. Nunca levanta exceção."""
+    try:
+        youtube = manage_client()
+    except Exception as exc:  # noqa: BLE001
+        print(f"YOUTUBE_EXTRAS_WARNING: cliente indisponível: {exc}")
+        return
+    if youtube is None:
+        print("YOUTUBE_EXTRAS_SKIPPED: defina YOUTUBE_MANAGE_SCOPE_GRANTED=true após autorizar o escopo youtube.force-ssl")
+        return
+    add_to_playlists(youtube, video_id, metadata, recipe_name)
+    upload_captions(youtube, video_id, video.with_suffix(".srt"))

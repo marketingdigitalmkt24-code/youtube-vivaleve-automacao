@@ -43,7 +43,9 @@ class TitleStyleTests(unittest.TestCase):
 
     def test_publisher_uses_format_specific_title(self):
         meta = {"title": "Omelete de atum com pimentão", "ingredient_names": ["ovos", "atum", "cebola"]}
-        self.assertIn("Receita Fácil", build_seo_title(meta))
+        # Horizontal também usa o padrão dos vencedores; "Receita Fácil" só sem ingrediente extra.
+        self.assertIn("Com Ovos e Cebola", build_seo_title(meta))
+        self.assertIn("Receita Fácil", build_seo_title({**meta, "ingredient_names": []}))
         self.assertIn("Com Ovos e Cebola", build_seo_title({**meta, "video_format": "vertical_9_16"}))
 
 
