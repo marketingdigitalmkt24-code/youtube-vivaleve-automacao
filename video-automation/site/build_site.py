@@ -35,6 +35,8 @@ EBOOK_URL = "https://viverleve.site/"
 CHANNEL_URL = "https://www.youtube.com/channel/UCY3xA7DHiiD-8gTeVAcWNgg?sub_confirmation=1"
 CHANNEL_ID = "UCY3xA7DHiiD-8gTeVAcWNgg"
 DEFAULT_BASE = "https://receitas.viverleve.site/"
+# Verificação do Google Search Console (propriedade https://receitas.viverleve.site).
+GOOGLE_SITE_VERIFICATION = "beT1ZbbRm_t2OeN6bof-4y6w-l4RurKpFu8fMcUfpTE"
 
 
 def fold(text: str) -> str:
@@ -132,6 +134,7 @@ def page(title: str, description: str, body: str, canonical: str, jsonld: list[d
     return f"""<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google-site-verification" content="{GOOGLE_SITE_VERIFICATION}">
 <title>{e(title)}</title><meta name="description" content="{e(description)}">
 <link rel="canonical" href="{e(canonical)}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(description)}">

@@ -30,6 +30,8 @@ class SiteTest(unittest.TestCase):
         self.assertTrue(recipe["recipeIngredient"] and recipe["recipeInstructions"])
         self.assertIn("utm_source=github_pages", html)
         self.assertIn("sitemap.xml", (out / "robots.txt").read_text())
+        home = (out / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<meta name="google-site-verification" content="beT1ZbbRm_t2OeN6bof-4y6w-l4RurKpFu8fMcUfpTE">', home)
 
     def test_matching_channel_video_is_embedded(self):
         video = {"id": "abc123", "title": "Pão de Queijo de Frigideira 🍞 Receita Completa | VivaLeve",
