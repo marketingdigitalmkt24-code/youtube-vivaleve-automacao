@@ -1,0 +1,51 @@
+name: VivaLeve — site de receitas (GitHub Pages)
+run-name: "Site de receitas — ${{ github.event_name }}"
+
+# Publica https://marketingdigitalmkt24-code.github.io/youtube-vivaleve-automacao/
+# (receitas completas com vídeo do canal, dados estruturados para o Google e botões do e-book).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "video-automation/site/**"
+      - "video-automation/config/open_recipes.json"
+      - ".github/workflows/vivaleve-site-pages.yml"
+  schedule:
+    - cron: "41 9 * * *"   # todo dia 06:41 (Brasília): embute os vídeos novos do canal
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: vivaleve-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install "requests>=2.31"
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Gerar o site
+        run: python video-automation/site/build_site.py --out _site --base-url "${{ steps.pages.outputs.base_url }}/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
