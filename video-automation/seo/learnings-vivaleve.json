@@ -1,153 +1,154 @@
 {
   "channel": "vivaleve",
-  "generated_at": "2026-12-11T05:50:33+00:00",
-  "videos_analyzed": 87,
+  "generated_at": "2026-12-12T02:11:57+00:00",
+  "videos_analyzed": 97,
   "boost_terms": {
-    "manha": 1.5,
     "cafe": 1.5,
-    "saudavel": 1.22,
-    "frutas": 0.956,
-    "beterraba": 0.954,
-    "leves": 0.887,
-    "bowl": 0.806,
+    "manha": 1.5,
+    "saudavel": 1.449,
+    "leves": 1.119,
+    "bowl": 1.014,
+    "beterraba": 1.01,
+    "frutas": 1.0,
+    "banana": 0.806,
+    "fitness": 0.756,
+    "ovos": 0.75,
     "smoothie": 0.75,
-    "desse": 0.718,
-    "jeito": 0.718,
-    "banana": 0.707,
-    "fitness": 0.688,
-    "fit": 0.632,
-    "pepino": 0.618,
-    "subway": 0.588,
-    "ralada": 0.586,
-    "quinoa": 0.585,
-    "mel": 0.559,
-    "atum": 0.534,
-    "cozida": 0.512,
-    "repolho": 0.503,
-    "aveia": 0.483,
-    "salada": 0.479,
-    "rapido": 0.424,
-    "leve": 0.405,
-    "almoco": 0.305,
-    "canela": 0.288,
-    "manga": 0.282,
-    "assada": 0.261,
-    "acebolado": 0.259,
-    "jantar": 0.225,
-    "alimentacao": 0.219,
-    "equilibrada": 0.219,
-    "colher": 0.215,
-    "cottage": 0.197,
-    "tapioca": 0.197,
-    "pimenta": 0.182,
-    "laranja": 0.157,
-    "praticas": 0.157
+    "quinoa": 0.68,
+    "pepino": 0.673,
+    "ralada": 0.625,
+    "subway": 0.616,
+    "mel": 0.614,
+    "cozida": 0.555,
+    "salada": 0.546,
+    "repolho": 0.543,
+    "atum": 0.514,
+    "aveia": 0.508,
+    "fit": 0.507,
+    "panqueca": 0.47,
+    "canela": 0.44,
+    "jeito": 0.423,
+    "desse": 0.423,
+    "almoco": 0.419,
+    "praticas": 0.395,
+    "equilibrada": 0.367,
+    "alimentacao": 0.367,
+    "assada": 0.344,
+    "jantar": 0.344,
+    "manga": 0.323,
+    "cottage": 0.307,
+    "tapioca": 0.307,
+    "pimenta": 0.252,
+    "rapido": 0.232,
+    "colher": 0.223,
+    "leve": 0.206,
+    "acebolado": 0.151
   },
   "weak_terms": {
-    "rapida": -1.0,
-    "xicara": -1.0,
-    "carne": -1.0,
-    "pimentao": -1.0,
-    "legumes": -1.0,
-    "forno": -1.0,
-    "limao": -1.0,
     "espinafre": -1.0,
+    "carne": -1.0,
+    "rapida": -1.0,
+    "pimentao": -1.0,
+    "xicara": -1.0,
+    "forno": -1.0,
+    "legumes": -1.0,
+    "limao": -1.0,
     "fruta": -1.0,
-    "brocolis": -0.89,
-    "suco": -0.742,
-    "agua": -0.694,
-    "congelada": -0.667,
-    "moida": -0.667,
-    "cha": -0.667,
-    "frigideira": -0.667,
-    "palmito": -0.667,
-    "vagem": -0.667,
-    "refogada": -0.667,
-    "couve": -0.667
+    "suco": -0.956,
+    "brocolis": -0.912,
+    "vagem": -0.833,
+    "creme": -0.833,
+    "couve": -0.833,
+    "frigideira": -0.833,
+    "airfryer": -0.833,
+    "cebola": -0.833,
+    "leite": -0.833,
+    "tomate": -0.756,
+    "caseiras": -0.684
   },
   "hook_scores": {
     "fácil": {
-      "videos": 29,
-      "views_per_day": 12.339
+      "videos": 32,
+      "views_per_day": 10.461
     },
     "simples": {
       "videos": 3,
-      "views_per_day": 10.479
+      "views_per_day": 9.303
     },
     "prática": {
       "videos": 6,
-      "views_per_day": 0.054
+      "views_per_day": 0.049
     }
   },
   "top_videos": [
     {
       "id": "6St5-UPN6C4",
       "title": "Smoothie Bowl de Açaí 🍓 Com Frutas, Chia e Granola | VivaLeve",
-      "views": 4299,
-      "views_per_day": 336.254,
+      "views": 4301,
+      "views_per_day": 315.48,
       "engagement": 0.0063
     },
     {
       "id": "iZozc3N31SM",
       "title": "Salada de Atum com Milho e Beterraba 🥗 Desse Jeito | VivaLeve",
       "views": 1076,
-      "views_per_day": 245.468,
+      "views_per_day": 205.671,
       "engagement": 0.0065
-    },
-    {
-      "id": "8U22dFowbGA",
-      "title": "Salada de Quinoa com Cenoura Ralada e Beterraba 🥗 Todo Mundo Ama | VivaLeve",
-      "views": 1009,
-      "views_per_day": 236.888,
-      "engagement": 0.004
     },
     {
       "id": "nVXCWiorDQM",
       "title": "Salada de Frango com Pepino e Manga 🥗 Desse Jeito | VivaLeve",
       "views": 1049,
-      "views_per_day": 235.914,
+      "views_per_day": 198.122,
       "engagement": 0.0038
+    },
+    {
+      "id": "8U22dFowbGA",
+      "title": "Salada de Quinoa com Cenoura Ralada e Beterraba 🥗 Todo Mundo Ama | VivaLeve",
+      "views": 1009,
+      "views_per_day": 197.549,
+      "engagement": 0.004
     },
     {
       "id": "ADyt_s-tVzg",
       "title": "Tapioca Proteica com Ovos e Cottage 🥚 Fácil e Rápida | VivaLeve",
       "views": 1742,
-      "views_per_day": 137.829,
+      "views_per_day": 129.161,
       "engagement": 0.0017
     },
     {
       "id": "yoWbuv3XKbI",
       "title": "Overnight Oats com Maçã e Chia 🍎 Café da Manhã | VivaLeve",
       "views": 1688,
-      "views_per_day": 125.099,
+      "views_per_day": 117.701,
       "engagement": 0.0095
     },
     {
       "id": "86VwVY_7zQs",
       "title": "Panqueca de Banana Fit | VivaLeve",
       "views": 1643,
-      "views_per_day": 124.066,
+      "views_per_day": 116.598,
       "engagement": 0.0073
     },
     {
       "id": "_6H0PgeYfwI",
       "title": "Bife Acebolado Leve com Chuchu e Berinjela 🥩 Desse Jeito | VivaLeve",
       "views": 427,
-      "views_per_day": 114.362,
+      "views_per_day": 93.192,
       "engagement": 0.0094
     },
     {
-      "id": "ZcDOs-DjCvo",
-      "title": "Shot Matinal de Cúrcuma 🥗 Desse Jeito | VivaLeve",
-      "views": 346,
-      "views_per_day": 100.466,
-      "engagement": 0.0029
+      "id": "3uJisf5hV_Y",
+      "title": "Batata Doce com Canela, Mel e Castanhas | VivaLeve",
+      "views": 1334,
+      "views_per_day": 88.15,
+      "engagement": 0.0045
     },
     {
       "id": "v2SAEI093DE",
       "title": "Omelete Verde Proteica 🥑 Café da Manhã Leve e Saboroso | VivaLeve",
       "views": 1277,
-      "views_per_day": 93.556,
+      "views_per_day": 88.082,
       "engagement": 0.0102
     }
   ],
@@ -225,100 +226,100 @@
   ],
   "recommendations": [
     "Títulos curtos (≤70) estão trazendo mais visualizações por dia.",
-    "Termos que puxam audiência (priorizados nas tags e na escolha de buscas): manha, cafe, saudavel, frutas, beterraba, leves, bowl, smoothie, desse, jeito.",
-    "Termos abaixo da média (perdem prioridade): rapida, xicara, carne, pimentao, legumes, forno, limao, espinafre.",
+    "Termos que puxam audiência (priorizados nas tags e na escolha de buscas): cafe, manha, saudavel, leves, bowl, beterraba, frutas, banana, fitness, ovos.",
+    "Termos abaixo da média (perdem prioridade): espinafre, carne, rapida, pimentao, xicara, forno, legumes, limao.",
     "Gancho de título com melhor resultado: “fácil”.",
-    "Termos em alta nos Shorts virais (priorizam a escolha de receitas): recipe, batata, doces, lanche, brigadeiro, masala, basico, anos, manual, jovem."
+    "Termos em alta nos Shorts virais (priorizam a escolha de receitas): camilabeatriz, receitasdeminuto, doces, lanche, brigadeiro, batata, recipe, manual, jovem, anos."
   ],
-  "median_views_per_day": 10.32,
-  "mean_views_per_day": 36.451,
+  "median_views_per_day": 6.327,
+  "mean_views_per_day": 29.301,
   "viral_terms": {
-    "recipe": 1.0,
-    "batata": 1.0,
+    "camilabeatriz": 1.0,
+    "receitasdeminuto": 1.0,
     "doces": 1.0,
     "lanche": 1.0,
     "brigadeiro": 1.0,
-    "masala": 1.0,
-    "basico": 1.0,
-    "anos": 1.0,
+    "batata": 1.0,
+    "recipe": 1.0,
     "manual": 1.0,
     "jovem": 1.0,
-    "receitasdeminuto": 1.0,
-    "camilabeatriz": 1.0,
+    "anos": 1.0,
+    "basico": 1.0,
     "leite": 1.0,
     "sobremesa": 1.0,
-    "spicy": 1.0
+    "food": 1.0,
+    "victorfoodsbrasil": 0.838
   },
   "viral_references": [
     {
       "title": "Cê come ou passa Macarrão com osso buco.. #receita #receitas #viral #fly #culinary",
-      "views": 2622113,
-      "views_per_day": 40087,
+      "views": 2636928,
+      "views_per_day": 39798,
       "hook_type": "social_proof",
       "url": "https://www.youtube.com/shorts/gaUUHjRg9SU"
     },
     {
+      "title": "Caldo de mandioca #caldo #receitas #viral #comida #receta",
+      "views": 2973530,
+      "views_per_day": 92741,
+      "hook_type": "social_proof",
+      "url": "https://www.youtube.com/shorts/kOWtR_oIg5E"
+    },
+    {
       "title": "MANUAL BÁSICO DO JOVEM DE 18 ANOS: CARNE MOÍDA 🥩✨",
-      "views": 3343496,
-      "views_per_day": 45577,
+      "views": 3361891,
+      "views_per_day": 45304,
       "hook_type": "direct_recipe",
       "url": "https://www.youtube.com/shorts/cyQEAFuDCGU"
     },
     {
       "title": "Picolé na caixinha de leite 🍓",
-      "views": 5041370,
-      "views_per_day": 142581,
+      "views": 5123942,
+      "views_per_day": 141521,
       "hook_type": "direct_recipe",
       "url": "https://www.youtube.com/shorts/v4O89cbgccs"
     },
     {
       "title": "MANUAL BASICO DO JOVEM DE 18 ANOS: BATATA 🍟🥔",
-      "views": 12069374,
-      "views_per_day": 154014,
+      "views": 12134566,
+      "views_per_day": 153188,
       "hook_type": "direct_recipe",
       "url": "https://www.youtube.com/shorts/Io1LCXfPUBk"
     },
     {
       "title": "MANUAL BÁSICO DO JOVEM DE 18 ANOS: BRIGADEIRO 🍫✨",
-      "views": 3835277,
-      "views_per_day": 77705,
+      "views": 3896942,
+      "views_per_day": 77620,
       "hook_type": "direct_recipe",
       "url": "https://www.youtube.com/shorts/IRhxldRyhbI"
     },
     {
       "title": "Faça para seus filhos no jantar: saudável e sem nenhum tipo de farinha!",
-      "views": 495180,
-      "views_per_day": 64462,
+      "views": 496689,
+      "views_per_day": 58229,
       "hook_type": "direct_recipe",
       "url": "https://www.youtube.com/shorts/u5yEsXEbE5k"
     },
     {
-      "title": "Batata bolinha crocante 🥔",
-      "views": 3072486,
-      "views_per_day": 42890,
-      "hook_type": "transformation",
-      "url": "https://www.youtube.com/shorts/V7Aw05M9D0Y"
-    },
-    {
       "title": "Beterraba desse jeito mudou minha opinião 🫜",
-      "views": 4519846,
-      "views_per_day": 65787,
+      "views": 4554701,
+      "views_per_day": 65486,
       "hook_type": "direct_recipe",
       "url": "https://www.youtube.com/shorts/T4KzP1zduY8"
     },
     {
       "title": "Cento e trinta vezes mais forte que o alho . #Receita #Saúde #fyp #viral #dicas #video",
-      "views": 2057274,
-      "views_per_day": 36559,
+      "views": 2063473,
+      "views_per_day": 36125,
       "hook_type": "social_proof",
       "url": "https://www.youtube.com/shorts/aKdR-nxWnhE"
     },
     {
-      "title": "BALA DE GOMA CASEIRA #bala #doce #receitafácil #receitaprática #cozinhacomhumor #receita #receitas",
-      "views": 3933049,
-      "views_per_day": 59309,
-      "hook_type": "speed",
-      "url": "https://www.youtube.com/shorts/OHEVCVnTdFI"
+      "title": "Fica bom demais 💅🏽 #receitas #sobremesarapida #doces",
+      "views": 7290665,
+      "views_per_day": 117207,
+      "hook_type": "direct_recipe",
+      "url": "https://www.youtube.com/shorts/__KD0YU4WU0"
     }
   ]
 }
