@@ -89,6 +89,10 @@ jobs:
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
       YOUTUBE_CHANNEL_ID: UCY3xA7DHiiD-8gTeVAcWNgg
+      # Playlists temáticas + legenda pesquisável: ligam sozinhos quando existir o segredo
+      # YOUTUBE_MANAGE_REFRESH_TOKEN (refresh token autorizado com o escopo youtube.force-ssl).
+      YOUTUBE_MANAGE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_MANAGE_REFRESH_TOKEN }}
+      YOUTUBE_MANAGE_SCOPE_GRANTED: ${{ secrets.YOUTUBE_MANAGE_REFRESH_TOKEN != '' && 'true' || 'false' }}
       VIVALEVE_SITE_URL: https://viverleve.site/?utm_source=youtube
       FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
       FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
