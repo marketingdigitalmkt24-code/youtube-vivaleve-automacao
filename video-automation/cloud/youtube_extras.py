@@ -6,10 +6,10 @@ Por que ajuda:
   * A legenda enviada como faixa (e não só gravada na imagem) é texto que o YouTube e o Google
     leem: o nome do prato falado vira palavra-chave indexada.
 
-Exige o escopo ``youtube.force-ssl`` no refresh token (segredo YOUTUBE_MANAGE_REFRESH_TOKEN, gerado
-só pelo navegador no OAuth Playground; ver docs/youtube-playlists-legendas.md). Os tokens atuais só têm upload +
-readonly, então tudo aqui fica desligado até ``YOUTUBE_MANAGE_SCOPE_GRANTED=true`` (depois de
-autorizar de novo com o escopo extra). Qualquer falha só gera aviso: nunca derruba o upload.
+Exige um token com o escopo ``youtube.force-ssl``: o segredo YOUTUBE_MANAGE_REFRESH_TOKEN (gerado só pelo
+navegador, ver docs/youtube-playlists-legendas.md) ou o próprio YOUTUBE_REFRESH_TOKEN, se já tiver o escopo
+(verificado na hora pela resposta do Google). Sem nenhum dos dois, fica desligado.
+Qualquer falha só gera aviso: nunca derruba o upload.
 """
 from __future__ import annotations
 
@@ -45,8 +45,38 @@ OPEN_RECIPE_PLAYLIST = ("Receitas Completas Grátis | VivaLeve",
                         "Receitas completas com ingredientes e modo de preparo, de graça, no canal VivaLeve.")
 
 
-def enabled() -> bool:
-    return os.getenv("YOUTUBE_MANAGE_SCOPE_GRANTED", "").strip().lower() == "true"
+# Escopos que permitem criar playlists e enviar legendas.
+MANAGE_SCOPES_OK = {MANAGE_SCOPE, "https://www.googleapis.com/auth/youtube",
+                    "https://www.googleapis.com/auth/youtubepartner"}
+
+
+def granted_scopes(refresh_token: str, client_id: str, client_secret: str) -> set[str]:
+    """Escopos que um refresh token realmente tem (a resposta do Google traz 'scope')."""
+    import requests
+    response = requests.post("https://oauth2.googleapis.com/token", data={
+        "client_id": client_id, "client_secret": client_secret,
+        "refresh_token": refresh_token, "grant_type": "refresh_token"}, timeout=20)
+    response.raise_for_status()
+    return set(str(response.json().get("scope", "")).split())
+
+
+def manage_credentials() -> tuple[str, str, str] | None:
+    """(refresh_token, client_id, client_secret) com permissão de playlists/legendas, ou None.
+
+    Usa o segredo próprio YOUTUBE_MANAGE_REFRESH_TOKEN; sem ele, verifica se o token do upload
+    (YOUTUBE_REFRESH_TOKEN) já tem um escopo que permite (assim nada precisa ser configurado).
+    """
+    manage = os.getenv("YOUTUBE_MANAGE_REFRESH_TOKEN", "").strip()
+    if manage:
+        return (manage, os.getenv("YOUTUBE_MANAGE_CLIENT_ID") or os.environ["YOUTUBE_CLIENT_ID"],
+                os.getenv("YOUTUBE_MANAGE_CLIENT_SECRET") or os.environ["YOUTUBE_CLIENT_SECRET"])
+    main = (os.getenv("YOUTUBE_REFRESH_TOKEN", "").strip(), os.getenv("YOUTUBE_CLIENT_ID", ""),
+            os.getenv("YOUTUBE_CLIENT_SECRET", ""))
+    if not all(main):
+        return None
+    scopes = granted_scopes(*main)
+    print("YOUTUBE_UPLOAD_TOKEN_SCOPES: " + " ".join(sorted(s.rsplit("/", 1)[-1] for s in scopes)))
+    return main if scopes & MANAGE_SCOPES_OK else None
 
 
 def _fold(text: str) -> str:
@@ -119,20 +149,16 @@ def upload_captions(youtube, video_id: str, srt: Path) -> None:
 
 
 def manage_client():
-    """Cliente com escopo force-ssl, ou None se o escopo não foi autorizado."""
-    if not enabled():
+    """Cliente com permissão de playlists/legendas, ou None se nenhum token tiver o escopo."""
+    found = manage_credentials()
+    if not found:
         return None
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
-    credentials = Credentials(
-        token=None,
-        refresh_token=os.getenv("YOUTUBE_MANAGE_REFRESH_TOKEN") or os.environ["YOUTUBE_REFRESH_TOKEN"],
-        token_uri="https://oauth2.googleapis.com/token",
-        # Cliente próprio (criado só pelo navegador, para o OAuth Playground) ou o cliente do upload.
-        client_id=os.getenv("YOUTUBE_MANAGE_CLIENT_ID") or os.environ["YOUTUBE_CLIENT_ID"],
-        client_secret=os.getenv("YOUTUBE_MANAGE_CLIENT_SECRET") or os.environ["YOUTUBE_CLIENT_SECRET"],
-        scopes=[MANAGE_SCOPE],
-    )
+    refresh_token, client_id, client_secret = found
+    credentials = Credentials(token=None, refresh_token=refresh_token,
+                              token_uri="https://oauth2.googleapis.com/token",
+                              client_id=client_id, client_secret=client_secret)
     return build("youtube", "v3", credentials=credentials, cache_discovery=False)
 
 
@@ -144,7 +170,7 @@ def apply_extras(video_id: str, video: Path, metadata: dict, recipe_name: str) -
         print(f"YOUTUBE_EXTRAS_WARNING: cliente indisponível: {exc}")
         return
     if youtube is None:
-        print("YOUTUBE_EXTRAS_SKIPPED: defina YOUTUBE_MANAGE_SCOPE_GRANTED=true após autorizar o escopo youtube.force-ssl")
+        print("YOUTUBE_EXTRAS_SKIPPED: nenhum token com escopo youtube.force-ssl (ver docs/youtube-playlists-legendas.md)")
         return
     add_to_playlists(youtube, video_id, metadata, recipe_name)
     upload_captions(youtube, video_id, video.with_suffix(".srt"))
@@ -154,7 +180,8 @@ def check_access() -> int:
     """Teste do workflow: lista playlists com o token novo (não cria nem altera nada)."""
     youtube = manage_client()
     if youtube is None:
-        print("YOUTUBE_MANAGE_CHECK_FAILED: segredo YOUTUBE_MANAGE_REFRESH_TOKEN ausente")
+        print("YOUTUBE_MANAGE_CHECK_FAILED: o token atual não tem permissão de playlists/legendas; "
+              "siga docs/youtube-playlists-legendas.md para criar YOUTUBE_MANAGE_REFRESH_TOKEN")
         return 1
     channel = youtube.channels().list(part="snippet", mine=True).execute().get("items", [])
     playlists = youtube.playlists().list(part="snippet", mine=True, maxResults=50).execute().get("items", [])
