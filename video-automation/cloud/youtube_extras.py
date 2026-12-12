@@ -6,7 +6,8 @@ Por que ajuda:
   * A legenda enviada como faixa (e não só gravada na imagem) é texto que o YouTube e o Google
     leem: o nome do prato falado vira palavra-chave indexada.
 
-Exige o escopo ``youtube.force-ssl`` no refresh token. Os tokens atuais só têm upload +
+Exige o escopo ``youtube.force-ssl`` no refresh token (segredo YOUTUBE_MANAGE_REFRESH_TOKEN, gerado
+só pelo navegador no OAuth Playground; ver docs/youtube-playlists-legendas.md). Os tokens atuais só têm upload +
 readonly, então tudo aqui fica desligado até ``YOUTUBE_MANAGE_SCOPE_GRANTED=true`` (depois de
 autorizar de novo com o escopo extra). Qualquer falha só gera aviso: nunca derruba o upload.
 """
@@ -127,8 +128,9 @@ def manage_client():
         token=None,
         refresh_token=os.getenv("YOUTUBE_MANAGE_REFRESH_TOKEN") or os.environ["YOUTUBE_REFRESH_TOKEN"],
         token_uri="https://oauth2.googleapis.com/token",
-        client_id=os.environ["YOUTUBE_CLIENT_ID"],
-        client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],
+        # Cliente próprio (criado só pelo navegador, para o OAuth Playground) ou o cliente do upload.
+        client_id=os.getenv("YOUTUBE_MANAGE_CLIENT_ID") or os.environ["YOUTUBE_CLIENT_ID"],
+        client_secret=os.getenv("YOUTUBE_MANAGE_CLIENT_SECRET") or os.environ["YOUTUBE_CLIENT_SECRET"],
         scopes=[MANAGE_SCOPE],
     )
     return build("youtube", "v3", credentials=credentials, cache_discovery=False)
@@ -146,3 +148,25 @@ def apply_extras(video_id: str, video: Path, metadata: dict, recipe_name: str) -
         return
     add_to_playlists(youtube, video_id, metadata, recipe_name)
     upload_captions(youtube, video_id, video.with_suffix(".srt"))
+
+
+def check_access() -> int:
+    """Teste do workflow: lista playlists com o token novo (não cria nem altera nada)."""
+    youtube = manage_client()
+    if youtube is None:
+        print("YOUTUBE_MANAGE_CHECK_FAILED: segredo YOUTUBE_MANAGE_REFRESH_TOKEN ausente")
+        return 1
+    channel = youtube.channels().list(part="snippet", mine=True).execute().get("items", [])
+    playlists = youtube.playlists().list(part="snippet", mine=True, maxResults=50).execute().get("items", [])
+    name = channel[0]["snippet"]["title"] if channel else "?"
+    channel_id = channel[0]["id"] if channel else "?"
+    print(f"YOUTUBE_MANAGE_CHECK_OK: canal {name} ({channel_id}) | {len(playlists)} playlists")
+    expected = os.getenv("YOUTUBE_CHANNEL_ID", "").strip()
+    if expected and channel_id != expected:
+        print(f"YOUTUBE_MANAGE_CHECK_FAILED: o token é de outro canal (esperado {expected})")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(check_access())

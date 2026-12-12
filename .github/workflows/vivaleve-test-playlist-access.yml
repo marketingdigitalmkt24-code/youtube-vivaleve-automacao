@@ -1,0 +1,32 @@
+name: VivaLeve — testar permissão de playlists e legendas
+run-name: "Testar permissão de playlists e legendas"
+
+# Botão "Run workflow": confere se o segredo YOUTUBE_MANAGE_REFRESH_TOKEN funciona.
+# Só lê (canal e playlists); não cria nem altera nada no YouTube.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_MANAGE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_MANAGE_REFRESH_TOKEN }}
+      YOUTUBE_MANAGE_CLIENT_ID: ${{ secrets.YOUTUBE_MANAGE_CLIENT_ID }}
+      YOUTUBE_MANAGE_CLIENT_SECRET: ${{ secrets.YOUTUBE_MANAGE_CLIENT_SECRET }}
+      YOUTUBE_MANAGE_SCOPE_GRANTED: ${{ secrets.YOUTUBE_MANAGE_REFRESH_TOKEN != '' && 'true' || 'false' }}
+      YOUTUBE_CHANNEL_ID: UCY3xA7DHiiD-8gTeVAcWNgg
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install google-api-python-client google-auth
+      - name: Testar o token
+        run: python video-automation/cloud/youtube_extras.py
