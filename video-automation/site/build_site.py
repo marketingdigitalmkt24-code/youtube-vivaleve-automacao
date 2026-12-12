@@ -34,7 +34,7 @@ SITE_NAME = "VivaLeve Receitas"
 EBOOK_URL = "https://viverleve.site/"
 CHANNEL_URL = "https://www.youtube.com/channel/UCY3xA7DHiiD-8gTeVAcWNgg?sub_confirmation=1"
 CHANNEL_ID = "UCY3xA7DHiiD-8gTeVAcWNgg"
-DEFAULT_BASE = "https://marketingdigitalmkt24-code.github.io/youtube-vivaleve-automacao/"
+DEFAULT_BASE = "https://receitas.viverleve.site/"
 
 
 def fold(text: str) -> str:
@@ -265,7 +265,8 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=Path("_site"))
     parser.add_argument("--base-url", default=os.getenv("SITE_BASE_URL") or DEFAULT_BASE)
     args = parser.parse_args()
-    base = args.base_url.rstrip("/") + "/"
+    # Links oficiais (canonical/sitemap) sempre em https, mesmo antes do "Enforce HTTPS" do Pages.
+    base = re.sub(r"^http://", "https://", args.base_url.strip()).rstrip("/") + "/"
     urls = build(args.out, base, fetch_channel_videos())
     print(f"SITE_BUILD_OK: {len(urls)} páginas em {args.out} ({base})")
     return 0
