@@ -139,6 +139,37 @@ def resolve_page_token(page_id: str, token: str) -> str:
                        "(ou falta a permissão pages_show_list/pages_manage_posts).")
 
 
+INSTAGRAM_PERMISSIONS = ("instagram_basic", "instagram_content_publish")
+
+
+def check_instagram(page_id: str, page_token: str, user_token: str) -> dict | None:
+    """Só leitura: Instagram profissional vinculado à Página e permissões do token."""
+    page = graph("GET", f"{page_id}?fields=instagram_business_account{{id,username,name}},"
+                         "connected_instagram_account{id,username}", page_token)
+    account = page.get("instagram_business_account") or page.get("connected_instagram_account")
+    if not account:
+        print("INSTAGRAM_NOT_LINKED: nenhuma conta profissional do Instagram vinculada à Página "
+              "(converta para Criador/Empresa e vincule em Página → Configurações → Contas vinculadas).")
+        return None
+    print(f"INSTAGRAM_LINKED: @{account.get('username')} (id {account.get('id')})")
+    try:
+        granted = {p["permission"] for p in graph("GET", "me/permissions", user_token).get("data", [])
+                   if p.get("status") == "granted"}
+        missing = [p for p in INSTAGRAM_PERMISSIONS if p not in granted]
+        if missing:
+            print("INSTAGRAM_PERMISSIONS_MISSING: " + ", ".join(missing))
+        else:
+            print("INSTAGRAM_PERMISSIONS_OK: " + ", ".join(INSTAGRAM_PERMISSIONS))
+    except Exception as exc:  # token de Página não lista permissões
+        print(f"INSTAGRAM_PERMISSIONS_UNKNOWN: {exc}")
+    try:
+        limit = graph("GET", f"{account['id']}/content_publishing_limit?fields=quota_usage,config", page_token)
+        print(f"INSTAGRAM_PUBLISH_ACCESS_OK: {limit.get('data')}")
+    except Exception as exc:
+        print(f"INSTAGRAM_PUBLISH_ACCESS_FAILED: {exc}")
+    return account
+
+
 def record(session, release, marker: str, payload: dict) -> None:
     upload_base = release["upload_url"].split("{", 1)[0]
     github_request(session, "POST", f"{upload_base}?name={quote(marker, safe='')}",
@@ -174,6 +205,10 @@ def main() -> int:
                 page_token = resolve_page_token(page_id, token)
                 page = graph("GET", f"{page_id}?fields=name", page_token)
                 print(f"FACEBOOK_TOKEN_OK: Página '{page.get('name')}' acessível para publicar.")
+                try:
+                    check_instagram(page_id, page_token, token)
+                except Exception as exc:
+                    print(f"INSTAGRAM_CHECK_FAILED: {exc}")
             except Exception as exc:
                 print(f"::warning::FACEBOOK_TOKEN_INVALID: {exc}")
                 print(f"FACEBOOK_TOKEN_INVALID: {exc}")
