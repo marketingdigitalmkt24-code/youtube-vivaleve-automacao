@@ -97,3 +97,33 @@ class HashtagTests(unittest.TestCase):
         self.assertEqual(dish_hashtag("Panqueca de aveia recheada com pepino e batata-doce"), "#PanquecaDeAveia")
         self.assertEqual(dish_hashtag("Frango cremoso com espinafre"), "#FrangoCremoso")
         self.assertLessEqual(len(dish_hashtag("Espinafre + alho + ovos")), 26)
+
+
+class StoryTests(unittest.TestCase):
+    def test_four_to_five_stories_spread_over_any_day_size(self):
+        from instagram_content import MAX_STORIES_PER_DAY, story_plan
+        cases = [(15, {1, 3, 4, 6, 7, 9, 10, 12, 13, 15}, {8}), (12, {1, 3, 4, 6, 7, 9, 10, 12}, {5}),
+                 (6, {1, 3, 4, 6}, {2}), (10, {1, 2, 4, 5, 7, 8, 10}, {6})]
+        for n, vertical, open_slots in cases:
+            plan = story_plan(n, vertical, open_slots)
+            self.assertTrue(4 <= len(plan) <= MAX_STORIES_PER_DAY, (n, plan))
+            self.assertEqual(sorted(k for k in plan.values() if k == "open"), ["open"])
+            self.assertIn("ebook", plan.values())
+            for slot, kind in plan.items():
+                if kind == "reel":
+                    self.assertIn(slot, vertical)
+
+    def test_story_image_is_9_16(self):
+        from PIL import Image
+        from instagram_content import story_image
+        with tempfile.TemporaryDirectory() as tmp:
+            for kind in ("open", "ebook"):
+                path = story_image(kind, "Bolinho de abobrinha assado", None, Path(tmp) / f"{kind}.jpg")
+                with Image.open(path) as img:
+                    self.assertEqual(img.size, (1080, 1920))
+
+    def test_story_markers_are_separate_from_posts(self):
+        from publish_instagram import story_marker_name
+        self.assertTrue(story_marker_name(META).startswith("instagram-story-uploaded-2026-12-20-slot-2"))
+        self.assertTrue(story_marker_name(META, test=True).startswith("instagram-story-test-"))
+        self.assertNotEqual(story_marker_name(META), instagram_marker_name(META))

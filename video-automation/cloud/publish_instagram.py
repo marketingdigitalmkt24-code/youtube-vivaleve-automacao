@@ -164,11 +164,12 @@ def image_container(ig: str, token: str, url: str, alt: str, **extra) -> str:
         return graph("POST", f"{ig}/media", token, data=data)["id"]
 
 
-def reels_container(ig: str, token: str, video: Path, caption: str) -> str:
-    created = graph("POST", f"{ig}/media", token, data={
+def reels_container(ig: str, token: str, video: Path, caption: str, story: bool = False) -> str:
+    """Reels (ou Story em vídeo) com envio direto do arquivo, sem URL pública."""
+    data = {"access_token": token, "media_type": "STORIES", "upload_type": "resumable"} if story else {
         "access_token": token, "media_type": "REELS", "upload_type": "resumable",
-        "caption": caption, "share_to_feed": "true", "thumb_offset": "1500",
-    })
+        "caption": caption, "share_to_feed": "true", "thumb_offset": "1500"}
+    created = graph("POST", f"{ig}/media", token, data=data)
     container = created["id"]
     upload_url = created.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{GRAPH_VERSION}/{container}"
     size = video.stat().st_size
@@ -180,6 +181,91 @@ def reels_container(ig: str, token: str, video: Path, caption: str) -> str:
     return container
 
 
+def story_marker_name(metadata: dict, test: bool = False) -> str:
+    name = instagram_marker_name(metadata, test=test)
+    return name.replace("instagram-test-", "instagram-story-test-", 1).replace(
+        "instagram-uploaded-", "instagram-story-uploaded-", 1)
+
+
+def publish_post(meta, fmt, images, reel, caption, page_id, token, ig, state, test, staged) -> None:
+    session, release, existing = state
+    marker = instagram_marker_name(meta, test=test)
+    if marker in existing:
+        print(f"INSTAGRAM_SKIP_DUPLICATE: {marker}")
+        return
+    if fmt == "reels":
+        container = reels_container(ig, token, reel, caption)
+    else:
+        urls = []
+        for image in images[:10]:  # carrossel aceita até 10
+            photo_id, url = staged_image_url(page_id, token, image)
+            staged.append(photo_id)
+            urls.append(url)
+        if fmt == "carousel":
+            children = [image_container(ig, token, url, alt_text(meta, i), is_carousel_item="true")
+                        for i, url in enumerate(urls)]
+            for child in children:
+                wait_container(child, token, timeout=180)
+            container = graph("POST", f"{ig}/media", token, data={
+                "access_token": token, "media_type": "CAROUSEL", "children": ",".join(children),
+                "caption": caption})["id"]
+        else:
+            container = image_container(ig, token, urls[0], alt_text(meta, 0), caption=caption)
+    wait_container(container, token)
+    media_id = graph("POST", f"{ig}/media_publish", token,
+                     data={"access_token": token, "creation_id": container})["id"]
+    link = f"https://www.instagram.com/{HANDLE.lstrip('@')}/"
+    try:
+        link = graph("GET", f"{media_id}?fields=permalink", token).get("permalink") or link
+    except Exception as exc:
+        print(f"INSTAGRAM_PERMALINK_WARNING: {exc}")
+    record(session, release, marker, {
+        "date": meta["date"], "slot": int(meta["slot"]), "recipe_id": meta["recipe_id"],
+        "instagram_id": ig, "media_id": media_id, "format": fmt, "url": link, "test": test,
+        "uploaded_at": datetime.now(timezone.utc).isoformat(), "github_run": os.getenv("GITHUB_RUN_ID", ""),
+    })
+    print(f"INSTAGRAM_UPLOAD_OK: {link} ; formato={fmt} ; ledger={marker}")
+
+
+def story_media(folder: Path, meta: dict) -> tuple[str, Path] | None:
+    """Story deste horário (só 4–5 horários por dia têm): vídeo do Reels ou arte 9:16."""
+    story = meta.get("instagram_story") or {}
+    video = folder / str(story.get("video") or "")
+    if story.get("video") and video.is_file():
+        return "video", video
+    image = folder / str(story.get("image") or "")
+    if story.get("image") and image.is_file():
+        return "image", image
+    return None
+
+
+def publish_story(meta, media, page_id, token, ig, state, test, staged) -> None:
+    session, release, existing = state
+    marker = story_marker_name(meta, test=test)
+    if marker in existing:
+        print(f"INSTAGRAM_STORY_SKIP_DUPLICATE: {marker}")
+        return
+    kind, path = media
+    if kind == "video":
+        container = reels_container(ig, token, path, "", story=True)
+    else:
+        photo_id, url = staged_image_url(page_id, token, path)
+        staged.append(photo_id)
+        container = graph("POST", f"{ig}/media", token, data={
+            "access_token": token, "media_type": "STORIES", "image_url": url})["id"]
+    wait_container(container, token)
+    media_id = graph("POST", f"{ig}/media_publish", token,
+                     data={"access_token": token, "creation_id": container})["id"]
+    record(session, release, marker, {
+        "date": meta["date"], "slot": int(meta["slot"]), "recipe_id": meta["recipe_id"],
+        "instagram_id": ig, "media_id": media_id, "story": (meta.get("instagram_story") or {}).get("kind"),
+        "media": kind, "test": test, "uploaded_at": datetime.now(timezone.utc).isoformat(),
+        "github_run": os.getenv("GITHUB_RUN_ID", ""),
+    })
+    print(f"INSTAGRAM_STORY_OK: {media_id} ; tipo={(meta.get('instagram_story') or {}).get('kind')} ; "
+          f"mídia={kind} ; ledger={marker}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--directory", type=Path, required=True)
@@ -187,6 +273,7 @@ def main() -> int:
     ap.add_argument("--slot", default=os.getenv("VIDEO_SLOT", ""))
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--test", action="store_true", help="Publicação de teste: registro instagram-test-, não ocupa horário")
+    ap.add_argument("--story-only", action="store_true", help="Teste: publica só o Story do horário")
     args = ap.parse_args()
 
     folder, meta = find_post(args.directory, args.date, args.slot)
@@ -198,13 +285,20 @@ def main() -> int:
         fmt = "image" if images else None
     if fmt == "carousel" and len(images) < 2:
         fmt = "image" if images else None
-    if not fmt:
+    story = story_media(folder, meta)
+    if args.story_only:
+        fmt = None
+    if not fmt and not story:
         print("INSTAGRAM_SKIPPED: nenhum conteúdo do Instagram gerado para este horário.")
         return 0
     meta = dict(meta, instagram_format=fmt)
-    caption = build_instagram_caption(meta)
-    print(f"INSTAGRAM_READY: formato={fmt} imagens={len(images)} reels={reel.name if fmt == 'reels' else '-'}")
-    print("INSTAGRAM_CAPTION_BEGIN\n" + caption + "\nINSTAGRAM_CAPTION_END")
+    caption = build_instagram_caption(meta) if fmt else ""
+    if fmt:
+        print(f"INSTAGRAM_READY: formato={fmt} imagens={len(images)} reels={reel.name if fmt == 'reels' else '-'}")
+        print("INSTAGRAM_CAPTION_BEGIN\n" + caption + "\nINSTAGRAM_CAPTION_END")
+    if story:
+        print(f"INSTAGRAM_STORY_READY: tipo={(meta.get('instagram_story') or {}).get('kind')} "
+              f"mídia={story[0]} arquivo={story[1].name}")
     page_id = os.getenv("FACEBOOK_PAGE_ID", "").strip()
     token = os.getenv("FACEBOOK_PAGE_TOKEN", "").strip()
     if args.dry_run:
@@ -219,59 +313,37 @@ def main() -> int:
         print("INSTAGRAM_SKIPPED: configure FACEBOOK_PAGE_ID e FACEBOOK_PAGE_TOKEN nos segredos do GitHub.")
         return 0
 
-    staged = []
+    staged, failed = [], False
     try:
         token = resolve_page_token(page_id, token)
         ig = instagram_account(page_id, token)
-        marker = instagram_marker_name(meta, test=args.test)
-        session, release, existing = youtube_release_state(meta)
-        if marker in existing:
-            print(f"INSTAGRAM_SKIP_DUPLICATE: {marker}")
-            return 0
-        if fmt == "reels":
-            container = reels_container(ig, token, reel, caption)
-        else:
-            urls = []
-            for image in images[:10]:  # carrossel aceita até 10
-                photo_id, url = staged_image_url(page_id, token, image)
-                staged.append(photo_id)
-                urls.append(url)
-            if fmt == "carousel":
-                children = [image_container(ig, token, url, alt_text(meta, i), is_carousel_item="true")
-                            for i, url in enumerate(urls)]
-                for child in children:
-                    wait_container(child, token, timeout=180)
-                container = graph("POST", f"{ig}/media", token, data={
-                    "access_token": token, "media_type": "CAROUSEL", "children": ",".join(children),
-                    "caption": caption})["id"]
-            else:
-                container = image_container(ig, token, urls[0], alt_text(meta, 0), caption=caption)
-        wait_container(container, token)
-        media_id = graph("POST", f"{ig}/media_publish", token,
-                         data={"access_token": token, "creation_id": container})["id"]
-        link = f"https://www.instagram.com/{HANDLE.lstrip('@')}/"
-        try:
-            link = graph("GET", f"{media_id}?fields=permalink", token).get("permalink") or link
-        except Exception as exc:
-            print(f"INSTAGRAM_PERMALINK_WARNING: {exc}")
-        record(session, release, marker, {
-            "date": meta["date"], "slot": int(meta["slot"]), "recipe_id": meta["recipe_id"],
-            "instagram_id": ig, "media_id": media_id, "format": fmt, "url": link, "test": args.test,
-            "uploaded_at": datetime.now(timezone.utc).isoformat(), "github_run": os.getenv("GITHUB_RUN_ID", ""),
-        })
-        print(f"INSTAGRAM_UPLOAD_OK: {link} ; formato={fmt} ; ledger={marker}")
+        state = youtube_release_state(meta)
+        # Post e Story são independentes: um falhar nunca impede o outro (nem YouTube/Facebook).
+        if fmt:
+            try:
+                publish_post(meta, fmt, images, reel, caption, page_id, token, ig, state, args.test, staged)
+            except Exception as exc:
+                failed = True
+                print(f"::warning::INSTAGRAM_UPLOAD_FAILED: {type(exc).__name__}: {exc}")
+                print(f"INSTAGRAM_UPLOAD_FAILED: {type(exc).__name__}: {exc}")
+        if story:
+            try:
+                publish_story(meta, story, page_id, token, ig, state, args.test, staged)
+            except Exception as exc:
+                failed = True
+                print(f"::warning::INSTAGRAM_STORY_FAILED: {type(exc).__name__}: {exc}")
+                print(f"INSTAGRAM_STORY_FAILED: {type(exc).__name__}: {exc}")
     except Exception as exc:
-        # Nunca derruba o YouTube nem o Facebook; o próximo horário tenta de novo.
+        failed = True
         print(f"::warning::INSTAGRAM_UPLOAD_FAILED: {type(exc).__name__}: {exc}")
         print(f"INSTAGRAM_UPLOAD_FAILED: {type(exc).__name__}: {exc}")
-        return 1 if args.test else 0
     finally:
         for photo_id in staged:  # fotos auxiliares (não publicadas) da Página
             try:
                 graph("DELETE", f"{photo_id}?access_token={token}", token)
             except Exception:
                 pass
-    return 0
+    return 1 if (failed and args.test) else 0
 
 
 if __name__ == "__main__":

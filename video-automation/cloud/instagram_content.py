@@ -151,3 +151,67 @@ def teaser_images(title: str, names: list[str], frames: list[Path], minutes: int
         _result_card(second, minutes, directory / "ig-3-resultado.jpg"),
         cta_card(directory / "ig-4-ebook.jpg"),
     ]
+
+
+# ----------------------------------------------------------------------------- Stories
+
+SW, SH = 1080, 1920
+STORY_REEL, STORY_OPEN, STORY_EBOOK = "reel", "open", "ebook"
+MAX_STORIES_PER_DAY = 5
+
+
+def story_plan(n_slots: int, vertical: set[int], open_slots: set[int]) -> dict[int, str]:
+    """4–5 Stories por dia, espalhados: Reels de manhã, no meio e à noite; receita completa;
+    arte de venda do e-book à tarde (num horário normal depois da receita completa)."""
+    verticals = sorted(n for n in vertical if 1 <= n <= n_slots)
+    opens = sorted(n for n in open_slots if 1 <= n <= n_slots)
+    horizontals = [n for n in range(1, n_slots + 1) if n not in vertical and n not in open_slots]
+    plan: dict[int, str] = {}
+    if verticals:
+        for n in (verticals[0], verticals[len(verticals) // 2], verticals[-1]):
+            plan[n] = STORY_REEL
+    for n in opens[:1]:
+        plan[n] = STORY_OPEN
+    after = [n for n in horizontals if not opens or n > opens[0]]
+    ebook_slot = (after or horizontals or [None])[0]
+    if ebook_slot is not None:
+        plan[ebook_slot] = STORY_EBOOK
+    return dict(sorted(plan.items())[:MAX_STORIES_PER_DAY])
+
+
+def _story_photo(frame: Path | None) -> Image.Image:
+    if frame and Path(frame).is_file():
+        with Image.open(frame) as src:
+            return ImageOps.fit(src.convert("RGB"), (SW, SH), Image.Resampling.LANCZOS)
+    return Image.new("RGB", (SW, SH), GREEN)
+
+
+def story_image(kind: str, title: str, frame: Path | None, path: Path) -> Path:
+    """Arte 1080x1920 com áreas livres em cima/embaixo (interface dos Stories)."""
+    img = _story_photo(frame).convert("RGBA")
+    layer = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
+    ImageDraw.Draw(layer).rectangle((0, 980, SW, SH), fill=DEEP + (225,))
+    img = Image.alpha_composite(img, layer).convert("RGB")
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((60, 230, 360, 300), radius=35, fill=GREEN)
+    d.text((95, 238), "VivaLeve", font=_bitter(44), fill=CREAM)
+    if kind == STORY_OPEN:
+        _pill(d, "RECEITA COMPLETA GRÁTIS", 1030, size=40)
+        y = 1150
+        for i, line in enumerate((_wrap(d, title.upper(), _bitter(80), 960) or [title])[:3]):
+            d.text((60, y), line, font=_bitter(80), fill=GOLD if i == 2 else CREAM)
+            y += 92
+        lines = ("Ingredientes e modo de preparo", "no post de hoje do perfil")
+    else:
+        y = 1040
+        for i, line in enumerate(("+1.000 RECEITAS", "NO E-BOOK", "VIVALEVE")):
+            d.text((60, y), line, font=_bitter(96), fill=GOLD if i == 0 else CREAM)
+            y += 108
+        lines = (f"Inclusive {title.lower()}"[:44], "com quantidades e passo a passo")
+    y += 30
+    for line in lines:
+        d.text((60, y), line, font=_poppins(42), fill=CREAM)
+        y += 60
+    _pill(d, "LINK NA BIO  " + HANDLE, y + 30, size=44)
+    img.save(path, "JPEG", quality=92)
+    return path
