@@ -66,11 +66,12 @@ def short_narration(recipe: dict, hook: str, platform: str = "youtube") -> str:
         f"{title}. {hook}",
         f"Fica pronto em {minutes} minutos!" if minutes else "Olha que delícia!",
         f"A receita completa, com {_details(ebook)}, está {offer(ebook)['spoken']}.",
-        ("Clique no link da descrição e conheça o e-book VivaLeve agora mesmo."
-         if platform == "facebook" else
-         "Visite o nosso canal VivaLeve e acesse o link do site para conhecer o e-book."),
-        "Salva esse vídeo e segue a página para mais receitas!" if platform == "facebook"
-        else "Salva esse vídeo e segue o canal para mais receitas!",
+        {"facebook": "Clique no link da descrição e conheça o e-book VivaLeve agora mesmo.",
+         "instagram": "O link do e-book VivaLeve está na bio do perfil. Corre lá!"}.get(
+            platform, "Visite o nosso canal VivaLeve e acesse o link do site para conhecer o e-book."),
+        {"facebook": "Salva esse vídeo e segue a página para mais receitas!",
+         "instagram": "Salva esse post e segue o perfil para mais receitas!"}.get(
+            platform, "Salva esse vídeo e segue o canal para mais receitas!"),
     ])
 
 
@@ -89,7 +90,7 @@ def selling_points(metadata: dict) -> list[str]:
 def lightning_narration(recipe: dict, platform: str = "youtube") -> str:
     """Short relâmpago (7–10 s): nome da receita, tempo e chamada em uma frase curta."""
     minutes = prep_minutes(recipe.get("time_and_calories"))
-    where = "link na descrição" if platform == "facebook" else "link no nosso canal"
+    where = {"facebook": "link na descrição", "instagram": "link na bio"}.get(platform, "link no nosso canal")
     middle = f" Pronto em {minutes} minutos!" if minutes else ""
     return f"{recipe['title']}!{middle} Receita completa no e-book, {where}."
 
