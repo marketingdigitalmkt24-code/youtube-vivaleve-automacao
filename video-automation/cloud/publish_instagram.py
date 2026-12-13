@@ -44,8 +44,19 @@ def instagram_marker_name(metadata: dict, test: bool = False) -> str:
     return name.replace("instagram-uploaded-", "instagram-test-", 1) if test else name
 
 
+def dish_hashtag(name: str) -> str:
+    """Hashtag curta do prato (núcleo do nome, até 3 palavras), nunca cortada no meio."""
+    head = re.split(r"\s+(?:com|rechead[ao]s?|de forma|no|na|ao|à)\s+|[+,(]", name.strip(), maxsplit=1,
+                    flags=re.IGNORECASE)[0]
+    words = head.split()[:3]
+    while words and words[-1].lower() in {"de", "da", "do", "e"}:
+        words.pop()
+    tag = hashtag(" ".join(words)) if words else ""
+    return tag if 2 < len(tag) <= 26 else ""
+
+
 def _hashtags(name: str, open_recipe: bool) -> str:
-    tags = [hashtag(name), "#ReceitasFaceis", "#ReceitaCaseira",
+    tags = [dish_hashtag(name), "#ReceitasFaceis", "#ReceitaCaseira",
             "#ReceitaCompleta" if open_recipe else "#ReceitaRapida", "#VivaLeve"]
     seen, out = set(), []
     for tag in tags:

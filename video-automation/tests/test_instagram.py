@@ -89,3 +89,11 @@ class WorkflowTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HashtagTests(unittest.TestCase):
+    def test_dish_hashtag_is_short_and_whole(self):
+        from publish_instagram import dish_hashtag
+        self.assertEqual(dish_hashtag("Panqueca de aveia recheada com pepino e batata-doce"), "#PanquecaDeAveia")
+        self.assertEqual(dish_hashtag("Frango cremoso com espinafre"), "#FrangoCremoso")
+        self.assertLessEqual(len(dish_hashtag("Espinafre + alho + ovos")), 26)
