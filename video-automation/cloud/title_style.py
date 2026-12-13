@@ -4,7 +4,9 @@ Modelo real do canal (4.256 views): "Smoothie Bowl de Açaí 🍓 Com Frutas, Ch
   * nome da receita em Title Case no início (palavra-chave da busca);
   * 1 emoji do prato;
   * Short: "Com <ingredientes que não estão no nome>" ou "Fácil e Rápida";
-  * horizontal: "Receita Fácil" (intenção de busca);
+  * horizontal: "Com <ingredientes>" e, sem espaço, "Receita Fácil". Os horizontais com
+    "Receita Fácil e Rápida" ficaram com 0 views no relatório de SEO (dez/2026) e "rápida"
+    é termo fraco, então o padrão dos vencedores (ingredientes) vem primeiro;
   * sem "prática/leve/saudável" (termos abaixo da média no relatório de SEO)
     e sem promessa de saúde.
 """
@@ -94,7 +96,9 @@ def catchy_title(name: str, ingredient_names: list[str] | None = None, vertical:
         middles = (by_hook + by_ingredients if hook_first else by_ingredients + by_hook) + \
                   [f" {emoji} Fácil e Rápida", f" {emoji}", ""]
     else:
-        middles = [f" {emoji} Receita Fácil e Rápida", f" {emoji} Receita Fácil", f" {emoji}", ""]
+        middles = ([f" {emoji} Com {_join(extras)}"] if extras else []) + \
+                  ([f" {emoji} Com {extras[0]}"] if len(extras) > 1 else []) + \
+                  [f" {emoji} Receita Fácil", f" {emoji}", ""]
     for middle in middles:
         if len(name + middle) <= visible:
             return f"{name}{middle}{suffix}"
