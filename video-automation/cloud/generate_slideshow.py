@@ -586,6 +586,29 @@ def render_facebook_variant(vertical, recipe, trend_references, clips, video, wo
         return None
 
 
+def instagram_story(slot, day_schedule, recipe, reel, clean_frames, folder, day_dir) -> dict | None:
+    """Story do horário (4–5 por dia, ver instagram_content.story_plan). Nunca derruba o vídeo."""
+    try:
+        from instagram_content import STORY_EBOOK, STORY_REEL, story_image, story_plan
+        kind = story_plan(len(day_schedule["times"]), set(day_schedule.get("vertical", set())),
+                          set(day_schedule.get("open", set()))).get(slot)
+        if not kind:
+            return None
+        if kind == STORY_REEL and reel is not None:
+            print(f"INSTAGRAM_STORY_PLANNED: tipo=reel vídeo={reel.name}", flush=True)
+            return {"kind": kind, "video": reel.name, "image": None}
+        if kind == STORY_REEL:
+            kind = STORY_EBOOK
+        folder.mkdir(parents=True, exist_ok=True)
+        frame = clean_frames[-1] if clean_frames else None
+        image = story_image(kind, recipe["title"], frame, folder / f"story-{kind}.jpg")
+        print(f"INSTAGRAM_STORY_PLANNED: tipo={kind} imagem={image.name}", flush=True)
+        return {"kind": kind, "video": None, "image": str(image.relative_to(day_dir))}
+    except Exception as exc:  # noqa: BLE001
+        print(f"INSTAGRAM_STORY_WARNING: {type(exc).__name__}: {exc}", flush=True)
+        return None
+
+
 def build_instagram_content(vertical, open_recipe, slot, day_schedule, recipe, trend_references, clips, video,
                             work, site, credits, clean_frames, ingredients, day_dir) -> dict:
     """Post do Instagram do horário: Reels, carrossel ou imagem única (intercalados). Nunca derruba o vídeo."""
@@ -611,9 +634,11 @@ def build_instagram_content(vertical, open_recipe, slot, day_schedule, recipe, t
                                    prep_minutes(recipe.get("time_and_calories")), folder, fmt)
         print(f"INSTAGRAM_CONTENT_CREATED: formato={fmt} imagens={len(images)}"
               f" reels={reel.name if reel else '-'}", flush=True)
+        story = instagram_story(slot, day_schedule, recipe, reel, clean_frames, folder, day_dir)
         return {"instagram_format": fmt,
                 "instagram_video": reel.name if reel else None,
-                "instagram_images": [str(f.relative_to(day_dir)) for f in images]}
+                "instagram_images": [str(f.relative_to(day_dir)) for f in images],
+                "instagram_story": story}
     except Exception as exc:  # noqa: BLE001 - o Instagram nunca impede o YouTube
         print(f"INSTAGRAM_CONTENT_WARNING: {type(exc).__name__}: {exc}", flush=True)
         return {}

@@ -62,6 +62,11 @@ on:
         required: false
         type: boolean
         default: false
+      instagram_story_only:
+        description: "Teste com instagram_only: publicar só o Story do horário no Instagram"
+        required: false
+        type: boolean
+        default: false
       source:
         description: "Origem do disparo (manual ou watchdog)"
         required: false
@@ -328,11 +333,13 @@ jobs:
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           INPUT_PUBLISH_PUBLIC: ${{ inputs.publish_public }}
           INPUT_INSTAGRAM_ONLY: ${{ inputs.instagram_only }}
+          INPUT_INSTAGRAM_STORY_ONLY: ${{ inputs.instagram_story_only }}
         run: |
           args=(--directory video-automation/output/cloud)
           if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
           if [[ "$VIDEO_SLOT" =~ ^([1-9]|1[0-9]|20)$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ "$INPUT_INSTAGRAM_STORY_ONLY" == "true" ]]; then args+=(--story-only); fi
             if [[ "$INPUT_INSTAGRAM_ONLY" == "true" && "$INPUT_DRY_RUN" != "true" ]]; then
               args+=(--test)
             elif [[ "$INPUT_DRY_RUN" == "true" || "$INPUT_PUBLISH_PUBLIC" != "true" ]]; then
