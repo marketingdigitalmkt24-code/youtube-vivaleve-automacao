@@ -360,12 +360,13 @@ def vertical_cta(site: str, path: Path, target: str = "youtube") -> Path:
     w = d.textbbox((0, 0), sub, font=f2)[2]
     d.text(((VW - w) / 2, top + 326), sub, font=f2, fill=CREAM)
     f3 = _poppins(46)
-    pill = "CLIQUE NO LINK" if target == "facebook" else "VISITE NOSSO CANAL"
+    pill = {"facebook": "CLIQUE NO LINK", "instagram": "LINK NA BIO"}.get(target, "VISITE NOSSO CANAL")
     w3 = d.textbbox((0, 0), pill, font=f3)[2]
     d.rounded_rectangle(((VW - w3) / 2 - 36, top + 400, (VW + w3) / 2 + 36, top + 486), radius=43, fill=GOLD)
     d.text(((VW - w3) / 2, top + 412), pill, font=f3, fill=DEEP)
     f4 = _poppins(40)
-    line = "da descrição e conheça o e-book" if target == "facebook" else "e acesse o link do site"
+    line = {"facebook": "da descrição e conheça o e-book",
+            "instagram": "do perfil e conheça o e-book"}.get(target, "e acesse o link do site")
     w4 = d.textbbox((0, 0), line, font=f4)[2]
     d.text(((VW - w4) / 2, top + 508), line, font=f4, fill=CREAM)
     f5 = _poppins(36)

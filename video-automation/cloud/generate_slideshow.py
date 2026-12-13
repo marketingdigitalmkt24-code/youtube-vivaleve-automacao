@@ -548,39 +548,75 @@ def order_clips_for_short(clips: list, credits: list[dict]) -> tuple[list, list[
     return [c for c, _ in pairs], [k for _, k in pairs]
 
 
-def render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site, credits=None):
-    """Versão do Short para o Facebook: narração e cartela finais pedem "clique no link da descrição".
+def render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site, credits=None,
+                            target="facebook"):
+    """Versão do Short para outra rede: a chamada final muda conforme o destino.
 
-    O vídeo horizontal já diz "toque no link da descrição" e serve para as duas redes.
+    Facebook: "clique no link da descrição". Instagram (Reels): "link na bio".
+    O vídeo horizontal já diz "toque no link da descrição" e serve para o Facebook.
     Falha aqui nunca impede o vídeo do YouTube.
     """
     if not vertical:
         return None
+    label = target.upper()
     try:
-        out = video.with_name(video.stem + "-facebook.mp4")
-        audio = work / "narration-facebook.mp3"
+        out = video.with_name(f"{video.stem}-{target}.mp4")
+        audio = work / f"narration-{target}.mp3"
         subtitles = out.with_suffix(".srt")
         lightning = short_style() == "relampago" and not any(
             c.get("kind") == "original_motion_scene" for c in (credits or []))
         if lightning:
             from sales_copy import lightning_narration
-            text = lightning_narration(recipe, "facebook")
+            text = lightning_narration(recipe, target)
         else:
-            text = build_short_narration(recipe, trend_references, "facebook")
+            text = build_short_narration(recipe, trend_references, target)
         asyncio.run(synthesize(text, audio, subtitles))
         duration = float(subprocess.run(
             ["ffprobe", "-v", "error", "-show_entries", "format=duration",
              "-of", "default=noprint_wrappers=1:nokey=1", str(audio)],
             capture_output=True, text=True, check=True).stdout.strip())
-        overlays = [] if lightning else build_vertical_overlays(recipe, duration, work / "preview-facebook",
-                                                                site=site, target="facebook")
+        overlays = [] if lightning else build_vertical_overlays(recipe, duration, work / f"preview-{target}",
+                                                                site=site, target=target)
         render_video_clips(clips, audio, out, duration, subtitles, overlays=overlays, size=(1080, 1920),
                            subtitle_style=VERTICAL_SUBTITLE_STYLE)
-        print(f"FACEBOOK_VARIANT_CREATED: {out.name} ({duration:.1f}s)", flush=True)
+        print(f"{label}_VARIANT_CREATED: {out.name} ({duration:.1f}s)", flush=True)
         return out
     except Exception as exc:
-        print(f"FACEBOOK_VARIANT_WARNING: {type(exc).__name__}: {exc}", flush=True)
+        print(f"{label}_VARIANT_WARNING: {type(exc).__name__}: {exc}", flush=True)
         return None
+
+
+def build_instagram_content(vertical, open_recipe, slot, day_schedule, recipe, trend_references, clips, video,
+                            work, site, credits, clean_frames, ingredients, day_dir) -> dict:
+    """Post do Instagram do horário: Reels, carrossel ou imagem única (intercalados). Nunca derruba o vídeo."""
+    try:
+        from instagram_content import CAROUSEL, REELS, instagram_format, teaser_images
+        from sales_copy import prep_minutes
+        horizontal = [n for n in range(1, len(day_schedule["times"]) + 1)
+                      if n not in day_schedule.get("vertical", set()) and n not in day_schedule.get("open", set())]
+        fmt = instagram_format(vertical, open_recipe, slot, horizontal)
+        folder = day_dir / f"{slot:02d}-{recipe['id']}-instagram"
+        images, reel = [], None
+        if fmt == REELS:
+            reel = render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site, credits,
+                                           target="instagram")
+            if reel is None:
+                fmt = "image"
+        if open_recipe:
+            from open_recipe_cards import facebook_images as build_open_images
+            images = build_open_images(recipe, clean_frames[-1] if clean_frames else None, folder, site,
+                                       cta_line="Link na bio: @ebook.vivaleve", prefix="ig")
+        elif fmt != REELS:
+            images = teaser_images(recipe["title"], ingredient_names(ingredients, limit=7), clean_frames,
+                                   prep_minutes(recipe.get("time_and_calories")), folder, fmt)
+        print(f"INSTAGRAM_CONTENT_CREATED: formato={fmt} imagens={len(images)}"
+              f" reels={reel.name if reel else '-'}", flush=True)
+        return {"instagram_format": fmt,
+                "instagram_video": reel.name if reel else None,
+                "instagram_images": [str(f.relative_to(day_dir)) for f in images]}
+    except Exception as exc:  # noqa: BLE001 - o Instagram nunca impede o YouTube
+        print(f"INSTAGRAM_CONTENT_WARNING: {type(exc).__name__}: {exc}", flush=True)
+        return {}
 
 
 def extract_clean_frames(clips: list[Path], directory: Path, per_clip: int = 3) -> list[Path]:
@@ -881,6 +917,9 @@ def main():
     facebook_video = render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site,
                                              video_credits) \
         if os.getenv("FACEBOOK_VARIANT", "").lower() == "true" else None
+    instagram = build_instagram_content(vertical, open_recipe, slot, day_schedule, recipe, trend_references,
+                                        clips, video, work, site, video_credits, clean_frames, ingredients,
+                                        day_dir) if os.getenv("INSTAGRAM_VARIANT", "").lower() == "true" else {}
     (day_dir / f"{slot:02d}-{recipe['id']}.json").write_text(
         json.dumps({"date": local_date.isoformat(), "slot": slot, "recipe_id": recipe["id"],
                     "title": recipe["title"], "primary_keyword": recipe["title"], "spoken_keyword": recipe["title"], "voice": VOICE, "video": video.name,
@@ -898,6 +937,7 @@ def main():
                     "step_verbs": step_verbs(recipe.get("preparation", "")),
                     "thumbnail_frames": [str(f.relative_to(day_dir)) for f in clean_frames],
                     "facebook_video": facebook_video.name if facebook_video else video.name,
+                    **instagram,
                     "video_credits": video_credits,
                     "captions": subtitles.name,
                     "captions_synced": True,

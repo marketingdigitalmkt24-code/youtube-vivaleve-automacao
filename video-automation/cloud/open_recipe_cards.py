@@ -110,7 +110,8 @@ def _fb_list(title: str, label: str, rows: list[str], path: Path, numbered: bool
     return path
 
 
-def facebook_images(recipe: dict, cover_frame: Path | None, directory: Path, site: str = "") -> list[Path]:
+def facebook_images(recipe: dict, cover_frame: Path | None, directory: Path, site: str = "",
+                    cta_line: str = "Clique no link do post", prefix: str = "fb") -> list[Path]:
     """Carrossel: capa (foto do prato), ingredientes, modo de preparo (1–2 imagens) e e-book."""
     directory.mkdir(parents=True, exist_ok=True)
     title = str(recipe.get("title", ""))
@@ -131,13 +132,13 @@ def facebook_images(recipe: dict, cover_frame: Path | None, directory: Path, sit
         y += 88
     d.rounded_rectangle((60, FH - 150, 640, FH - 80), radius=35, fill=GOLD)
     d.text((88, FH - 140), "RECEITA COMPLETA »", font=_poppins(40), fill=DEEP)
-    out.append(directory / "fb-1-capa.jpg")
+    out.append(directory / f"{prefix}-1-capa.jpg")
     cover.save(out[-1], "JPEG", quality=90)
-    out.append(_fb_list(title, "INGREDIENTES", list(recipe.get("ingredients") or []), directory / "fb-2-ingredientes.jpg", False))
+    out.append(_fb_list(title, "INGREDIENTES", list(recipe.get("ingredients") or []), directory / f"{prefix}-2-ingredientes.jpg", False))
     steps = list(recipe.get("steps") or [])
     for n, group in enumerate(_chunks(steps, 5), start=1):
         label = "MODO DE PREPARO" if len(steps) <= 5 else f"MODO DE PREPARO {n}/{len(_chunks(steps, 5))}"
-        out.append(_fb_list(title, label, group, directory / f"fb-3-preparo-{n}.jpg", True))
+        out.append(_fb_list(title, label, group, directory / f"{prefix}-3-preparo-{n}.jpg", True))
     img, d = _fb_canvas(GREEN)
     domain = re.sub(r"^https?://(www\.)?", "", site or "").split("/")[0].split("?")[0] or "viverleve.site"
     y = 300
@@ -147,10 +148,10 @@ def facebook_images(recipe: dict, cover_frame: Path | None, directory: Path, sit
         d.text(((FW - w) / 2, y), line, font=fb, fill=GOLD if i == 2 else CREAM)
         y += 112
     f2 = _poppins(44)
-    for line in ("Clique no link do post", domain):
+    for line in (cta_line, domain):
         w = d.textbbox((0, 0), line, font=f2)[2]
         d.text(((FW - w) / 2, y + 60), line, font=f2, fill=CREAM)
         y += 70
-    out.append(directory / "fb-4-ebook.jpg")
+    out.append(directory / f"{prefix}-4-ebook.jpg")
     img.save(out[-1], "JPEG", quality=90)
     return out
