@@ -173,7 +173,17 @@ def apply_extras(video_id: str, video: Path, metadata: dict, recipe_name: str) -
         print("YOUTUBE_EXTRAS_SKIPPED: nenhum token com escopo youtube.force-ssl (ver docs/youtube-playlists-legendas.md)")
         return
     add_to_playlists(youtube, video_id, metadata, recipe_name)
-    upload_captions(youtube, video_id, video.with_suffix(".srt"))
+    # A faixa de legenda custa 400 unidades da cota diária (10.000) do YouTube. Com 12–15
+    # vídeos/dia ela esgotava a cota antes dos últimos horários (12/12/2026), então vai só nos
+    # vídeos normais, que dependem de busca; os Shorts relâmpago já têm a legenda no vídeo.
+    if captions_worth_quota(metadata):
+        upload_captions(youtube, video_id, video.with_suffix(".srt"))
+    else:
+        print(f"YOUTUBE_CAPTIONS_SKIPPED: {video_id} é Short (legenda já no vídeo; poupa 400 unidades de cota)")
+
+
+def captions_worth_quota(metadata: dict) -> bool:
+    return metadata.get("video_format") != "vertical_9_16"
 
 
 def check_access() -> int:

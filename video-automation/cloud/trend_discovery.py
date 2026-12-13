@@ -5,7 +5,9 @@ The module only reads public metadata. It never downloads or republishes other c
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import json
 import os
+from pathlib import Path
 import re
 import unicodedata
 
@@ -53,7 +55,41 @@ def _request(session, url, **kwargs):
 BROAD_QUERIES = ["receitas faceis", "receitas saudaveis", "receita viral"]
 
 
-def discover_trending_shorts(recipe, max_results=12, all_broad=False):
+LEARNINGS = Path(__file__).resolve().parents[1] / "seo" / "learnings-vivaleve.json"
+SAVED_POOL_MAX_AGE_HOURS = 36
+
+
+def saved_viral_references(recipe, ingredients, now=None, path=LEARNINGS):
+    """Virais gravados pela revisão diária de SEO (seo-review.yml), sem gastar cota.
+
+    Cada busca ao vivo custa ~200 unidades por vídeo; com 12–15 vídeos/dia isso esgotava a cota
+    diária do YouTube antes dos últimos horários. A revisão de SEO já pesquisa os termos amplos
+    uma vez por dia, então os vídeos reaproveitam essa lista enquanto ela tiver menos de 36 h.
+    """
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        generated = datetime.fromisoformat(str(data["generated_at"]).replace("Z", "+00:00"))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    now = now or datetime.now(timezone.utc)
+    if generated.tzinfo is None:
+        generated = generated.replace(tzinfo=timezone.utc)
+    if (now - generated) > timedelta(hours=SAVED_POOL_MAX_AGE_HOURS):
+        return None
+    references = []
+    for ref in data.get("viral_references") or []:
+        if not isinstance(ref, dict) or not ref.get("title"):
+            continue
+        title_terms = set(re.findall(r"[a-z]+", _norm(ref["title"])))
+        row = dict(ref)
+        row["matched_recipe_terms"] = sorted(term for term in set(ingredients) if term in title_terms)
+        row.setdefault("hook_type", _hook_type(ref["title"]))
+        row["source"] = "seo_review_daily_pool"
+        references.append(row)
+    return references or None
+
+
+def discover_trending_shorts(recipe, max_results=12, all_broad=False, use_saved=True):
     """Return a cross-channel sample of proven Shorts, including outlier and velocity signals."""
     client_id = os.getenv("YOUTUBE_CLIENT_ID", "").strip()
     client_secret = os.getenv("YOUTUBE_CLIENT_SECRET", "").strip()
@@ -79,6 +115,12 @@ def discover_trending_shorts(recipe, max_results=12, all_broad=False):
                            if len(word) > 3 and word not in STOP)
     ingredients = list(dict.fromkeys(ingredients))
     recipe_title = str(recipe.get("title", ""))
+    if use_saved and not all_broad:
+        saved = saved_viral_references(recipe, ingredients)
+        if saved:
+            print(f"TREND_DISCOVERY_SAVED_POOL: {len(saved)} virais da revisão de SEO do dia "
+                  "(sem busca ao vivo; poupa cota do YouTube)", flush=True)
+            return saved[:max_results]
 
     # Broad discovery prevents a narrow recipe query from missing breakout formats in food.
     # Cada busca custa 100 unidades da cota do YouTube: por vídeo, 1 termo amplo (alternando
