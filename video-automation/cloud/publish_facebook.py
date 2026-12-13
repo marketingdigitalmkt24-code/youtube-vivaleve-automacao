@@ -147,6 +147,12 @@ def check_instagram(page_id: str, page_token: str, user_token: str) -> dict | No
     page = graph("GET", f"{page_id}?fields=instagram_business_account{{id,username,name}},"
                          "connected_instagram_account{id,username}", page_token)
     account = page.get("instagram_business_account") or page.get("connected_instagram_account")
+    try:
+        granted = sorted(p["permission"] for p in graph("GET", "me/permissions", user_token).get("data", [])
+                         if p.get("status") == "granted")
+        print("TOKEN_PERMISSIONS: " + ", ".join(granted))
+    except Exception as exc:
+        print(f"TOKEN_PERMISSIONS_UNKNOWN: {exc}")
     if not account:
         print("INSTAGRAM_NOT_LINKED: nenhuma conta profissional do Instagram vinculada à Página "
               "(converta para Criador/Empresa e vincule em Página → Configurações → Contas vinculadas).")
