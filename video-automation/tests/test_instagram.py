@@ -1,4 +1,4 @@
-"""Instagram @ebook.vivaleve: formatos intercalados, legenda com SEO/venda e passo do workflow."""
+"""Instagram @ebook.com.receitas: formatos intercalados, legenda com SEO/venda e passo do workflow."""
 import re
 import sys
 import tempfile
@@ -36,7 +36,7 @@ class CaptionTests(unittest.TestCase):
         first = caption.splitlines()[0].lower()
         self.assertIn("frango", first)
         self.assertNotIn("| vivaleve", first)
-        self.assertIn("link na bio @ebook.vivaleve", caption.lower())
+        self.assertIn("link na bio @ebook.com.receitas", caption.lower())
         self.assertIn("salve", caption.lower())
         self.assertNotRegex(caption, r"https?://")
         self.assertLessEqual(len(re.findall(r"#\w+", caption)), 5)
@@ -127,3 +127,24 @@ class StoryTests(unittest.TestCase):
         self.assertTrue(story_marker_name(META).startswith("instagram-story-uploaded-2026-12-20-slot-2"))
         self.assertTrue(story_marker_name(META, test=True).startswith("instagram-story-test-"))
         self.assertNotEqual(story_marker_name(META), instagram_marker_name(META))
+
+
+class InstagramLinkTests(unittest.TestCase):
+    def test_youtube_and_facebook_descriptions_link_the_instagram_profile(self):
+        from publish_facebook import build_facebook_description, build_facebook_open_post
+        from publish_youtube_private import build_description, build_short_description
+        url = "https://www.instagram.com/ebook.com.receitas/"
+        vertical = dict(META, video_format="vertical_9_16")
+        open_meta = dict(META, content_type="open_recipe", recipe_id="open-001",
+                         ingredients=["1 ovo"], steps=["Misture."], yield_="1 porção")
+        for text in (build_description(META), build_short_description(vertical),
+                     build_description(open_meta), build_facebook_description(META),
+                     build_facebook_open_post(open_meta)):
+            self.assertIn(url, text)
+            self.assertIn("@ebook.com.receitas", text)
+
+    def test_instagram_assets_use_current_handle(self):
+        from instagram_content import HANDLE
+        self.assertEqual(HANDLE, "@ebook.com.receitas")
+        self.assertIn("@ebook.com.receitas", build_instagram_caption(META))
+        self.assertNotIn("@ebook.vivaleve", build_instagram_caption(META))

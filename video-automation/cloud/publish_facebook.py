@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "affiliate"))
 from publish_youtube_private import (build_seo_title, recipe_search_name, sanitize_public_description,  # noqa: E402
                                      youtube_marker_name, youtube_release_state)
 from archive_github_release import request as github_request  # noqa: E402
-from sales_copy import selling_points  # noqa: E402
+from sales_copy import instagram_follow_line, selling_points  # noqa: E402
 from youtube_agent_research import hashtag, hashtags_line  # noqa: E402
 
 GRAPH_VERSION = os.getenv("FACEBOOK_GRAPH_VERSION", "v23.0").strip() or "v23.0"
@@ -58,6 +58,8 @@ def build_facebook_description(metadata: dict) -> str:
         "",
         "Salve este vídeo e siga a página VivaLeve para receber uma receita nova todos os dias.",
         "",
+        instagram_follow_line(),
+        "",
         hashtags_line([hashtag(name), "#ReceitasFaceis", "#VivaLeve", "#ReceitaCaseira"], limit=4),
     ]
     return sanitize_public_description("\n".join(parts))
@@ -78,6 +80,8 @@ def build_facebook_open_post(metadata: dict) -> str:
         FACEBOOK_SITE_URL,
         "",
         "Salve este post e siga a página VivaLeve para receber uma receita nova todos os dias.",
+        "",
+        instagram_follow_line(),
         "",
         hashtags_line([hashtag(name), "#ReceitasFaceis", "#VivaLeve", "#ReceitaCompleta"], limit=4),
     ]

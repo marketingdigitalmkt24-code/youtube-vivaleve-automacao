@@ -1,4 +1,4 @@
-"""Conteúdo do Instagram (@ebook.vivaleve): formato do post de cada horário e imagens 4:5.
+"""Conteúdo do Instagram (@ebook.com.receitas): formato do post de cada horário e imagens 4:5.
 
 Formatos intercalados ao longo do dia (cada horário do canal vira 1 post):
 * Short (vertical) → Reels com a versão "-instagram.mp4" ("link na bio").
@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageOps
 from vivaleve_thumbnail_style import CREAM, DEEP, GOLD, GREEN, _bitter, _poppins, _wrap
 
 IW, IH = 1080, 1350
-HANDLE = "@ebook.vivaleve"
+from sales_copy import INSTAGRAM_HANDLE as HANDLE  # noqa: E402
 REELS, CAROUSEL, IMAGE = "reels", "carousel", "image"
 
 
