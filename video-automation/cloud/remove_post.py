@@ -59,11 +59,20 @@ def delete_youtube(video_id: str) -> bool:
     return False
 
 
+def graph_delete(object_id: str, token: str) -> None:
+    response = requests.delete(f"https://graph.facebook.com/{GRAPH_VERSION}/{object_id}",
+                               params={"access_token": token}, timeout=60)
+    data = response.json() if response.content else {}
+    if response.status_code >= 400 or "error" in data or data.get("success") is False:
+        error = data.get("error", data)
+        raise RuntimeError(f"HTTP {response.status_code}: {error.get('message', error) if isinstance(error, dict) else error}")
+
+
 def delete_facebook(video_id: str, page_token: str) -> bool:
     if not video_id.isdigit():
         raise SystemExit(f"ID do Facebook inválido: {video_id!r}")
     try:
-        graph("DELETE", video_id, page_token, params={"access_token": page_token})
+        graph_delete(video_id, page_token)
         print(f"FACEBOOK_REMOVED: {video_id}")
         return True
     except Exception as exc:  # noqa: BLE001
@@ -89,7 +98,7 @@ def delete_instagram(url: str, page_id: str, page_token: str) -> bool:
         if not media_id:
             print(f"INSTAGRAM_REMOVE_SKIPPED: {code} não encontrado (já apagado?)")
             return True
-        graph("DELETE", media_id, page_token, params={"access_token": page_token})
+        graph_delete(media_id, page_token)
         print(f"INSTAGRAM_REMOVED: {code} (media {media_id})")
         return True
     except Exception as exc:  # noqa: BLE001
