@@ -29,7 +29,7 @@ W, H = 1920, 1080
 UNITS = (
     r"x[ií]caras?(?:\s*\(ch[aá]\))?|colher(?:es)?(?:\s*\((?:sopa|ch[aá]|sobremesa)\))?(?:\s+de\s+(?:sopa|ch[aá]|sobremesa))?"
     r"|fil[eé]s?|copos?|latas?|pacotes?|potes?|ma[cç]os?|ramos?|dentes?|fatias?|pitadas?|unidades?|un\b|folhas?|talos?"
-    r"|kg\b|g\b|gramas?|ml\b|l\b|litros?|xic\.?|c\.\s*(?:sopa|ch[aá])|cs\b|cc\b|punhados?|por[cç][oõ](?:es)?|peda[cç]os?|fio\b"
+    r"|kg\b|g\b|gramas?|ml\b|l\b|litros?|x[ií]c\.?|cols?\.(?:\s*\(?(?:sopa|ch[aá]|sobremesa)\)?)?|col\b|c\.\s*(?:sopa|ch[aá])|cs\b|cc\b|punhados?|por[cç][oõ](?:es)?|peda[cç]os?|fio\b"
 )
 LEADING_QTY = re.compile(
     r"^\s*(?:(?:[\d½¼¾⅓⅔]+[\d.,/½¼¾⅓⅔ ]*|um|uma|meia|meio|dois|duas|tr[eê]s|quatro|cinco|seis|algumas?|alguns)\s*)?"
@@ -38,7 +38,8 @@ LEADING_QTY = re.compile(
 )
 TRAILING = re.compile(r"\s*(?:\(.*?\)|,.*|\bpicad[oa]s?\b.*|\bralad[oa]s?\b.*|\ba gosto\b.*|\bem cubos\b.*|\bem rodelas\b.*"
                       r"|\bcortad[oa]s?\b.*|\bfatiad[oa]s?\b.*|\bdesfiad[oa]s?\b.*|\bcozid[oa]s?\b.*|\bamassad[oa]s?\b.*"
-                      r"|\bsem pele\b.*|\bsem casca\b.*|\bpara\b.*|\bopcional\b.*)$", re.I)
+                      r"|\bsem pele\b.*|\bsem casca\b.*|\bpara\b.*|\bopcional\b.*|\bmadur[oa]s?\b.*|\bem p[oó]\b.*"
+                      r"|\bem flocos\b.*)$", re.I)
 SKIP_INGREDIENTS = re.compile(r"^(?:sal|pimenta|[aá]gua|azeite|[oó]leo|sal e pimenta|sal a gosto)\b", re.I)
 
 STEP_VERBS = (

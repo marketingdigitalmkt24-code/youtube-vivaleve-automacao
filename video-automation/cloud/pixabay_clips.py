@@ -26,7 +26,24 @@ VIDEO_API = "https://pixabay.com/api/videos/"
 IMAGE_API = "https://pixabay.com/api/"
 LICENSE = "Pixabay Content License"
 LICENSE_URL = "https://pixabay.com/service/license-summary/"
-ACTIONS = ("cutting", "chopping", "cooking", "preparing", "slicing", "frying", "baking", "mixing")
+ACTIONS = ("cutting", "chopping", "cooking", "preparing", "slicing", "frying", "baking", "mixing",
+           "pouring", "blending", "blender", "stirring", "hands", "kitchen", "chef", "plating", "serving",
+           "grilling", "juicing", "squeezing", "whisking", "pan", "making", "recipe")
+# Tags de cena parada (textura/paisagem): rendem pouco em Reels/Shorts.
+STATIC = ("texture", "background", "pattern", "closeup", "macro", "market", "tree", "field", "farm",
+          "plantation", "harvest", "wallpaper", "isolated")
+
+
+def clip_score(hit: dict, chosen: dict, vertical: bool = False, recipe_tokens=None) -> float:
+    """Prioriza ação (mãos, despejar, mexer), mais ingredientes da receita na cena e, no Short,
+    vídeo gravado em pé; pune cena parada."""
+    tags = _tags(hit)
+    score = 3 * sum(a in tags for a in ACTIONS) - 2 * sum(s in tags for s in STATIC)
+    score += 4 * len(tags & recipe_ingredient_words(recipe_tokens))
+    width, height = int(chosen.get("width") or 0), int(chosen.get("height") or 0)
+    if vertical and height > width:
+        score += 4
+    return score
 HEADERS = {"User-Agent": "VivaLeveRecipeVideo/1.0"}
 
 
@@ -89,8 +106,45 @@ OTHER_DISHES = {
 }
 
 
-def matches_recipe(hit: dict, primary_anchor: str, allowed_dishes: set[str] | None = None) -> bool:
-    """Ingrediente principal + contexto de comida; sem animal/natureza e sem outro prato pronto."""
+# Ingredientes que "mudam o prato": se aparecem nas etiquetas e não estão na receita, a cena é de outra
+# comida (ex.: ovo frito com presunto numa salada de ovos; cereal com chocolate num mingau de aveia).
+FOREIGN_INGREDIENTS = {
+    "ham", "bacon", "sausage", "sausages", "salami", "pepperoni", "meat", "beef", "pork", "chicken", "turkey",
+    "steak", "fish", "salmon", "tuna", "shrimp", "prawn", "seafood", "sardine", "chocolate", "cocoa", "cornflake",
+    "cornflakes", "candy", "caramel", "cream", "whipped", "cheese", "mozzarella", "parmesan", "butter",
+    "strawberry", "strawberries", "raspberry", "blueberry", "blueberries", "orange", "lemon", "lime", "apple",
+    "banana", "pineapple", "mango", "watermelon", "grape", "grapes", "kiwi", "papaya", "avocado", "coconut",
+    "tomato", "tomatoes", "potato", "potatoes", "carrot", "carrots", "broccoli", "mushroom", "mushrooms",
+    "onion", "garlic", "rice", "beans", "corn", "cucumber", "spinach", "kale", "lettuce",
+    "raisin", "raisins", "nuts", "peanut", "almond", "almonds", "walnut", "honey", "sugar", "ketchup",
+    "mayonnaise", "egg", "eggs", "milk", "yogurt", "oat", "oats", "cereal", "muesli", "granola", "ginger",
+    "mint", "cinnamon", "beet", "beetroot", "pumpkin", "zucchini", "eggplant", "cabbage", "celery", "chia",
+}
+# Mesmo ingrediente com outro nome nas etiquetas.
+SYNONYMS = {"cocoa": {"chocolate", "cacao"}, "cacao": {"chocolate", "cocoa"}, "oats": {"oat", "oatmeal", "oat-flake", "cereal", "porridge"},
+            "oat": {"oats", "oatmeal", "cereal", "porridge"}, "lime": {"lemon"}, "lemon": {"lime"}, "yogurt": {"yoghurt"},
+            "beet": {"beetroot"}, "beetroot": {"beet"}}
+
+
+def recipe_ingredient_words(tokens) -> set[str]:
+    words = set()
+    for token in tokens or ():
+        token = str(token).lower()
+        words |= _anchor_variants(token) | SYNONYMS.get(token, set())
+    return words
+
+
+def foreign_ingredients(hit: dict, recipe_tokens) -> set[str]:
+    """Ingredientes da cena que não estão na receita (vazio = a cena só mostra o que a receita leva)."""
+    if not recipe_tokens:
+        return set()
+    return (_tags(hit) & FOREIGN_INGREDIENTS) - recipe_ingredient_words(recipe_tokens)
+
+
+def matches_recipe(hit: dict, primary_anchor: str, allowed_dishes: set[str] | None = None,
+                   recipe_tokens=None) -> bool:
+    """Ingrediente principal + contexto de comida; sem animal/natureza, sem outro prato pronto e
+    sem ingrediente que a receita não leva."""
     tags = _tags(hit)
     if not tags & _anchor_variants(primary_anchor):
         return False
@@ -98,6 +152,8 @@ def matches_recipe(hit: dict, primary_anchor: str, allowed_dishes: set[str] | No
         return False
     allowed = set(allowed_dishes or set())
     if (tags & OTHER_DISHES) - allowed - _anchor_variants(primary_anchor):
+        return False
+    if recipe_tokens and foreign_ingredients(hit, set(recipe_tokens) | {primary_anchor}) - allowed:
         return False
     return bool(tags & FOOD_CONTEXT)
 
@@ -148,9 +204,9 @@ def _download(session, url, path: Path, max_bytes=100_000_000) -> Path:
 
 def _queries(primary_anchor, ingredient_tokens, dish_hint=""):
     lead = [f"{primary_anchor} {dish_hint}".strip()] if dish_hint else []
-    queries = lead + [f"{primary_anchor} {a}" for a in ("cooking", "cutting", "preparing")] + [primary_anchor]
+    queries = lead + [f"{primary_anchor} {a}" for a in ("cooking", "cutting", "preparing", "pouring")] + [primary_anchor]
     for token in ingredient_tokens:
-        if token != primary_anchor and len(queries) < 8:
+        if token != primary_anchor and len(queries) < 9:
             queries.append(f"{primary_anchor} {token}")
     return list(dict.fromkeys(queries))
 
@@ -168,16 +224,17 @@ def find_pixabay_food_videos(recipe, directory, ingredient_tokens, primary_ancho
     seen, candidates = set(), []
     for query in _queries(primary_anchor, ingredient_tokens, dish_hint):
         for hit in _search(session, VIDEO_API, key, {"q": query, "per_page": 20, "video_type": "film"}):
-            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor, allowed) \
+            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor, allowed, ingredient_tokens) \
                     or str(hit.get("pageURL", "")).split("?", 1)[0].rstrip("/").lower() in used:
                 continue
             seen.add(hit.get("id"))
             files = hit.get("videos") or {}
             chosen = next((files[s] for s in ("large", "medium", "small")
-                           if (files.get(s) or {}).get("url") and int(files[s].get("width") or 0) >= 1280), None)
+                           if (files.get(s) or {}).get("url")
+                           and max(int(files[s].get("width") or 0), int(files[s].get("height") or 0)) >= 1280), None)
             if chosen and float(hit.get("duration") or 0) >= 3:
-                action_score = sum(a in _tags(hit) for a in ACTIONS)
-                candidates.append((action_score, query, hit, chosen))
+                vertical = os.getenv("VIVALEVE_TARGET_VERTICAL", "").lower() == "true"
+                candidates.append((clip_score(hit, chosen, vertical), query, hit, chosen))
         if len(candidates) >= limit * 4:
             break
         time.sleep(0.2)
@@ -248,7 +305,7 @@ def find_pixabay_food_photos(recipe, directory, ingredient_tokens, primary_ancho
         for hit in _search(session, IMAGE_API, key, {"q": query, "per_page": 20, "image_type": "photo",
                                                      "orientation": "horizontal", "category": "food",
                                                      "min_width": 1920}):
-            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor, allowed) \
+            if hit.get("id") in seen or not matches_recipe(hit, primary_anchor, allowed, ingredient_tokens) \
                     or str(hit.get("pageURL", "")).split("?", 1)[0].rstrip("/").lower() in used:
                 continue
             seen.add(hit.get("id"))

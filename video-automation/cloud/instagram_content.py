@@ -65,10 +65,24 @@ def _title_block(d: ImageDraw.ImageDraw, title: str, y: int, size: int = 78) -> 
     return y
 
 
+def _hook_band(d: ImageDraw.ImageDraw, title: str, y: int = 160) -> None:
+    """Faixa de gancho grande no topo (mesmos ganchos do vídeo viral, sem promessa de saúde)."""
+    from viral_edit import HOOKS
+    hook = HOOKS[sum(map(ord, title)) % len(HOOKS)]
+    f = _bitter(64)
+    lines = (_wrap(d, hook, f, 900) or [hook])[:2]
+    height = 40 + 74 * len(lines)
+    d.rounded_rectangle((40, y, IW - 40, y + height), radius=28, fill=GOLD)
+    for i, line in enumerate(lines):
+        _centered(d, line, f, y + 18 + 74 * i, DEEP)
+
+
 def _cover(title: str, frame: Path | None, path: Path, pill: str) -> Path:
     img = _shade(_photo(frame), IH - 540)
     d = ImageDraw.Draw(img)
     _chip(d)
+    _hook_band(d, title)
+    _save_badge(d)
     _title_block(d, title, IH - 490)
     _pill(d, pill, IH - 150)
     img.save(path, "JPEG", quality=90)
@@ -80,22 +94,36 @@ def _centered(d, text, font, y, fill):
     d.text(((IW - w) / 2, y), text, font=font, fill=fill)
 
 
-def _ingredients_card(title: str, names: list[str], path: Path) -> Path:
+def _save_badge(d: ImageDraw.ImageDraw) -> None:
+    """Selo redondo "SALVA PRA DEPOIS" (salvamentos puxam o alcance no Instagram)."""
+    cx, cy, r = IW - 150, 90, 82
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(214, 64, 48), outline=CREAM, width=6)
+    for i, word in enumerate(("SALVA", "PRA", "DEPOIS")):
+        f = _poppins(28)
+        w = d.textbbox((0, 0), word, font=f)[2]
+        d.text((cx - w / 2, cy - 52 + 34 * i), word, font=f, fill=CREAM)
+
+
+def _ingredients_card(title: str, names: list[str], path: Path, frame: Path | None = None) -> Path:
     img = Image.new("RGB", (IW, IH), CREAM)
+    if frame and Path(frame).is_file():  # foto do prato no topo: mais chamativo que fundo liso
+        with Image.open(frame) as src:
+            img.paste(ImageOps.fit(src.convert("RGB"), (IW, 430), Image.Resampling.LANCZOS), (0, 0))
     d = ImageDraw.Draw(img)
     _chip(d)
-    y = 170
-    for line in (_wrap(d, title.upper(), _bitter(58), 960) or [title])[:3]:
-        d.text((60, y), line, font=_bitter(58), fill=DEEP)
-        y += 66
-    y += 30
-    _pill(d, "O QUE VAI NA RECEITA", y, size=36)
+    y = 470
+    _pill(d, "SÓ ISSO AQUI:", y, size=44)
     y += 120
-    f = _poppins(46)
-    for name in names[:7]:
-        d.text((60, y), "•", font=f, fill=GREEN)
-        d.text((120, y), name[:1].upper() + name[1:], font=f, fill=DEEP)
-        y += 74
+    shown = names[:6]
+    f = _bitter(78 if len(shown) <= 4 else 64)
+    step = 108 if len(shown) <= 4 else 90
+    for i, name in enumerate(shown, start=1):
+        d.ellipse((60, y + 8, 130, y + 78), fill=GREEN)
+        num = _poppins(40)
+        w = d.textbbox((0, 0), str(i), font=num)[2]
+        d.text((95 - w / 2, y + 16), str(i), font=num, fill=CREAM)
+        d.text((160, y), (name[:1].upper() + name[1:])[:22], font=f, fill=DEEP)
+        y += step
     d.text((60, IH - 200), "Quantidades e passo a passo", font=_poppins(36), fill=GREEN)
     d.text((60, IH - 150), "completos no e-book VivaLeve »", font=_poppins(36), fill=GREEN)
     img.save(path, "JPEG", quality=90)
@@ -147,7 +175,7 @@ def teaser_images(title: str, names: list[str], frames: list[Path], minutes: int
     second = frames[len(frames) // 2] if len(frames) > 1 else first
     return [
         _cover(title, first, directory / "ig-1-capa.jpg", "ARRASTE PARA VER »"),
-        _ingredients_card(title, names, directory / "ig-2-ingredientes.jpg"),
+        _ingredients_card(title, names, directory / "ig-2-ingredientes.jpg", second),
         _result_card(second, minutes, directory / "ig-3-resultado.jpg"),
         cta_card(directory / "ig-4-ebook.jpg"),
     ]

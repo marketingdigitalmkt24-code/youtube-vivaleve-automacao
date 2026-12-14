@@ -33,7 +33,7 @@ class IngredientNamesTests(unittest.TestCase):
         self.assertEqual(ingredient_name("2 filés de peito de frango (300 g) cortados em tiras"), "peito de frango")
         self.assertEqual(ingredient_name("1 colher (chá) de páprica defumada"), "páprica defumada")
         self.assertEqual(ingredient_name("300ml de leite desnatado"), "leite desnatado")
-        self.assertEqual(ingredient_name("2 bananas maduras amassadas"), "bananas maduras")
+        self.assertEqual(ingredient_name("2 bananas maduras amassadas"), "bananas")
 
     def test_seasonings_are_skipped_and_list_is_limited(self):
         names = ingredient_names(RECIPE["ingredients"], limit=3)

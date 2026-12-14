@@ -103,7 +103,17 @@ def lightning_narration(recipe: dict, platform: str = "youtube") -> str:
     minutes = prep_minutes(recipe.get("time_and_calories"))
     where = {"facebook": "link na descrição", "instagram": "link na bio"}.get(platform, "link no nosso canal")
     middle = f" Pronto em {minutes} minutos!" if minutes else ""
-    return f"{recipe['title']}!{middle} Receita completa no e-book, {where}."
+    return f"{spoken_hook(recipe)} {recipe['title']}!{middle} Receita completa no e-book, {where}."
+
+
+SPOKEN_HOOKS = ("Você precisa testar:", "Olha que delícia:", "Faz desse jeito:", "Ninguém resiste:",
+                "Anota essa:", "Salva esse vídeo:")
+
+
+def spoken_hook(recipe: dict) -> str:
+    """Gancho falado no 1º segundo (varia por receita; sem promessa de saúde)."""
+    key = sum(ord(c) for c in str(recipe.get("id") or recipe.get("title", "")))
+    return SPOKEN_HOOKS[key % len(SPOKEN_HOOKS)]
 
 
 def open_recipe_narration(recipe: dict) -> str:

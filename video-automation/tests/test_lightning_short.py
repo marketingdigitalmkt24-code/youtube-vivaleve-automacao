@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cloud"))
 from generate_slideshow import order_clips_for_short, short_style
-from sales_copy import lightning_narration
+from sales_copy import SPOKEN_HOOKS, lightning_narration
 
 RECIPE = {"title": "Smoothie Bowl de Açaí", "time_and_calories": "10 min • ≈ 300 kcal"}
 
@@ -16,7 +16,8 @@ class LightningShortTests(unittest.TestCase):
     def test_narration_is_short_and_platform_specific(self):
         yt = lightning_narration(RECIPE)
         fb = lightning_narration(RECIPE, "facebook")
-        self.assertTrue(yt.startswith("Smoothie Bowl de Açaí!"))
+        self.assertTrue(any(yt.startswith(h) for h in SPOKEN_HOOKS))  # gancho falado no 1º segundo
+        self.assertIn("Smoothie Bowl de Açaí!", yt)
         self.assertLessEqual(len(yt.split()), 20)  # ~7–10 s de fala
         self.assertIn("link no nosso canal", yt)
         self.assertIn("link na descrição", fb)
