@@ -245,6 +245,33 @@ DISH_WORDS={"pancake":"pancake","panqueca":"pancake","omelete":"omelette","omele
     "camarao":"shrimp","iogurte":"yogurt","chia":"chia","coco":"coconut","cafe":"coffee"}
 
 
+# Ingredientes/pratos PT → termos de busca em inglês (também usado por recipe_story).
+PT_EN={"lentilha":"lentil","lentilhas":"lentils","cenoura":"carrot","cebola":"onion",
+    "alho":"garlic","tomate":"tomato","tomates":"tomato","frango":"chicken",
+    "abobrinha":"zucchini","batata":"potato","arroz":"rice","feijao":"beans","peixe":"fish",
+    "carne":"beef","ovo":"egg","ovos":"eggs","banana":"banana","morango":"strawberry",
+    "aveia":"oats","brocolis":"broccoli","espinafre":"spinach","abobora":"pumpkin",
+    "grao-de-bico":"chickpea","queijo":"cheese","macarrao":"pasta","sopa":"soup",
+    "salsao":"celery","aipo":"celery","legumes":"vegetables","caldo":"broth",
+    "cenouras":"carrot","cebolas":"onion","alhos":"garlic","batatas":"potato",
+    "maca":"apple","macas":"apple","limoes":"lemon","limao":"lemon",
+    "abacaxi":"pineapple","gengibre":"ginger","pepino":"cucumber","pimentao":"bellpepper",
+    "couve":"kale","iogurte":"yogurt","leite":"milk","milho":"corn",
+    "pimenta":"pepper","coentro":"cilantro","salsinha":"parsley","cogumelos":"mushrooms",
+    "cogumelo":"mushroom","curcuma":"turmeric","berinjela":"eggplant",
+    "vagem":"green beans","beterraba":"beet","abacate":"avocado","farinha":"flour",
+    "mel":"honey","canela":"cinnamon","curry":"curry","cha":"tea",
+    "sache":"tea bag","agua":"water","chia":"chia","quinoa":"quinoa",
+    "homus":"hummus","edamame":"edamame","claras":"egg","clara":"egg",
+    "suco":"juice","sucos":"juice","laranja":"orange","melancia":"watermelon","manga":"mango",
+    "mamao":"papaya","melao":"melon","uva":"grape","kiwi":"kiwi","hortela":"mint","tangerina":"tangerine",
+    "goiaba":"guava","coco":"coconut","limonada":"lemonade","omelete":"omelette","panqueca":"pancake",
+    "mingau":"porridge","salada":"salad","pao":"bread","tilapia":"tilapia","salmao":"salmon","atum":"tuna",
+    "sardinha":"sardine","camarao":"shrimp","patinho":"beef","musculo":"beef","alface":"lettuce",
+    "rucula":"arugula","morangos":"strawberry","framboesa":"raspberry","amora":"blackberry",
+    "abacaxis":"pineapple","ovo":"egg","hamburguer":"burger","quiche":"quiche","tapioca":"tapioca"}
+
+
 def dish_focus_terms(recipe):
     """Termos (em inglês) do prato: o nome antes de "com"/"recheado" (ex.: panqueca de aveia)."""
     title=_normalize_search_text(recipe.get("title","")).lower()
@@ -256,30 +283,7 @@ def dish_focus_terms(recipe):
 
 def recipe_search_terms(recipe):
     """(ingredient_tokens, primary_anchor, dish_kind, title_words) in English search terms."""
-    translations={"lentilha":"lentil","lentilhas":"lentils","cenoura":"carrot","cebola":"onion",
-      "alho":"garlic","tomate":"tomato","tomates":"tomato","frango":"chicken",
-      "abobrinha":"zucchini","batata":"potato","arroz":"rice","feijao":"beans","peixe":"fish",
-      "carne":"beef","ovo":"egg","ovos":"eggs","banana":"banana","morango":"strawberry",
-      "aveia":"oats","brocolis":"broccoli","espinafre":"spinach","abobora":"pumpkin",
-      "grao-de-bico":"chickpea","queijo":"cheese","macarrao":"pasta","sopa":"soup",
-      "salsao":"celery","aipo":"celery","legumes":"vegetables","caldo":"broth",
-      "cenouras":"carrot","cebolas":"onion","alhos":"garlic","batatas":"potato",
-      "maca":"apple","macas":"apple","limoes":"lemon","limao":"lemon",
-      "abacaxi":"pineapple","gengibre":"ginger","pepino":"cucumber","pimentao":"bellpepper",
-      "couve":"kale","iogurte":"yogurt","leite":"milk","milho":"corn",
-      "pimenta":"pepper","coentro":"cilantro","salsinha":"parsley","cogumelos":"mushrooms",
-      "cogumelo":"mushroom","curcuma":"turmeric","berinjela":"eggplant",
-      "vagem":"green beans","beterraba":"beet","abacate":"avocado","farinha":"flour",
-      "mel":"honey","canela":"cinnamon","curry":"curry","cha":"tea",
-      "sache":"tea bag","agua":"water","chia":"chia","quinoa":"quinoa",
-      "homus":"hummus","edamame":"edamame","claras":"egg","clara":"egg",
-      "suco":"juice","sucos":"juice","laranja":"orange","melancia":"watermelon","manga":"mango",
-      "mamao":"papaya","melao":"melon","uva":"grape","kiwi":"kiwi","hortela":"mint","tangerina":"tangerine",
-      "goiaba":"guava","coco":"coconut","limonada":"lemonade","omelete":"omelette","panqueca":"pancake",
-      "mingau":"porridge","salada":"salad","pao":"bread","tilapia":"tilapia","salmao":"salmon","atum":"tuna",
-      "sardinha":"sardine","camarao":"shrimp","patinho":"beef","musculo":"beef","alface":"lettuce",
-      "rucula":"arugula","morangos":"strawberry","framboesa":"raspberry","amora":"blackberry",
-      "abacaxis":"pineapple","ovo":"egg","hamburguer":"burger","quiche":"quiche","tapioca":"tapioca"}
+    translations=PT_EN
     # Search ingredients only; dish labels must never become ingredient anchors.
     raw_ingredients=_normalize_search_text(" ".join(str(x) for x in recipe.get("ingredients",[]))).lower()
     for pt,en in sorted(translations.items(),key=lambda x:len(x[0]),reverse=True):

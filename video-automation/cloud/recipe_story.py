@@ -39,12 +39,39 @@ def _video_file(hit: dict):
                  and max(int(files[s].get("width") or 0), int(files[s].get("height") or 0)) >= 1280), None)
 
 
+def known_foods() -> set[str]:
+    """Vocabulário de ingredientes em inglês (palavras em português sem tradução ficam de fora)."""
+    from pixabay_clips import FOREIGN_INGREDIENTS
+    from video_clips import PT_EN
+    words = set(FOREIGN_INGREDIENTS)
+    for value in PT_EN.values():
+        words.update(value.split())
+    return words - {"salad", "soup", "juice", "broth", "tea", "bag", "porridge", "pancake", "omelette", "burger",
+                    "quiche", "lemonade", "curry", "bread", "pasta", "hummus"}
+
+
+def dish_of(recipe: dict, dish_kind: str, anchor: str) -> str:
+    """Tipo de prato em inglês (ex.: 'salad'), mesmo quando a âncora também é palavra do título."""
+    from pixabay_clips import OTHER_DISHES
+    try:
+        from video_clips import dish_focus_terms
+        terms = dish_focus_terms(recipe)
+    except Exception:  # noqa: BLE001
+        terms = []
+    for term in ([dish_kind] if dish_kind else []) + list(terms):
+        for word in str(term).split():
+            if word in OTHER_DISHES and word not in _anchor_variants(anchor):
+                return word
+    return ""
+
+
 def extra_ingredients(tokens: list[str], anchor: str, limit: int = MAX_EXTRA_INGREDIENTS) -> list[str]:
     """Outros ingredientes da receita (na ordem da lista), sem repetir o principal."""
     skip = _anchor_variants(anchor)
+    foods = known_foods()
     picked = []
     for token in tokens:
-        if token in skip or any(token in _anchor_variants(p) for p in picked):
+        if token not in foods or token in skip or any(token in _anchor_variants(p) for p in picked):
             continue
         picked.append(token)
         if len(picked) == limit:
@@ -168,6 +195,7 @@ def recipe_story_extras(recipe, directory, tokens, anchor, dish_kind, existing_c
 
     dish_clip = None
     found = None
+    dish_kind = dish_of(recipe, dish_kind, anchor)
     if dish_kind:
         has_dish = lambda tags: dish_kind in tags  # noqa: E731
         REJECTS.clear()
