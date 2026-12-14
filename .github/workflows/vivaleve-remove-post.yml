@@ -1,0 +1,56 @@
+name: VivaLeve — apagar post publicado por engano
+
+# Só manual. Apaga UM post (YouTube e/ou Facebook e/ou Instagram) e mantém o registro do horário
+# no ledger, para ele não ser publicado de novo automaticamente.
+on:
+  workflow_dispatch:
+    inputs:
+      youtube_video_id:
+        description: "ID do vídeo no YouTube (11 caracteres), ou vazio"
+        required: false
+        default: ""
+      facebook_video_id:
+        description: "ID do vídeo/reel na Página do Facebook (só números), ou vazio"
+        required: false
+        default: ""
+      instagram_url:
+        description: "Link do post/reel no Instagram, ou vazio"
+        required: false
+        default: ""
+      confirm:
+        description: "Digite APAGAR para confirmar"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Conferir confirmação
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "APAGAR" ]; then echo "::error::Confirmação ausente (digite APAGAR)"; exit 1; fi
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q -r video-automation/requirements-cloud.txt
+      - name: Apagar
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_MANAGE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_MANAGE_REFRESH_TOKEN }}
+          YOUTUBE_MANAGE_CLIENT_ID: ${{ secrets.YOUTUBE_MANAGE_CLIENT_ID }}
+          YOUTUBE_MANAGE_CLIENT_SECRET: ${{ secrets.YOUTUBE_MANAGE_CLIENT_SECRET }}
+          YOUTUBE_CHANNEL_ID: UCY3xA7DHiiD-8gTeVAcWNgg
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          IN_YT: ${{ inputs.youtube_video_id }}
+          IN_FB: ${{ inputs.facebook_video_id }}
+          IN_IG: ${{ inputs.instagram_url }}
+        run: python video-automation/cloud/remove_post.py --youtube "$IN_YT" --facebook "$IN_FB" --instagram "$IN_IG"
