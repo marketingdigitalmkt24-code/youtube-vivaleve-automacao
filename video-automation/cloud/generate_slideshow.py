@@ -751,6 +751,10 @@ def load_priority_terms() -> dict[str, float]:
     terms = {str(k): float(v) for k, v in (data.get("boost_terms") or {}).items()}
     for term, weight in (data.get("viral_terms") or {}).items():
         terms[str(term)] = terms.get(str(term), 0.0) + float(weight)
+    # Termos que ficam abaixo da média no próprio canal descontam (ex.: "leite" viral lá fora,
+    # mas fraco aqui): o dado real do canal pesa contra a moda dos outros canais.
+    for term, weight in (data.get("weak_terms") or {}).items():
+        terms[str(term)] = round(terms.get(str(term), 0.0) + float(weight), 3)
     return terms
 
 

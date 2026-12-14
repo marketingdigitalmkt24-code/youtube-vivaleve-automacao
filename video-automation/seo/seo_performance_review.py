@@ -20,11 +20,16 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import re
+
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "affiliate"))
 from youtube_agent_research import TITLE_VISIBLE, profile, terms  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "cloud"))
+from youtube_extras import playlists_for  # noqa: E402
 
 API = "https://www.googleapis.com/youtube/v3"
 MIN_AGE_DAYS = 1.0
@@ -65,7 +70,7 @@ def fetch_videos(token: str, channel_id: str, limit: int = 500) -> list[dict]:
     videos = []
     for start in range(0, len(ids), 50):
         response = requests.get(f"{API}/videos", params={
-            "part": "snippet,statistics,status", "id": ",".join(ids[start:start + 50])},
+            "part": "snippet,statistics,status,contentDetails", "id": ",".join(ids[start:start + 50])},
             headers=headers, timeout=20)
         response.raise_for_status()
         videos += response.json().get("items", [])
@@ -96,6 +101,8 @@ def summarize(videos: list[dict], channel: str, now: datetime | None = None) -> 
             "views_per_day": round(views / max(age, 1.0), 3),
             "engagement": round((likes + comments) / max(views, 1), 4),
             "age_days": round(age, 1),
+            "format": video_format(snippet),
+            "category": video_category(snippet.get("title", "")),
         })
     result = {"channel": channel, "generated_at": now.isoformat(timespec="seconds"),
               "videos_analyzed": len(rows), "boost_terms": {}, "weak_terms": {},
@@ -137,6 +144,10 @@ def summarize(videos: list[dict], channel: str, now: datetime | None = None) -> 
     result["top_videos"] = [{k: r[k] for k in keep} for r in ordered[:10]]
     result["low_videos"] = [{k: r[k] for k in keep} for r in ordered[-10:][::-1]]
 
+    result["format_scores"] = group_scores(rows, "format")
+    result["category_scores"] = group_scores(rows, "category")
+    result["outliers"] = detect_outliers(rows, result["median_views_per_day"])
+
     short = [r["views_per_day"] for r in rows if len(r["title"]) <= TITLE_VISIBLE]
     long_ = [r["views_per_day"] for r in rows if len(r["title"]) > TITLE_VISIBLE]
     recs = result["recommendations"]
@@ -153,11 +164,70 @@ def summarize(videos: list[dict], channel: str, now: datetime | None = None) -> 
     if scored_hooks:
         best = max(scored_hooks, key=lambda h: scored_hooks[h]["views_per_day"])
         recs.append(f"Gancho de título com melhor resultado: “{best}”.")
+    formats = {k: v for k, v in result["format_scores"].items() if v["videos"] >= 3}
+    if len(formats) == 2:
+        best = max(formats, key=lambda k: formats[k]["median_views_per_day"])
+        other = min(formats, key=lambda k: formats[k]["median_views_per_day"])
+        recs.append(f"Formato com mais alcance (mediana de views/dia): {FORMAT_LABEL[best]} "
+                    f"{formats[best]['median_views_per_day']} × {FORMAT_LABEL[other]} "
+                    f"{formats[other]['median_views_per_day']}.")
+    categories = {k: v for k, v in result["category_scores"].items() if v["videos"] >= 3}
+    if categories:
+        best = max(categories, key=lambda k: categories[k]["median_views_per_day"])
+        recs.append(f"Tipo de prato com mais alcance: {best} "
+                    f"(mediana {categories[best]['median_views_per_day']} views/dia, "
+                    f"{categories[best]['videos']} vídeos).")
+    if result["outliers"]:
+        top = result["outliers"][0]
+        recs.append(f"{len(result['outliers'])} vídeos acima de {OUTLIER_RATIO:g}× a mediana do canal "
+                    f"(melhor: “{top['title']}”, {top['ratio']}×). Repetir tema/formato com receita nova.")
     zero = sum(1 for r in rows if r["views"] == 0)
     if zero >= max(3, len(rows) // 3):
         recs.append(f"{zero} vídeos estão sem visualizações: revise se as palavras-chave têm busca "
                     "real e se as thumbnails estão chamativas.")
     return result
+
+
+FORMAT_LABEL = {"short": "Shorts", "horizontal": "vídeos horizontais"}
+OUTLIER_RATIO = 2.0      # candidato a alto desempenho (calibrar com os dados)
+PRIORITY_RATIO = 5.0     # análise prioritária
+
+
+def video_format(snippet: dict) -> str:
+    """Short ou horizontal: os Shorts do canal levam #Shorts no título ou na descrição."""
+    text = " ".join([snippet.get("title", ""), snippet.get("description", "")]
+                    + list(snippet.get("tags") or [])).lower()
+    return "short" if "#shorts" in text or re.search(r"(^|\s)shorts(\s|$)", text) else "horizontal"
+
+
+def video_category(title: str) -> str:
+    """Tipo de prato pela mesma regra das playlists (nome antes do emoji/“|”)."""
+    name = re.split(r"\s[|:#]|\s[^\w\s,()'-]", str(title), maxsplit=1)[0]
+    playlist = playlists_for({}, name)[0][0]
+    return playlist.split("|")[0].strip()
+
+
+def group_scores(rows: list[dict], key: str) -> dict:
+    groups: dict[str, list[float]] = {}
+    for r in rows:
+        groups.setdefault(r[key], []).append(r["views_per_day"])
+    return {name: {"videos": len(v), "median_views_per_day": round(statistics.median(v), 3),
+                   "mean_views_per_day": round(statistics.mean(v), 3)}
+            for name, v in sorted(groups.items(), key=lambda kv: -statistics.median(kv[1]))}
+
+
+def detect_outliers(rows: list[dict], median: float, limit: int = 15) -> list[dict]:
+    """Vídeos com ≥2× a mediana de views/dia do canal (≥5× = prioridade de análise)."""
+    floor = max(median, 1.0)  # mediana ~0 faria qualquer visualização parecer viral
+    found = []
+    for r in rows:
+        ratio = r["views_per_day"] / floor
+        if ratio >= OUTLIER_RATIO and r["views"] >= 20:
+            found.append({"id": r["id"], "title": r["title"], "views": r["views"],
+                          "views_per_day": r["views_per_day"], "ratio": round(ratio, 1),
+                          "format": r["format"], "category": r["category"],
+                          "level": "prioritario" if ratio >= PRIORITY_RATIO else "candidato"})
+    return sorted(found, key=lambda o: -o["ratio"])[:limit]
 
 
 VIRAL_GENERIC = {"receita", "receitas", "facil", "faceis", "rapida", "rapido", "viral", "shorts",
@@ -168,15 +238,25 @@ VIRAL_GENERIC = {"receita", "receitas", "facil", "faceis", "rapida", "rapido", "
 
 
 def viral_terms_from(references: list[dict], channel: str = "vivaleve", limit: int = 15) -> dict[str, float]:
-    """Termos de comida que se repetem nos Shorts virais (≥2 vídeos), sem termos proibidos."""
+    """Termos que se repetem nos Shorts virais de canais diferentes, sem termos proibidos.
+
+    Hashtags e menções (#canal, @perfil) ficam de fora: costumam ser nome de criador, não de
+    comida. Cada canal conta uma vez por termo, para uma série de um só criador (ex.: "Manual
+    básico do jovem de 18 anos") não virar tendência sozinha.
+    """
     banned = set(profile(channel).get("banned", set()))
-    counts: dict[str, float] = {}
-    for ref in references or []:
+    best: dict[tuple[str, str], float] = {}
+    for index, ref in enumerate(references or []):
         weight = 1.0 + math.log10(max(int(ref.get("views") or 0), 10)) / 10
-        for term in set(terms(ref.get("title", ""))):
+        source = str(ref.get("channel_id") or ref.get("channel") or f"ref-{index}")
+        title = re.sub(r"[#@]\S+", " ", str(ref.get("title", "")))
+        for term in set(terms(title)):
             if len(term) < 4 or term in VIRAL_GENERIC or term in banned or term.isdigit():
                 continue
-            counts[term] = counts.get(term, 0.0) + weight
+            best[(term, source)] = max(best.get((term, source), 0.0), weight)
+    counts: dict[str, float] = {}
+    for (term, _source), weight in best.items():
+        counts[term] = counts.get(term, 0.0) + weight
     frequent = {t: c for t, c in counts.items() if c >= 2.0}
     top = sorted(frequent.items(), key=lambda kv: -kv[1])[:limit]
     return {t: round(min(1.0, 0.25 * c), 3) for t, c in top}
@@ -190,6 +270,16 @@ def report_markdown(data: dict) -> str:
                   f"(mediana {data.get('median_views_per_day')})", ""]
     lines += ["## Recomendações aplicadas automaticamente", ""]
     lines += [f"- {r}" for r in data["recommendations"]] or ["- Nenhuma ainda."]
+    for key, label in (("format_scores", "Desempenho por formato"), ("category_scores", "Desempenho por tipo de prato")):
+        if data.get(key):
+            lines += ["", f"## {label}", "", "| Grupo | Vídeos | Mediana views/dia | Média views/dia |", "|---|---|---|---|"]
+            lines += [f"| {FORMAT_LABEL.get(name, name)} | {v['videos']} | {v['median_views_per_day']} | "
+                      f"{v['mean_views_per_day']} |" for name, v in data[key].items()]
+    if data.get("outliers"):
+        lines += ["", f"## Acima de {OUTLIER_RATIO:g}× a mediana (detecção de virais do canal)", "",
+                  "| Vídeo | Formato | Tipo | Views/dia | × mediana | Nível |", "|---|---|---|---|---|---|"]
+        lines += [f"| [{o['title']}](https://youtu.be/{o['id']}) | {FORMAT_LABEL.get(o['format'], o['format'])} | "
+                  f"{o['category']} | {o['views_per_day']} | {o['ratio']} | {o['level']} |" for o in data["outliers"]]
     for key, label in (("top_videos", "Melhores vídeos"), ("low_videos", "Vídeos com menor alcance")):
         lines += ["", f"## {label}", "", "| Vídeo | Views | Views/dia |", "|---|---|---|"]
         lines += [f"| [{v['title']}](https://youtu.be/{v['id']}) | {v['views']} | {v['views_per_day']} |"
@@ -212,7 +302,8 @@ def main(argv=None) -> int:
         from trend_discovery import discover_trending_shorts
         refs = discover_trending_shorts({"title": "", "ingredients": []}, max_results=40, all_broad=True)
         data["viral_terms"] = viral_terms_from(refs, args.channel)
-        data["viral_references"] = [{k: r.get(k) for k in ("title", "views", "views_per_day", "hook_type", "url")}
+        data["viral_references"] = [{k: r.get(k) for k in ("title", "channel", "views", "views_per_day",
+                                                            "hook_type", "url")}
                                     for r in refs[:10]]
         if data["viral_terms"]:
             data["recommendations"].append("Termos em alta nos Shorts virais (priorizam a escolha de receitas): "
