@@ -920,6 +920,19 @@ def main():
             print(f"PIXABAY_PHOTO_PROVIDER_UNAVAILABLE: {type(photo_exc).__name__}: {photo_exc}", flush=True)
             clips, video_credits = make_motion_scenes(recipe, work / "scenes", site=site)
             visual_mode = "original_motion_scenes"
+    if visual_mode != "original_motion_scenes":
+        # Receita "completa": outros ingredientes da receita + prato pronto no fim (recipe_story).
+        try:
+            from recipe_story import assemble, recipe_story_extras
+            tokens, anchor, dish_kind, _ = recipe_search_terms(recipe)
+            extra, dish_clip, extra_credits = recipe_story_extras(
+                recipe, work / "story", tokens, anchor, dish_kind, video_credits, exclude=used_recently,
+                vertical=slot in day_schedule["vertical"])
+            clips, video_credits = assemble(clips, video_credits, extra, dish_clip, extra_credits)
+            print(f"RECIPE_STORY: {len(extra)} ingrediente(s) extra, prato pronto={'sim' if dish_clip else 'não'}, "
+                  f"total={len(clips)} cenas", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"RECIPE_STORY_WARNING: {type(exc).__name__}: {exc}", flush=True)
     shot_plan = day_dir / f"{slot:02d}-{recipe['id']}-cookcut-shot-plan.json"
     write_shot_plan(recipe, video_credits, shot_plan)
     print(f"COOKCUT_FREE_SHOT_PLAN_CREATED: {shot_plan.name}")
