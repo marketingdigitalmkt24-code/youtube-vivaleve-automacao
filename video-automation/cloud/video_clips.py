@@ -286,6 +286,9 @@ def recipe_search_terms(recipe):
     translations=PT_EN
     # Search ingredients only; dish labels must never become ingredient anchors.
     raw_ingredients=_normalize_search_text(" ".join(str(x) for x in recipe.get("ingredients",[]))).lower()
+    # Medidas "colher de chá"/"(chá)"/"de sopa" não são ingrediente (chá ≠ tea).
+    raw_ingredients=re.sub(r"\b(?:c|col|colher|colheres|cs|cc)\.?\s*(?:\(\s*)?(?:de\s+)?(?:cha|sopa|sobremesa)\b\)?"," ",raw_ingredients)
+    raw_ingredients=re.sub(r"\((?:cha|sopa)\)"," ",raw_ingredients)
     for pt,en in sorted(translations.items(),key=lambda x:len(x[0]),reverse=True):
         raw_ingredients=re.sub(r"\b"+re.escape(pt)+r"\b",en,raw_ingredients)
     ingredient_tokens=list(dict.fromkeys(

@@ -92,6 +92,17 @@ REJECT_CONTEXT = {
     "duck", "nature", "tree", "trees", "forest", "jungle", "plantation", "farm", "farming", "field", "garden",
     "orchard", "harvest", "agriculture", "market", "landscape", "sky", "rain", "zoo", "wild", "beak", "feather",
     "feathers", "hummingbird", "pet", "pets",
+    # brinde/festa/bebida alcoólica: "toast" (torrada) também é "brinde" em inglês
+    "alcohol", "alcoholic", "champagne", "cheers", "celebration", "celebrate", "party", "bar", "pub", "wedding",
+    "bubbles", "cocktail", "liquor", "whiskey", "whisky", "vodka", "gin", "prosecco", "wine", "beer", "toasting",
+    "anniversary", "nightlife",
+}
+# Palavras com dois sentidos: a cena só vale com uma etiqueta do sentido culinário.
+AMBIGUOUS_ANCHORS = {
+    "toast": {"bread", "toasted", "slice", "slices", "sandwich", "breakfast", "butter", "avocado", "bruschetta",
+              "crostini", "jam", "snack", "wholemeal", "rye"},
+    "date": {"dates", "dried", "fruit", "fruits", "palm"},
+    "jam": {"jar", "fruit", "bread", "spread", "strawberry", "breakfast"},
 }
 
 
@@ -150,6 +161,9 @@ def matches_recipe(hit: dict, primary_anchor: str, allowed_dishes: set[str] | No
         return False
     if tags & REJECT_CONTEXT:
         return False
+    sense = AMBIGUOUS_ANCHORS.get(primary_anchor.lower()) or AMBIGUOUS_ANCHORS.get(primary_anchor.lower().rstrip("s"))
+    if sense and not tags & sense:
+        return False
     allowed = set(allowed_dishes or set())
     if (tags & OTHER_DISHES) - allowed - _anchor_variants(primary_anchor):
         return False
@@ -170,7 +184,7 @@ def recipe_dishes(recipe: dict) -> set[str]:
         words.update(term.split())
     extra = {"juice": {"smoothie", "drink"}, "smoothie": {"juice", "drink"}, "pancake": {"pancakes"},
              "porridge": {"oatmeal"}, "oats": {"oatmeal", "porridge"}, "tea": {"drink"}, "ice": {"icecream", "dessert"},
-             "cake": {"dessert"}, "pudding": {"dessert"}, "mousse": {"dessert"}, "soup": {"stew"}}
+             "toast": {"bread"}, "cake": {"dessert"}, "pudding": {"dessert"}, "mousse": {"dessert"}, "soup": {"stew"}}
     for word in list(words):
         words |= extra.get(word, set())
     return words

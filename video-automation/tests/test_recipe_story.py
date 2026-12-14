@@ -34,3 +34,24 @@ class RecipeStoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HomonymTests(unittest.TestCase):
+    """Reels de 14/12/2026 07:00: 'Torrada' (toast) virou foto de taça de champanhe (brinde)."""
+
+    def test_champagne_toast_is_rejected_and_bread_toast_accepted(self):
+        from pixabay_clips import recipe_dishes
+        dishes = recipe_dishes({"title": "Torrada de ricota com cenoura e pepino"})
+        tokens = {"toast", "carrot", "cucumber"}
+        champagne = {"tags": "celebration, drink, alcohol, glass, party, beverage, champagne, cheers, toast"}
+        glass = {"tags": "glass, cup, alcohol, drink, bar, a restaurant, toast"}
+        bread = {"tags": "toast, bread, breakfast, food, slice"}
+        self.assertFalse(matches_recipe(champagne, "toast", dishes, tokens))
+        self.assertFalse(matches_recipe(glass, "toast", dishes, tokens))
+        self.assertTrue(matches_recipe(bread, "toast", dishes, tokens))
+
+    def test_teaspoon_is_not_tea(self):
+        from video_clips import recipe_search_terms
+        tokens = recipe_search_terms({"title": "Torrada de ricota", "ingredients": [
+            "2 torradas", "1 colher de chá de gergelim", "1 col. (sopa) de ricota"]})[0]
+        self.assertNotIn("tea", tokens)
