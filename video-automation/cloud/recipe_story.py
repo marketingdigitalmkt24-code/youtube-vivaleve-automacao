@@ -25,6 +25,7 @@ from pixabay_clips import (
 OPENVERSE_API = "https://api.openverse.org/v1/images/"
 OPENVERSE_LICENSES = "cc0,pdm"  # domínio público: sem exigência de crédito
 MAX_EXTRA_INGREDIENTS = 2
+REJECTS: list[str] = []  # motivos de recusa do prato pronto (aparecem no log)
 
 
 def _norm_url(url) -> str:
@@ -81,9 +82,12 @@ def _ingredient_video(session, key, token, tokens, allowed, used, directory, ver
 def _pixabay_photo(session, key, query, must, tokens, allowed, used, directory, index, role, extra_check=None):
     for hit in _search(session, IMAGE_API, key, {"q": query, "per_page": 30, "image_type": "photo",
                                                  "category": "food", "min_width": 1600}):
-        if _norm_url(hit.get("pageURL")) in used or not matches_recipe(hit, must, allowed, tokens):
+        if _norm_url(hit.get("pageURL")) in used:
             continue
-        if extra_check and not extra_check(_tags(hit)):
+        if not matches_recipe(hit, must, allowed, tokens) or (extra_check and not extra_check(_tags(hit))):
+            if role == "finished_dish" and len(REJECTS) < 6:
+                REJECTS.append(f"{hit.get('id')}: fora={sorted(foreign_ingredients(hit, set(tokens) | {must}))} "
+                               f"tags={str(hit.get('tags', ''))[:90]!r}")
             continue
         photo = directory / f"pixabay-photo-{hit['id']}.jpg"
         _download(session, hit.get("largeImageURL") or hit.get("webformatURL"), photo, max_bytes=40_000_000)
@@ -127,6 +131,12 @@ def _openverse_dish(session, query, anchor, dish, tokens, allowed, used, directo
     return None
 
 
+def dish_queries(anchor: str, dish_kind: str) -> list[str]:
+    """'eggs' + 'salad' → ['egg salad', 'eggs salad', 'salad eggs']."""
+    singular = sorted(_anchor_variants(anchor), key=len)[0]
+    return list(dict.fromkeys([f"{singular} {dish_kind}", f"{anchor} {dish_kind}", f"{dish_kind} {anchor}"]))
+
+
 def recipe_story_extras(recipe, directory, tokens, anchor, dish_kind, existing_credits, exclude=None,
                         vertical=False, session=None):
     """(clipes de outros ingredientes, clipe do prato pronto ou None, créditos) para completar o vídeo."""
@@ -148,6 +158,8 @@ def recipe_story_extras(recipe, directory, tokens, anchor, dish_kind, existing_c
                                        directory, len(clips), "ingredient")
         except Exception as exc:  # noqa: BLE001
             print(f"RECIPE_STORY_INGREDIENT_SKIPPED {token}: {type(exc).__name__}: {exc}", flush=True)
+        if not found:
+            print(f"RECIPE_STORY_INGREDIENT_NOT_FOUND {token}", flush=True)
         if found:
             clips.append(found[0])
             credits.append(found[1])
@@ -155,17 +167,24 @@ def recipe_story_extras(recipe, directory, tokens, anchor, dish_kind, existing_c
             print(f"RECIPE_STORY_INGREDIENT_APPROVED {token}: {found[1]['url']}", flush=True)
 
     dish_clip = None
+    found = None
     if dish_kind:
-        query = f"{anchor} {dish_kind}"
         has_dish = lambda tags: dish_kind in tags  # noqa: E731
-        try:
-            found = _pixabay_photo(session, image_key, query, anchor, tokens, allowed, used, directory, 2,
-                                   "finished_dish", has_dish) if image_key else None
-            if not found:
-                found = _openverse_dish(session, query, anchor, dish_kind, tokens, allowed, used, directory, 2)
-        except Exception as exc:  # noqa: BLE001
-            print(f"RECIPE_STORY_DISH_SKIPPED: {type(exc).__name__}: {exc}", flush=True)
-            found = None
+        REJECTS.clear()
+        for query in dish_queries(anchor, dish_kind):
+            try:
+                if image_key:
+                    found = _pixabay_photo(session, image_key, query, anchor, tokens, allowed, used, directory, 2,
+                                           "finished_dish", has_dish)
+                if not found:
+                    found = _openverse_dish(session, query, anchor, dish_kind, tokens, allowed, used, directory, 2)
+            except Exception as exc:  # noqa: BLE001
+                print(f"RECIPE_STORY_DISH_SKIPPED {query!r}: {type(exc).__name__}: {exc}", flush=True)
+            if found:
+                break
+        if not found:
+            print(f"RECIPE_STORY_DISH_NOT_FOUND {anchor} {dish_kind}: {' | '.join(REJECTS) or 'nenhum resultado'}",
+                  flush=True)
         if found:
             dish_clip = found[0]
             found[1]["title"] += " (prato pronto, served dish)"
