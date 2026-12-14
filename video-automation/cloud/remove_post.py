@@ -107,8 +107,8 @@ def main() -> int:
     if args.youtube.strip():
         ok &= delete_youtube(args.youtube.strip())
     if args.facebook.strip() or args.instagram.strip():
-        page_id = os.environ["FACEBOOK_PAGE_ID"]
-        page_token = resolve_page_token(page_id, os.environ["FACEBOOK_PAGE_TOKEN"])
+        page_id = os.environ["FACEBOOK_PAGE_ID"].strip()
+        page_token = resolve_page_token(page_id, os.environ["FACEBOOK_PAGE_TOKEN"].strip())
         if args.facebook.strip():
             ok &= delete_facebook(args.facebook.strip(), page_token)
         if args.instagram.strip():
