@@ -519,39 +519,69 @@ VERTICAL_SUBTITLE_STYLE = ("FontName=Arial,FontSize=15,PrimaryColour=&H00FFFFFF,
                            "BackColour=&H90000000,Bold=1,Outline=2,Shadow=0,Alignment=2,MarginV=78,MarginL=14,MarginR=14")
 
 
-def render_video_clips(clips,audio,out,duration,subtitles=None,overlays=None,size=(1920,1080),subtitle_style=None):
+def render_video_clips(clips,audio,out,duration,subtitles=None,overlays=None,size=(1920,1080),subtitle_style=None,
+                       cuts=None,zoom=False,music=None,ass=None):
     """Create a 16:9 landscape montage; discard source audio and use original narration.
 
-    ``overlays``: optional [{'path': png, 'start': s, 'end': s}] transparent 1920x1080
-    cards (VivaLeve "prévia de criação") faded in/out over the footage, below captions.
+    ``overlays``: optional [{'path': png, 'start': s, 'end': s}] transparent cards
+    faded in/out over the footage, below captions.
+    Edição viral (opcional): ``cuts`` [(clipe, início, duração)] com cortes rápidos,
+    ``zoom`` leve em cada corte, ``music`` (mp3 baixinho sob a narração) e ``ass``
+    (legenda palavra por palavra, usada no lugar do .srt queimado).
     """
     if len(clips)<2: raise ValueError("At least two video clips required")
     width,height=size
-    segment=duration/len(clips)
     overlays=list(overlays or [])
+    if not cuts:
+        segment=duration/len(clips)
+        cuts=[(i,0.0,segment) for i in range(len(clips))]
     args=["ffmpeg","-y","-v","error"]
-    for clip in clips: args += ["-stream_loop","-1","-i",str(clip)]
+    for clip_index,start,_ in cuts:
+        args += ["-stream_loop","-1","-ss",f"{float(start):.3f}","-i",str(clips[clip_index])]
+    audio_index=len(cuts)
     args += ["-i",str(audio)]
+    music_index=None
+    if music:
+        music_index=audio_index+1
+        args += ["-stream_loop","-1","-i",str(music)]
+    first_overlay=audio_index+1+(1 if music else 0)
     for item in overlays: args += ["-loop","1","-framerate","30","-t",f"{duration:.3f}","-i",str(item["path"])]
     filters=[]; labels=[]
-    for i in range(len(clips)):
+    for i,(_,_,length) in enumerate(cuts):
         label=f"v{i}"; labels.append(f"[{label}]")
-        filters.append(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},fps=30,setsar=1,trim=duration={segment:.6f},setpts=PTS-STARTPTS[{label}]")
-    filters.append("".join(labels)+f"concat=n={len(clips)}:v=1:a=0[vout]")
+        chain=(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},fps=30,setsar=1,"
+               f"trim=duration={float(length):.6f},setpts=PTS-STARTPTS")
+        if zoom:
+            z=0.09 if i%2==0 else 0.05
+            chain+=(f",scale=w='trunc({width}*(1+{z}*t/{float(length):.3f})/2)*2':h=-2:eval=frame,"
+                    f"crop={width}:{height},setsar=1")
+        filters.append(chain+f"[{label}]")
+    filters.append("".join(labels)+f"concat=n={len(cuts)}:v=1:a=0[vout]")
     video_map = "[vout]"
     for k,item in enumerate(overlays):
-        index=len(clips)+1+k
+        index=first_overlay+k
         start=float(item["start"]); end=float(item["end"]); fade=min(0.35,(end-start)/4)
         filters.append(f"[{index}:v]format=rgba,fade=t=in:st={start:.3f}:d={fade:.3f}:alpha=1,"
                        f"fade=t=out:st={max(start,end-fade):.3f}:d={fade:.3f}:alpha=1[ov{k}]")
         filters.append(f"{video_map}[ov{k}]overlay=0:0:eof_action=pass:enable='between(t,{start:.3f},{end:.3f})'[vo{k}]")
         video_map=f"[vo{k}]"
-    if subtitles:
+    if ass:
+        fonts=(Path(__file__).resolve().parent/"fonts").as_posix()
+        filters.append(f"{video_map}subtitles=filename='{Path(ass).resolve().as_posix()}':fontsdir='{fonts}'[vcaption]")
+        video_map = "[vcaption]"
+    elif subtitles:
         subtitle_file = Path(subtitles).resolve().as_posix()
         style = subtitle_style or "FontName=Arial,FontSize=26,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BackColour=&H90000000,Bold=1,Outline=2,Shadow=0,Alignment=2,MarginV=55"
         filters.append(f"{video_map}subtitles=filename='{subtitle_file}':force_style='{style}'[vcaption]")
         video_map = "[vcaption]"
-    args += ["-filter_complex",";".join(filters),"-map",video_map,"-map",f"{len(clips)}:a:0",
+    audio_map=f"{audio_index}:a:0"
+    if music_index is not None:
+        fade_at=max(0.0,duration-1.2)
+        filters.append(f"[{music_index}:a]volume=0.14,atrim=duration={duration:.3f},afade=t=in:d=0.4,"
+                       f"afade=t=out:st={fade_at:.3f}:d=1.2[music]")
+        filters.append(f"[{audio_index}:a][music]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[aout]")
+        audio_map="[aout]"
+    args += ["-filter_complex",";".join(filters),"-map",video_map,"-map",audio_map,
       "-t",f"{duration:.3f}","-c:v","libx264","-preset","veryfast","-crf","21",
       "-pix_fmt","yuv420p","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(out)]
     result=subprocess.run(args,capture_output=True,text=True)

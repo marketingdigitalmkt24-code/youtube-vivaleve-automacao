@@ -472,6 +472,10 @@ async def synthesize(text: str, path: Path, subtitle_path: Path):
         end = max(start + 0.25, group[-1]["start"] + group[-1]["duration"])
         lines.extend([str(index), f"{_srt_timestamp(start)} --> {_srt_timestamp(end)}", caption, ""])
     subtitle_path.write_text("\n".join(lines), encoding="utf-8")
+    if sync_level == "word":  # tempos palavra por palavra para a legenda viral (viral_edit.karaoke_ass)
+        subtitle_path.with_suffix(".words.json").write_text(json.dumps(
+            [{"text": x["text"], "start": x["start"], "duration": x["duration"]} for x in source_boundaries],
+            ensure_ascii=False), encoding="utf-8")
     if not lines:
         raise RuntimeError("No subtitle cues were generated")
     print(f"SYNCED_CAPTIONS_OK level={sync_level} cues={len(captions)}", flush=True)
@@ -548,8 +552,31 @@ def order_clips_for_short(clips: list, credits: list[dict]) -> tuple[list, list[
     return [c for c, _ in pairs], [k for _, k in pairs]
 
 
+def viral_render_options(clips, duration, vertical, subtitles, work, size, music=None, tag="main") -> dict:
+    """Cortes rápidos com zoom, legenda palavra por palavra e música (viral_edit). Falha → edição antiga."""
+    try:
+        from viral_edit import cut_plan, karaoke_ass, load_words
+        lengths = []
+        for clip in clips:
+            probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                    "-of", "default=noprint_wrappers=1:nokey=1", str(clip)],
+                                   capture_output=True, text=True)
+            lengths.append(float(probe.stdout.strip() or 0) if probe.returncode == 0 else 0.0)
+        options = {"cuts": cut_plan(lengths, duration, vertical), "zoom": True,
+                   "music": str(music[0]) if music else None}
+        words = load_words(Path(subtitles).with_suffix(".words.json"))
+        if words:
+            options["ass"] = str(karaoke_ass(words, work / f"captions-{tag}.ass", size))
+        print(f"VIRAL_EDIT: cortes={len(options['cuts'])} zoom=sim legenda={'palavra a palavra' if words else 'srt'}"
+              f" música={'sim' if music else 'não'}", flush=True)
+        return options
+    except Exception as exc:  # noqa: BLE001
+        print(f"VIRAL_EDIT_WARNING: {type(exc).__name__}: {exc}", flush=True)
+        return {}
+
+
 def render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site, credits=None,
-                            target="facebook"):
+                            target="facebook", music=None):
     """Versão do Short para outra rede: a chamada final muda conforme o destino.
 
     Facebook: "clique no link da descrição". Instagram (Reels): "link na bio".
@@ -575,10 +602,18 @@ def render_facebook_variant(vertical, recipe, trend_references, clips, video, wo
             ["ffprobe", "-v", "error", "-show_entries", "format=duration",
              "-of", "default=noprint_wrappers=1:nokey=1", str(audio)],
             capture_output=True, text=True, check=True).stdout.strip())
-        overlays = [] if lightning else build_vertical_overlays(recipe, duration, work / f"preview-{target}",
-                                                                site=site, target=target)
+        if lightning:
+            from sales_copy import prep_minutes
+            from viral_edit import viral_overlays
+            cta = {"facebook": "LINK NA DESCRIÇÃO", "instagram": "LINK NA BIO"}.get(target, "LINK NO CANAL")
+            overlays = viral_overlays(recipe, duration, work / f"viral-{target}", (1080, 1920), recipe["id"],
+                                      prep_minutes(recipe.get("time_and_calories")), cta)
+        else:
+            overlays = build_vertical_overlays(recipe, duration, work / f"preview-{target}", site=site, target=target)
         render_video_clips(clips, audio, out, duration, subtitles, overlays=overlays, size=(1080, 1920),
-                           subtitle_style=VERTICAL_SUBTITLE_STYLE)
+                           subtitle_style=VERTICAL_SUBTITLE_STYLE,
+                           **viral_render_options(clips, duration, True, subtitles, work, (1080, 1920),
+                                                  music, tag=target))
         print(f"{label}_VARIANT_CREATED: {out.name} ({duration:.1f}s)", flush=True)
         return out
     except Exception as exc:
@@ -615,7 +650,7 @@ def instagram_handle() -> str:
 
 
 def build_instagram_content(vertical, open_recipe, slot, day_schedule, recipe, trend_references, clips, video,
-                            work, site, credits, clean_frames, ingredients, day_dir) -> dict:
+                            work, site, credits, clean_frames, ingredients, day_dir, music=None) -> dict:
     """Post do Instagram do horário: Reels, carrossel ou imagem única (intercalados). Nunca derruba o vídeo."""
     try:
         from instagram_content import CAROUSEL, REELS, instagram_format, teaser_images
@@ -627,7 +662,7 @@ def build_instagram_content(vertical, open_recipe, slot, day_schedule, recipe, t
         images, reel = [], None
         if fmt == REELS:
             reel = render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site, credits,
-                                           target="instagram")
+                                           target="instagram", music=music)
             if reel is None:
                 fmt = "image"
         if open_recipe:
@@ -860,6 +895,8 @@ def main():
     work.mkdir(parents=True, exist_ok=True)
     site = os.getenv("VIVALEVE_SITE_URL", "https://viverleve.site/")
     visual_mode = "licensed_footage"
+    # Short/Reels: a busca de filmagem dá preferência a vídeos gravados em pé (pixabay_clips.clip_score).
+    os.environ["VIVALEVE_TARGET_VERTICAL"] = "true" if slot in day_schedule["vertical"] else "false"
     try:
         from recent_clips import recent_clip_urls
         used_recently = recent_clip_urls(local_date.isoformat())
@@ -923,7 +960,13 @@ def main():
     ], capture_output=True, text=True, check=True)
     duration = float(probe.stdout.strip())
     if vertical:
-        overlays = [] if lightning else build_vertical_overlays(recipe, duration, work / "preview-vertical", site=site)
+        if lightning:
+            from sales_copy import prep_minutes
+            from viral_edit import viral_overlays
+            overlays = viral_overlays(recipe, duration, work / "viral", (1080, 1920), recipe["id"],
+                                      prep_minutes(recipe.get("time_and_calories")), "LINK NO CANAL")
+        else:
+            overlays = build_vertical_overlays(recipe, duration, work / "preview-vertical", site=site)
         size = (1080, 1920)
     elif open_recipe:
         from open_recipe_cards import build_open_recipe_overlays
@@ -934,8 +977,15 @@ def main():
         size = (1920, 1080)
     print(f"RECIPE_PREVIEW_OVERLAYS: {len(overlays)} cartelas (abertura, ingredientes, preparo, e-book)"
           f" formato={'short_9_16' if vertical else 'horizontal_16_9'}", flush=True)
+    music = None
+    try:
+        from viral_edit import fetch_music
+        music = fetch_music(work / "music", f"{local_date.isoformat()}-{slot}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"MUSIC_WARNING: {type(exc).__name__}: {exc}", flush=True)
     render_video_clips(clips, audio, video, duration, subtitles, overlays=overlays, size=size,
-                       subtitle_style=VERTICAL_SUBTITLE_STYLE if vertical else None)
+                       subtitle_style=VERTICAL_SUBTITLE_STYLE if vertical else None,
+                       **viral_render_options(clips, duration, vertical, subtitles, work, size, music))
     clean_frames = extract_clean_frames(clips, day_dir / f"{slot:02d}-{recipe['id']}-frames")
     facebook_images = []
     if open_recipe:
@@ -945,11 +995,11 @@ def main():
                                                 day_dir / f"{slot:02d}-{recipe['id']}-facebook", fb_site)
         print(f"FACEBOOK_IMAGES_CREATED: {len(facebook_images)} imagens (carrossel da receita completa)", flush=True)
     facebook_video = render_facebook_variant(vertical, recipe, trend_references, clips, video, work, site,
-                                             video_credits) \
+                                             video_credits, music=music) \
         if os.getenv("FACEBOOK_VARIANT", "").lower() == "true" else None
     instagram = build_instagram_content(vertical, open_recipe, slot, day_schedule, recipe, trend_references,
                                         clips, video, work, site, video_credits, clean_frames, ingredients,
-                                        day_dir) if os.getenv("INSTAGRAM_VARIANT", "").lower() == "true" else {}
+                                        day_dir, music=music) if os.getenv("INSTAGRAM_VARIANT", "").lower() == "true" else {}
     (day_dir / f"{slot:02d}-{recipe['id']}.json").write_text(
         json.dumps({"date": local_date.isoformat(), "slot": slot, "recipe_id": recipe["id"],
                     "title": recipe["title"], "primary_keyword": recipe["title"], "spoken_keyword": recipe["title"], "voice": VOICE, "video": video.name,
@@ -967,6 +1017,7 @@ def main():
                     "step_verbs": step_verbs(recipe.get("preparation", "")),
                     "thumbnail_frames": [str(f.relative_to(day_dir)) for f in clean_frames],
                     "facebook_video": facebook_video.name if facebook_video else video.name,
+                    "music_credit": music[1] if music else None,
                     **instagram,
                     "video_credits": video_credits,
                     "captions": subtitles.name,

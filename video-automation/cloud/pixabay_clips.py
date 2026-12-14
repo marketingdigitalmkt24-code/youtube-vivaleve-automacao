@@ -26,7 +26,22 @@ VIDEO_API = "https://pixabay.com/api/videos/"
 IMAGE_API = "https://pixabay.com/api/"
 LICENSE = "Pixabay Content License"
 LICENSE_URL = "https://pixabay.com/service/license-summary/"
-ACTIONS = ("cutting", "chopping", "cooking", "preparing", "slicing", "frying", "baking", "mixing")
+ACTIONS = ("cutting", "chopping", "cooking", "preparing", "slicing", "frying", "baking", "mixing",
+           "pouring", "blending", "blender", "stirring", "hands", "kitchen", "chef", "plating", "serving",
+           "grilling", "juicing", "squeezing", "whisking", "pan", "making", "recipe")
+# Tags de cena parada (textura/paisagem): rendem pouco em Reels/Shorts.
+STATIC = ("texture", "background", "pattern", "closeup", "macro", "market", "tree", "field", "farm",
+          "plantation", "harvest", "wallpaper", "isolated")
+
+
+def clip_score(hit: dict, chosen: dict, vertical: bool = False) -> float:
+    """Prioriza ação (mãos, despejar, mexer) e, no Short, vídeo gravado em pé; pune cena parada."""
+    tags = _tags(hit)
+    score = 3 * sum(a in tags for a in ACTIONS) - 2 * sum(s in tags for s in STATIC)
+    width, height = int(chosen.get("width") or 0), int(chosen.get("height") or 0)
+    if vertical and height > width:
+        score += 4
+    return score
 HEADERS = {"User-Agent": "VivaLeveRecipeVideo/1.0"}
 
 
@@ -148,9 +163,9 @@ def _download(session, url, path: Path, max_bytes=100_000_000) -> Path:
 
 def _queries(primary_anchor, ingredient_tokens, dish_hint=""):
     lead = [f"{primary_anchor} {dish_hint}".strip()] if dish_hint else []
-    queries = lead + [f"{primary_anchor} {a}" for a in ("cooking", "cutting", "preparing")] + [primary_anchor]
+    queries = lead + [f"{primary_anchor} {a}" for a in ("cooking", "cutting", "preparing", "pouring")] + [primary_anchor]
     for token in ingredient_tokens:
-        if token != primary_anchor and len(queries) < 8:
+        if token != primary_anchor and len(queries) < 9:
             queries.append(f"{primary_anchor} {token}")
     return list(dict.fromkeys(queries))
 
@@ -174,10 +189,11 @@ def find_pixabay_food_videos(recipe, directory, ingredient_tokens, primary_ancho
             seen.add(hit.get("id"))
             files = hit.get("videos") or {}
             chosen = next((files[s] for s in ("large", "medium", "small")
-                           if (files.get(s) or {}).get("url") and int(files[s].get("width") or 0) >= 1280), None)
+                           if (files.get(s) or {}).get("url")
+                           and max(int(files[s].get("width") or 0), int(files[s].get("height") or 0)) >= 1280), None)
             if chosen and float(hit.get("duration") or 0) >= 3:
-                action_score = sum(a in _tags(hit) for a in ACTIONS)
-                candidates.append((action_score, query, hit, chosen))
+                vertical = os.getenv("VIVALEVE_TARGET_VERTICAL", "").lower() == "true"
+                candidates.append((clip_score(hit, chosen, vertical), query, hit, chosen))
         if len(candidates) >= limit * 4:
             break
         time.sleep(0.2)
