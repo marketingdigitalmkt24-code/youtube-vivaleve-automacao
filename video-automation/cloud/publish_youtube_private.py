@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "affiliate"))
 from youtube_agent_research import (build_tags, choose_variant, hashtag, hashtags_line, load_learnings,
                                     log_seo, relevant_suggestions, remove_banned_words,
                                     research_keyword, seo_audit, trim_words)
-from sales_copy import selling_points
+from sales_copy import instagram_follow_line, selling_points
 from archive_github_release import find_release_by_tag, find_releases_by_tag, list_release_asset_names, request as github_request
 
 
@@ -134,6 +134,8 @@ def build_short_description(metadata: dict, main_video_id: str = "", research: d
         "",
         f"Gostou de {name}? Salve este Short, compartilhe com quem cozinha com você e inscreva-se no "
         "canal VivaLeve para receber novas receitas caseiras todos os dias.",
+        "",
+        instagram_follow_line(),
         "",
         hashtags_line(["#Shorts", hashtag(name), "#VivaLeve", "#ReceitasFaceis"], limit=4),
     ]
@@ -383,6 +385,8 @@ def build_open_recipe_description(metadata: dict, research: dict | None = None) 
         "",
         "Salve o vídeo, compartilhe com quem cozinha com você e inscreva-se no canal VivaLeve.",
         "",
+        instagram_follow_line(),
+        "",
         hashtags_line([hashtag(name), "#ReceitasFaceis", "#VivaLeve", "#ReceitaCompleta"], limit=4),
     ]
     return sanitize_public_description("\n".join(parts))
@@ -410,6 +414,8 @@ def build_description(metadata: dict, research: dict | None = None) -> str:
         "",
         f"Gostou de {name}? Salve o vídeo, compartilhe com quem cozinha com você e inscreva-se no "
         "canal VivaLeve para receber uma receita nova todos os dias.",
+        "",
+        instagram_follow_line(),
         "",
         hashtags_line([hashtag(name), "#ReceitasFaceis", "#VivaLeve", "#ReceitaCaseira"], limit=4),
     ]

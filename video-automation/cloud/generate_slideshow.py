@@ -609,6 +609,11 @@ def instagram_story(slot, day_schedule, recipe, reel, clean_frames, folder, day_
         return None
 
 
+def instagram_handle() -> str:
+    from sales_copy import INSTAGRAM_HANDLE
+    return INSTAGRAM_HANDLE
+
+
 def build_instagram_content(vertical, open_recipe, slot, day_schedule, recipe, trend_references, clips, video,
                             work, site, credits, clean_frames, ingredients, day_dir) -> dict:
     """Post do Instagram do horário: Reels, carrossel ou imagem única (intercalados). Nunca derruba o vídeo."""
@@ -628,7 +633,7 @@ def build_instagram_content(vertical, open_recipe, slot, day_schedule, recipe, t
         if open_recipe:
             from open_recipe_cards import facebook_images as build_open_images
             images = build_open_images(recipe, clean_frames[-1] if clean_frames else None, folder, site,
-                                       cta_line="Link na bio: @ebook.vivaleve", prefix="ig")
+                                       cta_line=f"Link na bio: {instagram_handle()}", prefix="ig")
         elif fmt != REELS:
             images = teaser_images(recipe["title"], ingredient_names(ingredients, limit=7), clean_frames,
                                    prep_minutes(recipe.get("time_and_calories")), folder, fmt)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publica o post do horário no Instagram @ebook.vivaleve (Instagram Graph API, conta profissional).
+"""Publica o post do horário no Instagram @ebook.com.receitas (Instagram Graph API, conta profissional).
 
 * Formato intercalado (decidido em instagram_content.instagram_format): Reels nos Shorts,
   carrossel na receita completa e, nos vídeos normais, carrossel ou imagem única alternados.
@@ -35,7 +35,7 @@ from publish_youtube_private import (build_seo_title, recipe_search_name, saniti
 from sales_copy import prep_minutes, selling_points  # noqa: E402
 from youtube_agent_research import hashtag  # noqa: E402
 
-HANDLE = "@ebook.vivaleve"
+from sales_copy import INSTAGRAM_HANDLE as HANDLE  # noqa: E402
 CAPTION_LIMIT = 2200
 
 
@@ -88,7 +88,7 @@ def build_instagram_caption(metadata: dict) -> str:
                   f" link na bio {HANDLE}"]
     parts += ["",
               "💾 Salve para fazer depois e envie para quem ama cozinhar!",
-              "👉 Siga @ebook.vivaleve para uma receita nova todos os dias.",
+              f"👉 Siga {HANDLE} para uma receita nova todos os dias.",
               "",
               _hashtags(name, open_recipe)]
     caption = sanitize_public_description("\n".join(parts))

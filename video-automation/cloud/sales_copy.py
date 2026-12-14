@@ -7,6 +7,7 @@ e nunca promete saúde/emagrecimento. Não revela ingredientes nem quantidades.
 """
 from __future__ import annotations
 
+import os
 import re
 
 OFFERS = {
@@ -23,6 +24,16 @@ OFFERS = {
 }
 DEFAULT_OFFER = {"spoken": "no e-book VivaLeve", "written": "E-book VivaLeve com receitas leves para o dia a dia",
                  "tip": False}
+
+
+# Perfil do Instagram (renomeado de @ebook.vivaleve em 12/2026). Um lugar só para o nome e o link.
+INSTAGRAM_URL = os.getenv("INSTAGRAM_PROFILE_URL", "https://www.instagram.com/ebook.com.receitas/").strip()
+INSTAGRAM_HANDLE = "@" + INSTAGRAM_URL.rstrip("/").rsplit("/", 1)[-1]
+
+
+def instagram_follow_line() -> str:
+    """Linha das descrições do YouTube e do Facebook com o link do Instagram."""
+    return f"📸 Siga no Instagram {INSTAGRAM_HANDLE} (receita nova todo dia) 👉 {INSTAGRAM_URL}"
 
 
 def offer(ebook: str | None) -> dict:
