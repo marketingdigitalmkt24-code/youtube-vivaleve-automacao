@@ -188,8 +188,39 @@ def viral_overlays(recipe: dict, duration: float, directory: Path, size: tuple[i
     end = _banner("SALVA ESSA RECEITA", cta, directory / "viral-end.png", size, top)
     hook_end = min(2.4, duration * 0.3)
     end_start = max(hook_end + 0.5, duration - 2.0)
-    return [{"path": hook, "start": 0.0, "end": round(hook_end, 3)},
-            {"path": end, "start": round(end_start, 3), "end": round(duration, 3)}]
+    overlays = [{"path": hook, "start": 0.0, "end": round(hook_end, 3)}]
+    try:
+        from recipe_preview import ingredient_names
+        names = ingredient_names(recipe.get("ingredients") or [], limit=4)
+    except Exception:  # noqa: BLE001
+        names = []
+    if names and end_start - hook_end > 1.2:  # o que vai na receita (só nomes, sem quantidades)
+        overlays.append({"path": ingredient_list(names, directory / "viral-ingredientes.png", size, top),
+                         "start": round(hook_end, 3), "end": round(end_start, 3)})
+    overlays.append({"path": end, "start": round(end_start, 3), "end": round(duration, 3)})
+    return overlays
+
+
+def ingredient_list(names: list[str], path: Path, size: tuple[int, int], top: int) -> Path:
+    """Cartela "LEVA:" com os nomes dos ingredientes, em chips grandes e legíveis no celular."""
+    width, height = size
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    vertical = height > width
+    head = _bitter(84 if vertical else 64)
+    chip = _poppins(54 if vertical else 40)
+    x0 = 70
+    d.text((x0, top), "LEVA:", font=head, fill=GOLD, stroke_width=7, stroke_fill=DEEP)
+    y = top + int(head.size * 1.25)
+    for name in names:
+        text = (name[:1].upper() + name[1:])[:24]
+        w = d.textbbox((0, 0), text, font=chip)[2]
+        d.rounded_rectangle((x0, y, x0 + w + 60, y + chip.size + 36), radius=(chip.size + 36) // 2,
+                            fill=CREAM + (240,))
+        d.text((x0 + 30, y + 14), text, font=chip, fill=DEEP)
+        y += chip.size + 52
+    img.save(path)
+    return path
 
 
 # ----------------------------------------------------------------------------- música

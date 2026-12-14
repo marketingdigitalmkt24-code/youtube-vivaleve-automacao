@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cloud"))
-from pixabay_clips import clip_score
+from pixabay_clips import clip_score, matches_recipe
 from viral_edit import HOOKS, cut_plan, hook_text, karaoke_ass, load_words, viral_overlays
 
 BANNED = ("emagre", "perder peso", "secar", "detox", "cura", "queima")
@@ -52,6 +52,30 @@ class HookTests(unittest.TestCase):
                                       "LINK NA BIO")
             self.assertEqual(len(overlays), 2)
             self.assertTrue(all(Path(o["path"]).exists() for o in overlays))
+
+
+class IngredientOverlayTests(unittest.TestCase):
+    def test_short_shows_ingredient_names(self):
+        recipe = {"id": "x", "title": "Mingau de Aveia", "ingredients": ["2 col. de aveia", "1 xíc. de leite", "1 banana"]}
+        with tempfile.TemporaryDirectory() as tmp:
+            overlays = viral_overlays(recipe, 9.0, Path(tmp), (1080, 1920), "s", 5, "LINK NA BIO")
+            self.assertEqual(len(overlays), 3)
+            self.assertTrue(overlays[1]["path"].name.startswith("viral-ingredientes"))
+
+
+class ForeignIngredientTests(unittest.TestCase):
+    """Casos reais do dry-run de 14/12/2026: cena com ingrediente que a receita não leva."""
+
+    def test_rejects_scene_with_ingredient_not_in_recipe(self):
+        dishes = {"salad", "eggs", "porridge", "oats", "oatmeal"}
+        ham = {"tags": "egg, ham, frying-pan, cooking, breakfast, food, yolk"}
+        cereal = {"tags": "cereal, muesli, oat, oat-flake, milk, pouring, chocolate, breakfast, food"}
+        self.assertFalse(matches_recipe(ham, "eggs", dishes, {"eggs", "lettuce", "tomato"}))
+        self.assertFalse(matches_recipe(cereal, "oats", dishes, {"oats", "milk", "banana"}))
+
+    def test_accepts_scene_with_only_recipe_ingredients(self):
+        oat = {"tags": "oat, oatmeal, water, jar, hand, kitchen, food preparation, milk"}
+        self.assertTrue(matches_recipe(oat, "oats", {"porridge", "oats", "oatmeal"}, {"oats", "milk", "banana"}))
 
 
 class ClipScoreTests(unittest.TestCase):
