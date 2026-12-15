@@ -205,11 +205,17 @@ def image_container(ig: str, token: str, url: str, alt: str, **extra) -> str:
         return graph("POST", f"{ig}/media", token, data=data)["id"]
 
 
-def reels_container(ig: str, token: str, video: Path, caption: str, story: bool = False) -> str:
-    """Reels (ou Story em vídeo) com envio direto do arquivo, sem URL pública."""
+def reels_container(ig: str, token: str, video: Path, caption: str, story: bool = False, trial: bool = False) -> str:
+    """Reels (ou Story em vídeo) com envio direto do arquivo, sem URL pública.
+
+    trial=True: Reels de teste (mostrado primeiro só a quem não segue; o Instagram promove
+    sozinho para os seguidores se for bem — graduation_strategy SS_PERFORMANCE).
+    """
     data = {"access_token": token, "media_type": "STORIES", "upload_type": "resumable"} if story else {
         "access_token": token, "media_type": "REELS", "upload_type": "resumable",
         "caption": caption, "share_to_feed": "true", "thumb_offset": "1500"}
+    if trial and not story:
+        data["trial_params"] = json.dumps({"graduation_strategy": "SS_PERFORMANCE"})
     created = graph("POST", f"{ig}/media", token, data=data)
     container = created["id"]
     upload_url = created.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{GRAPH_VERSION}/{container}"
@@ -230,7 +236,16 @@ def story_marker_name(metadata: dict, test: bool = False) -> str:
 
 def _create_and_publish(meta, fmt, images, reel, caption, page_id, token, ig, staged) -> str:
     if fmt == "reels":
-        container = reels_container(ig, token, reel, caption)
+        trial = bool(meta.get("instagram_trial"))
+        try:
+            container = reels_container(ig, token, reel, caption, trial=trial)
+        except Exception as exc:  # noqa: BLE001
+            if not trial or is_rate_limited(exc):
+                raise
+            # Conta sem Reels de teste liberado (ou API recusou): publica como Reels normal.
+            print(f"INSTAGRAM_TRIAL_UNAVAILABLE: {exc}; publicando como Reels normal", flush=True)
+            meta["instagram_trial"] = False
+            container = reels_container(ig, token, reel, caption)
     else:
         urls = []
         for image in images[:10]:  # carrossel aceita até 10
@@ -272,10 +287,12 @@ def publish_post(meta, fmt, images, reel, caption, page_id, token, ig, state, te
     record(session, release, marker, {
         "date": meta["date"], "slot": int(meta["slot"]), "recipe_id": meta["recipe_id"],
         "instagram_id": ig, "media_id": media_id, "format": fmt, "url": link, "test": test,
+        "trial_reel": bool(meta.get("instagram_trial")) if fmt == "reels" else None,
         "uploaded_at": datetime.now(timezone.utc).isoformat(), "github_run": os.getenv("GITHUB_RUN_ID", ""),
         **(extra or {}),
     })
-    print(f"INSTAGRAM_UPLOAD_OK: {link} ; formato={fmt} ; ledger={marker}")
+    kind = (" (teste)" if meta.get("instagram_trial") else " (normal)") if fmt == "reels" else ""
+    print(f"INSTAGRAM_UPLOAD_OK: {link} ; formato={fmt}{kind} ; ledger={marker}")
 
 
 def story_media(folder: Path, meta: dict) -> tuple[str, Path] | None:
@@ -321,6 +338,20 @@ def publish_story(meta, media, page_id, token, ig, state, test, staged) -> None:
           f"mídia={kind} ; ledger={marker}")
 
 
+def channel_trial_reel(meta: dict) -> bool:
+    """Reels do horário do canal: teste ou normal, intercalado com os extras (instagram_extra.trial_reel)."""
+    try:
+        from datetime import date as _date
+        from instagram_extra import trial_reel
+        from schedule_config import schedule_for
+        day = _date.fromisoformat(str(meta["date"]))
+        h, m = schedule_for(day)["times"][int(meta["slot"]) - 1]
+        return trial_reel(day, h * 60 + m)
+    except Exception as exc:  # noqa: BLE001
+        print(f"INSTAGRAM_TRIAL_WARNING: {type(exc).__name__}: {exc}")
+        return False
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--directory", type=Path, required=True)
@@ -347,6 +378,9 @@ def main() -> int:
         print("INSTAGRAM_SKIPPED: nenhum conteúdo do Instagram gerado para este horário.")
         return 0
     meta = dict(meta, instagram_format=fmt)
+    if fmt == "reels":
+        meta["instagram_trial"] = channel_trial_reel(meta)
+        print(f"INSTAGRAM_REELS_KIND: {'teste (trial)' if meta['instagram_trial'] else 'normal'}")
     caption = build_instagram_caption(meta) if fmt else ""
     if fmt:
         print(f"INSTAGRAM_READY: formato={fmt} imagens={len(images)} reels={reel.name if fmt == 'reels' else '-'}")
