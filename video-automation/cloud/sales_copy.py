@@ -26,6 +26,22 @@ DEFAULT_OFFER = {"spoken": "no e-book VivaLeve", "written": "E-book VivaLeve com
                  "tip": False}
 
 
+# Página de venda de cada e-book (link da descrição do vídeo normal no YouTube).
+EBOOK_PAGES = {
+    "colecao-1000-receitas": "https://viverleve.site/ebooks/colecao-1000-receitas.html",
+    "sucos-naturais": "https://viverleve.site/ebooks/sucos-naturais.html",
+}
+SITE_HOME = "https://viverleve.site/"
+
+
+def ebook_link(ebook: str | None, source: str = "youtube", fallback: str | None = None) -> str:
+    """Link da página do e-book de onde veio a receita (UTM por e-book); senão, o site."""
+    page = EBOOK_PAGES.get(str(ebook or ""))
+    if not page:
+        return fallback or f"{SITE_HOME}?utm_source={source}"
+    return f"{page}?utm_source={source}&utm_medium=video&utm_campaign={ebook}"
+
+
 # Perfil do Instagram (renomeado de @ebook.vivaleve em 12/2026). Um lugar só para o nome e o link.
 INSTAGRAM_URL = os.getenv("INSTAGRAM_PROFILE_URL", "https://www.instagram.com/ebook.com.receitas/").strip()
 INSTAGRAM_HANDLE = "@" + INSTAGRAM_URL.rstrip("/").rsplit("/", 1)[-1]
