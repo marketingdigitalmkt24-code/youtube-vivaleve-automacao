@@ -44,7 +44,8 @@ def settings(path: Path = CONFIG) -> dict:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         data = {}
-    return {"enabled": bool(data.get("enabled", True)), "daily_target": int(data.get("daily_target", 22))}
+    return {"enabled": bool(data.get("enabled", True)), "daily_target": int(data.get("daily_target", 22)),
+            "trial_reels": str(data.get("trial_reels", "alternate"))}
 
 
 def channel_formats(day_schedule: dict) -> list[tuple[int, str]]:
@@ -110,6 +111,19 @@ def day_plan(day: date, cfg: dict | None = None) -> list[dict]:
     formats = balance_formats(channel, times, cfg["daily_target"])
     return [{"index": i, "minute": m, "time": f"{m // 60:02d}:{m % 60:02d}", "format": f}
             for i, (m, f) in enumerate(zip(times, formats), start=1)]
+
+
+def trial_reel(day: date, minute: int, cfg: dict | None = None) -> bool:
+    """Reels de teste intercalados: entre os Reels do dia (canal + extras), um sim, um não."""
+    cfg = cfg or settings()
+    if cfg.get("trial_reels") != "alternate":
+        return False
+    from schedule_config import schedule_for
+    reels = sorted([m for m, f in channel_formats(schedule_for(day)) if f == REELS]
+                   + [x["minute"] for x in day_plan(day, cfg) if x["format"] == REELS])
+    if minute not in reels:
+        return False
+    return (reels.index(minute) + day.toordinal()) % 2 == 1
 
 
 def marker_name(day: str, index: int, recipe_id: str, test: bool = False) -> str:
@@ -323,6 +337,9 @@ def cmd_run(args) -> int:
         print("::warning::INSTAGRAM_EXTRA_FAILED: nenhuma receita com mídia licenciada")
         return 1
     meta = extra_metadata(recipe, day.isoformat(), args.index, fmt)
+    meta["instagram_trial"] = fmt == REELS and item["format"] == REELS and trial_reel(day, item["minute"])
+    if fmt == REELS:
+        print(f"INSTAGRAM_REELS_KIND: {'teste (trial)' if meta['instagram_trial'] else 'normal'}")
     from publish_instagram import build_instagram_caption
     caption = build_instagram_caption(meta)
     print(f"INSTAGRAM_EXTRA_READY: formato={fmt} imagens={len(media['images'])} "

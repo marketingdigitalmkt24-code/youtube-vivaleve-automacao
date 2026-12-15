@@ -74,3 +74,49 @@ class InstagramExtraPlanTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TrialReelsTests(unittest.TestCase):
+    def test_reels_alternate_between_trial_and_normal(self):
+        cfg = {"enabled": True, "daily_target": 22, "trial_reels": "alternate"}
+        for day in (date(2026, 12, 16), date(2026, 12, 17)):
+            from schedule_config import schedule_for
+            reels = sorted([m for m, f in ix.channel_formats(schedule_for(day)) if f == ix.REELS]
+                           + [x["minute"] for x in ix.day_plan(day, cfg) if x["format"] == ix.REELS])
+            kinds = [ix.trial_reel(day, m, cfg) for m in reels]
+            self.assertGreater(len(kinds), 3)
+            self.assertTrue(all(a != b for a, b in zip(kinds, kinds[1:])), kinds)
+
+    def test_off_and_non_reels_are_never_trial(self):
+        day = date(2026, 12, 16)
+        self.assertFalse(ix.trial_reel(day, 7 * 60 + 15, {"enabled": True, "daily_target": 22,
+                                                          "trial_reels": "alternate"}))
+        for m in range(ix.FIRST, ix.LAST + 1, 30):
+            self.assertFalse(ix.trial_reel(day, m, {"enabled": True, "daily_target": 22, "trial_reels": "off"}))
+
+    def test_trial_params_sent_only_for_trial_reels(self):
+        import json
+        from unittest import mock
+        import publish_instagram as pi
+        sent = []
+
+        def fake_graph(method, path, token, **kw):
+            sent.append(kw.get("data") or {})
+            return {"id": "c1", "uri": "https://example.invalid/upload"}
+
+        class Resp:
+            status_code = 200
+            text = ""
+
+        with mock.patch.object(pi, "graph", side_effect=fake_graph), \
+                mock.patch.object(pi.requests, "post", return_value=Resp()):
+            import tempfile
+            with tempfile.NamedTemporaryFile(suffix=".mp4") as video:
+                video.write(b"x")
+                video.flush()
+                pi.reels_container("ig", "t", Path(video.name), "cap", trial=True)
+                pi.reels_container("ig", "t", Path(video.name), "cap")
+                pi.reels_container("ig", "t", Path(video.name), "", story=True, trial=True)
+        self.assertEqual(json.loads(sent[0]["trial_params"]), {"graduation_strategy": "SS_PERFORMANCE"})
+        self.assertNotIn("trial_params", sent[1])
+        self.assertNotIn("trial_params", sent[2])
