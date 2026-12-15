@@ -21,7 +21,8 @@ class ScheduleRampTests(unittest.TestCase):
         week1 = schedule_for(date(2026, 12, 6))
         self.assertEqual(len(week1["times"]), 10)
         self.assertEqual(len(week1["vertical"]), 7)  # 3 normais + 7 Shorts
-        week2 = schedule_for(date(2026, 12, 20))
+        # Data fora do volume_plan.json (que o seo-review reescreve todo dia): vale a agenda base de 15/dia.
+        week2 = schedule_for(date(2027, 6, 1))
         self.assertEqual(len(week2["times"]), 15)
         self.assertEqual(len(week2["vertical"]), 10)  # 5 normais + 10 Shorts
 
