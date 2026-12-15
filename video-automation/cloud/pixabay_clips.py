@@ -98,6 +98,7 @@ REJECT_CONTEXT = {
     "feathers", "hummingbird", "pet", "pets",
     # objetos (ex.: foto "key brass bowl" que entrou num bowl mexicano)
     "key", "keys", "brass", "lock", "coin", "coins",
+    "dumbbell", "dumbbells", "gym", "workout", "weights", "barbell", "kettlebell",
     # brinde/festa/bebida alcoólica: "toast" (torrada) também é "brinde" em inglês
     "alcohol", "alcoholic", "champagne", "cheers", "celebration", "celebrate", "party", "bar", "pub", "wedding",
     "bubbles", "cocktail", "liquor", "whiskey", "whisky", "vodka", "gin", "prosecco", "wine", "beer", "toasting",

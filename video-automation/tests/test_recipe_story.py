@@ -98,5 +98,5 @@ class BowlAnchorTests(unittest.TestCase):
 
     def test_object_photos_are_rejected(self):
         import pixabay_clips
-        hit = {"tags": "key, brass, bowl, vessel, semolina"}
-        self.assertFalse(pixabay_clips.matches_recipe(hit, "carrot", {"carrot", "broccoli", "rice"}))
+        for tags in ("key, brass, bowl, vessel, semolina", "fitness, dumbbell, vegetables"):
+            self.assertFalse(pixabay_clips.matches_recipe({"tags": tags}, "carrot", {"carrot", "broccoli", "rice"}))
