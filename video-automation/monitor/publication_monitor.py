@@ -172,7 +172,10 @@ class GitHub:
 
 def ledger_assets(config: ChannelConfig, gh_ledger: GitHub, day: str) -> list[dict]:
     tag = config.ledger_tag.format(month=day[:7])
-    releases = [item for item in gh_ledger.paged(f"/repos/{gh_ledger.repository}/releases") if item.get("tag_name") == tag]
+    # Inclui as partes "<tag>-p2", "<tag>-p3"... (limite de 1.000 arquivos por release).
+    part = re.compile(re.escape(tag) + r"(?:-p\d+)?$")
+    releases = [item for item in gh_ledger.paged(f"/repos/{gh_ledger.repository}/releases")
+                if part.fullmatch(str(item.get("tag_name") or ""))]
     assets = []
     for release in releases:
         assets.extend(gh_ledger.paged(f"/repos/{gh_ledger.repository}/releases/{release['id']}/assets"))
