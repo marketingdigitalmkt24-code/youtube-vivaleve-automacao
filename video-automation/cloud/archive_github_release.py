@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -29,8 +30,19 @@ def request(session: requests.Session, method: str, url: str, **kwargs):
     return response
 
 
+# O GitHub aceita no máximo 1.000 arquivos por release: o arquivo do mês continua em
+# "<tag>-p2", "<tag>-p3"... e quem lê o ledger junta todas as partes.
+MAX_RELEASE_ASSETS = 1000
+ROLLOVER_MARGIN = 40  # vídeo + sidecars + marcadores de YouTube/Facebook/Instagram/Story do horário
+
+
+def tag_matches(tag_name: str, tag: str) -> bool:
+    """O tag do mês ou uma de suas partes (vivaleve-archive-2026-12, vivaleve-archive-2026-12-p2...)."""
+    return tag_name == tag or bool(re.fullmatch(re.escape(tag) + r"-p\d+", str(tag_name or "")))
+
+
 def find_releases_by_tag(session: requests.Session, repository: str, tag: str):
-    """Return every release matching a tag, including drafts, across all API pages."""
+    """Return every release matching a tag (and its -pN parts), including drafts, across all API pages."""
     page = 1
     matches = []
     while True:
@@ -38,7 +50,7 @@ def find_releases_by_tag(session: requests.Session, repository: str, tag: str):
             session, "GET",
             f"{API}/repos/{repository}/releases?per_page=100&page={page}",
         ).json()
-        matches.extend(release for release in releases if release.get("tag_name") == tag)
+        matches.extend(release for release in releases if tag_matches(release.get("tag_name"), tag))
         if len(releases) < 100:
             break
         page += 1
@@ -52,7 +64,42 @@ def find_release_by_tag(session: requests.Session, repository: str, tag: str):
         return None
     drafts = [release for release in matches if release.get("draft")]
     candidates = drafts or matches
-    return max(candidates, key=lambda release: release.get("created_at", ""))
+    return max(candidates, key=lambda release: (part_number(release.get("tag_name", "")), release.get("created_at", "")))
+
+
+def part_number(tag_name: str) -> int:
+    match = re.search(r"-p(\d+)$", str(tag_name or ""))
+    return int(match.group(1)) if match else 1
+
+
+def asset_count(release: dict) -> int:
+    return len(release.get("assets") or [])
+
+
+def writable_release(session: requests.Session, repository: str, tag: str, month: str, needed: int = ROLLOVER_MARGIN):
+    """Parte mais recente do arquivo do mês; abre a próxima parte quando ela está quase cheia."""
+    release = find_release_by_tag(session, repository, tag)
+    if release is not None:  # conta pelos arquivos de verdade (a listagem de releases pode vir resumida)
+        release["assets"] = [{"name": n} for n in list_release_asset_names(session, repository, [release])]
+    if release is not None and release.get("draft") and asset_count(release) + needed <= MAX_RELEASE_ASSETS:
+        return release
+    if release is not None and not release.get("draft"):
+        return release
+    number = part_number(release["tag_name"]) + 1 if release is not None else 1
+    new_tag = tag if number == 1 else f"{tag}-p{number}"
+    created = request(
+        session, "POST", f"{API}/repos/{repository}/releases",
+        json={
+            "tag_name": new_tag, "target_commitish": "main",
+            "name": f"VivaLeve — arquivo {month}" + (f" (parte {number})" if number > 1 else ""),
+            "body": f"Arquivo mensal privado dos vídeos VivaLeve gerados automaticamente em {month}."
+                    + (f" Parte {number}: a anterior chegou perto do limite de {MAX_RELEASE_ASSETS} arquivos." if number > 1 else ""),
+            "draft": True, "prerelease": True,
+        },
+    ).json()
+    created.setdefault("assets", [])
+    print(f"PRIVATE_RELEASE_CREATED: {new_tag}")
+    return created
 
 
 def list_release_asset_names(session: requests.Session, repository: str, releases: list[dict]) -> set[str]:
@@ -146,37 +193,14 @@ def main() -> int:
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
         })
-        release = find_release_by_tag(session, repository, tag)
-        if release is None:
-            release = request(
-                session, "POST", f"{API}/repos/{repository}/releases",
-                json={
-                    "tag_name": tag,
-                    "target_commitish": "main",
-                    "name": f"VivaLeve — arquivo {month}",
-                    "body": f"Arquivo mensal privado dos vídeos VivaLeve gerados automaticamente em {month}.",
-                    "draft": True,
-                    "prerelease": True,
-                },
-            ).json()
-            print(f"PRIVATE_RELEASE_CREATED: {tag}")
-        elif not release.get("draft"):
+        release = writable_release(session, repository, tag, month, needed=len(assets) + ROLLOVER_MARGIN)
+        if not release.get("draft"):
             raise RuntimeError(
-                f"Release {tag} already exists but is not a draft; refusing to upload into a public release"
+                f"Release {release.get('tag_name')} already exists but is not a draft; refusing to upload into a public release"
             )
-        else:
-            print(f"PRIVATE_RELEASE_REUSED: {tag} (release {release['id']})")
-
-        release_id = release["id"]
-        existing_names = set()
-        page = 1
-        while True:
-            assets_url = f"{API}/repos/{repository}/releases/{release_id}/assets?per_page=100&page={page}"
-            existing = request(session, "GET", assets_url).json()
-            existing_names.update(item["name"] for item in existing)
-            if len(existing) < 100:
-                break
-            page += 1
+        print(f"PRIVATE_RELEASE_REUSED: {release.get('tag_name')} (release {release['id']}, {asset_count(release)} arquivos)")
+        # Idempotência em todas as partes do mês.
+        existing_names = list_release_asset_names(session, repository, find_releases_by_tag(session, repository, tag))
         upload_base = release["upload_url"].split("{", 1)[0]
         format_suffix = "-landscape" if metadata.get("video_format") == "landscape_16_9" else ""
         for asset in assets:

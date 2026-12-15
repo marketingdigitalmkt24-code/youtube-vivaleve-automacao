@@ -13,6 +13,8 @@ from datetime import date, timedelta
 
 import requests
 
+from archive_github_release import tag_matches
+
 API = "https://api.github.com"
 SIDECAR = re.compile(r"^(\d{4}-\d{2}-\d{2})-slot-\d+-\d+-[A-Za-z0-9_-]+?(-landscape)?\.json$")
 SKIP = ("cookcut-shot-plan", "trend-references")
@@ -44,7 +46,7 @@ def recent_clip_urls(day: str, days: int = 3) -> set[str]:
             batch = session.get(f"{API}/repos/{repository}/releases?per_page=100&page={page}", timeout=30)
             batch.raise_for_status()
             items = batch.json()
-            releases += [r for r in items if r.get("tag_name") in tags]
+            releases += [r for r in items if any(tag_matches(r.get("tag_name"), t) for t in tags)]
             if len(items) < 100:
                 break
             page += 1

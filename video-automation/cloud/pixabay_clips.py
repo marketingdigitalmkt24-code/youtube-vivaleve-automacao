@@ -197,9 +197,17 @@ def recipe_dishes(recipe: dict) -> set[str]:
     return words
 
 
+RATE_LIMIT_WAITS = (20, 45)  # segundos entre novas tentativas quando o Pixabay responde 429
+
+
 def _search(session, url, key, params):
-    response = session.get(url, params={"key": key, "safesearch": "true", **params},
-                           headers=HEADERS, timeout=(20, 60))
+    for wait in RATE_LIMIT_WAITS + (None,):
+        response = session.get(url, params={"key": key, "safesearch": "true", **params},
+                               headers=HEADERS, timeout=(20, 60))
+        if response.status_code != 429 or wait is None:
+            break
+        print(f"PIXABAY_RATE_LIMIT: aguardando {wait}s", flush=True)
+        time.sleep(wait)
     if response.status_code == 429:
         raise RuntimeError("Pixabay rate limit reached")
     if response.status_code in (400, 401, 403):
@@ -209,6 +217,15 @@ def _search(session, url, key, params):
 
 
 def _download(session, url, path: Path, max_bytes=100_000_000) -> Path:
+    for wait in RATE_LIMIT_WAITS:
+        try:
+            status = session.head(url, headers=HEADERS, timeout=(20, 60), allow_redirects=True).status_code
+        except Exception:  # noqa: BLE001  (sessões de teste/servidores sem HEAD)
+            break
+        if status != 429:
+            break
+        print(f"PIXABAY_RATE_LIMIT: download aguardando {wait}s", flush=True)
+        time.sleep(wait)
     with session.get(url, stream=True, headers=HEADERS, timeout=(20, 120)) as response:
         response.raise_for_status()
         total = 0

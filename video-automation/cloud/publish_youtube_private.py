@@ -222,7 +222,8 @@ def youtube_release_state(metadata: dict):
     drafts = [item for item in releases if item.get("draft")]
     if not drafts:
         raise RuntimeError(f"Private draft archive {month_tag} not found; refusing YouTube upload")
-    release = max(drafts, key=lambda item: item.get("created_at", ""))
+    # Parte mais nova do arquivo do mês (o passo de arquivar abre a próxima quando enche).
+    release = find_release_by_tag(session, repository, month_tag)
     # Preserve the duplicate-upload ledger across all releases sharing this tag.
     names = list_release_asset_names(session, repository, releases)
     return session, release, names
