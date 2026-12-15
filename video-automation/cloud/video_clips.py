@@ -302,7 +302,8 @@ def dish_focus_terms(recipe):
     head=re.split(r"\b(?:com|recheada|recheado|recheadas|recheados|e)\b",title,maxsplit=1)[0]
     words=re.findall(r"[a-z_]+",head)
     terms=[compound_term(w) if "_" in w else DISH_WORDS[w] for w in words if "_" in w or w in DISH_WORDS]
-    return list(dict.fromkeys(t for t in terms if t not in ("water",)))
+    # "bowl" (tigela) é recipiente, não comida: virar âncora trazia tigelas vazias/de outra coisa.
+    return list(dict.fromkeys(t for t in terms if t not in ("water", "bowl")))
 
 
 def recipe_search_terms(recipe):

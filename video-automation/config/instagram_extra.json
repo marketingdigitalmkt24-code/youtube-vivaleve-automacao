@@ -1,0 +1,5 @@
+{
+  "note": "Posts extras só do Instagram: completam o dia até daily_target (horários do canal + extras de meia em meia hora, 07:00–22:30). Formatos equilibrados entre Reels, carrossel e imagem. enabled=false desliga.",
+  "enabled": true,
+  "daily_target": 22
+}

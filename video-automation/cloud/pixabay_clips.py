@@ -96,6 +96,9 @@ REJECT_CONTEXT = {
     "duck", "nature", "tree", "trees", "forest", "jungle", "plantation", "farm", "farming", "field", "garden",
     "orchard", "harvest", "agriculture", "market", "landscape", "sky", "rain", "zoo", "wild", "beak", "feather",
     "feathers", "hummingbird", "pet", "pets",
+    # objetos (ex.: foto "key brass bowl" que entrou num bowl mexicano)
+    "key", "keys", "brass", "lock", "coin", "coins",
+    "dumbbell", "dumbbells", "gym", "workout", "weights", "barbell", "kettlebell",
     # brinde/festa/bebida alcoólica: "toast" (torrada) também é "brinde" em inglês
     "alcohol", "alcoholic", "champagne", "cheers", "celebration", "celebrate", "party", "bar", "pub", "wedding",
     "bubbles", "cocktail", "liquor", "whiskey", "whisky", "vodka", "gin", "prosecco", "wine", "beer", "toasting",
