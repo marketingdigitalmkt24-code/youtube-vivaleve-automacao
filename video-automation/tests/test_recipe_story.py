@@ -55,3 +55,31 @@ class HomonymTests(unittest.TestCase):
         tokens = recipe_search_terms({"title": "Torrada de ricota", "ingredients": [
             "2 torradas", "1 colher de chá de gergelim", "1 col. (sopa) de ricota"]})[0]
         self.assertNotIn("tea", tokens)
+
+
+class CompoundIngredientTests(unittest.TestCase):
+    """15/12/2026 12:00: 'Marmita de Batata-Doce' mostrou batata frita (batata-doce virou só 'potato')."""
+
+    RECIPE = {"title": "Marmita de Batata-Doce e Carne com Milho e Repolho Roxo",
+              "ingredients": ["2 batatas-doces médias", "200 g de carne moída", "1/2 xícara de milho verde",
+                              "1 xícara de repolho roxo fatiado", "sal"]}
+
+    def test_sweet_potato_is_one_term(self):
+        from video_clips import recipe_search_terms
+        tokens, anchor, _, _ = recipe_search_terms(self.RECIPE)
+        self.assertEqual(anchor, "sweet potato")
+        self.assertIn("red cabbage", tokens)
+        self.assertNotIn("potato", tokens)
+        self.assertNotIn("xicara", tokens)
+
+    def test_french_fries_are_rejected_for_sweet_potato(self):
+        from pixabay_clips import recipe_dishes
+        from video_clips import recipe_search_terms
+        tokens, anchor, _, _ = recipe_search_terms(self.RECIPE)
+        dishes = recipe_dishes(self.RECIPE)
+        fries = {"tags": "French fry, potato, frying, frying pan, cooking, cooking oil, food, snack"}
+        sweet_fries = {"tags": "sweet potato, french fries, frying, food"}
+        peeling = {"tags": "sweet potatoes, peeling, kitchen, food, vegetable"}
+        self.assertFalse(matches_recipe(fries, anchor, dishes, tokens))
+        self.assertFalse(matches_recipe(sweet_fries, anchor, dishes, tokens))
+        self.assertTrue(matches_recipe(peeling, anchor, dishes, tokens))

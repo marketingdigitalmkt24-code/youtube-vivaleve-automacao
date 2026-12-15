@@ -42,8 +42,8 @@ def _video_file(hit: dict):
 def known_foods() -> set[str]:
     """Vocabulário de ingredientes em inglês (palavras em português sem tradução ficam de fora)."""
     from pixabay_clips import FOREIGN_INGREDIENTS
-    from video_clips import PT_EN
-    words = set(FOREIGN_INGREDIENTS)
+    from video_clips import COMPOUNDS, PT_EN, compound_term
+    words = set(FOREIGN_INGREDIENTS) | {compound_term(v) for v in COMPOUNDS.values()}
     for value in PT_EN.values():
         words.update(value.split())
     return words - {"salad", "soup", "juice", "broth", "tea", "bag", "porridge", "pancake", "omelette", "burger",
