@@ -127,9 +127,15 @@ def instagram_account(page_id: str, token: str) -> str:
     return account["id"]
 
 
+POLL_FIRST, POLL_MAX = 5, 60  # espera crescente: menos chamadas à API enquanto o Instagram processa
+RATE_LIMIT_WAITS = (120, 360)  # bloqueio temporário ("request limit"): tenta de novo depois
+
+
 def wait_container(container: str, token: str, timeout: int = 600) -> None:
     deadline = time.time() + timeout
+    delay = POLL_FIRST
     while True:
+        time.sleep(delay)
         state = graph("GET", f"{container}?fields=status_code,status", token)
         code = state.get("status_code")
         if code == "FINISHED":
@@ -138,7 +144,42 @@ def wait_container(container: str, token: str, timeout: int = 600) -> None:
             raise RuntimeError(f"Instagram recusou a mídia: {state}")
         if time.time() > deadline:
             raise RuntimeError(f"Instagram não terminou de processar a mídia em {timeout}s: {state}")
-        time.sleep(10)
+        delay = min(POLL_MAX, round(delay * 1.6))
+
+
+def is_rate_limited(exc: Exception) -> bool:
+    """Limite temporário da API/anti-spam (não é erro da mídia): vale esperar e tentar de novo."""
+    text = str(exc).lower()
+    return any(k in text for k in ("code=4,", "code=17,", "code=32,", "code=613,", "subcode=2207051",
+                                   "request limit", "rate limit"))
+
+
+def with_rate_limit_retry(action, label: str, waits=None):
+    """Roda `action`; se o Instagram barrar por limite temporário, espera e tenta de novo."""
+    waits = RATE_LIMIT_WAITS if waits is None else waits
+    for attempt, wait in enumerate((*waits, None), start=1):
+        try:
+            return action()
+        except Exception as exc:  # noqa: BLE001
+            if wait is None or not is_rate_limited(exc):
+                raise
+            print(f"{label}_RATE_LIMITED: tentativa {attempt}; nova tentativa em {wait}s ({exc})", flush=True)
+            time.sleep(wait)
+
+
+def publishing_quota(ig: str, token: str) -> tuple[int, int] | None:
+    """(publicações nas últimas 24 h, limite) do Instagram; None se a API não informar."""
+    try:
+        data = graph("GET", f"{ig}/content_publishing_limit?fields=config,quota_usage", token).get("data") or []
+    except Exception as exc:  # noqa: BLE001
+        print(f"INSTAGRAM_QUOTA_WARNING: {exc}")
+        return None
+    if not data:
+        return None
+    used = int(data[0].get("quota_usage") or 0)
+    total = int((data[0].get("config") or {}).get("quota_total") or 100)
+    print(f"INSTAGRAM_QUOTA: {used} de {total} publicações usadas nas últimas 24 h")
+    return used, total
 
 
 def staged_image_url(page_id: str, token: str, image: Path) -> tuple[str, str]:
@@ -187,13 +228,7 @@ def story_marker_name(metadata: dict, test: bool = False) -> str:
         "instagram-uploaded-", "instagram-story-uploaded-", 1)
 
 
-def publish_post(meta, fmt, images, reel, caption, page_id, token, ig, state, test, staged,
-                 marker=None, extra=None) -> None:
-    session, release, existing = state
-    marker = marker or instagram_marker_name(meta, test=test)
-    if marker in existing:
-        print(f"INSTAGRAM_SKIP_DUPLICATE: {marker}")
-        return
+def _create_and_publish(meta, fmt, images, reel, caption, page_id, token, ig, staged) -> str:
     if fmt == "reels":
         container = reels_container(ig, token, reel, caption)
     else:
@@ -213,8 +248,22 @@ def publish_post(meta, fmt, images, reel, caption, page_id, token, ig, state, te
         else:
             container = image_container(ig, token, urls[0], alt_text(meta, 0), caption=caption)
     wait_container(container, token)
-    media_id = graph("POST", f"{ig}/media_publish", token,
-                     data={"access_token": token, "creation_id": container})["id"]
+    return graph("POST", f"{ig}/media_publish", token,
+                 data={"access_token": token, "creation_id": container})["id"]
+
+
+def publish_post(meta, fmt, images, reel, caption, page_id, token, ig, state, test, staged,
+                 marker=None, extra=None) -> None:
+    session, release, existing = state
+    marker = marker or instagram_marker_name(meta, test=test)
+    if marker in existing:
+        print(f"INSTAGRAM_SKIP_DUPLICATE: {marker}")
+        return
+    quota = publishing_quota(ig, token)
+    if quota and quota[0] >= quota[1]:
+        raise RuntimeError(f"limite diário do Instagram atingido ({quota[0]}/{quota[1]}); tenta no próximo horário")
+    media_id = with_rate_limit_retry(
+        lambda: _create_and_publish(meta, fmt, images, reel, caption, page_id, token, ig, staged), "INSTAGRAM")
     link = f"https://www.instagram.com/{HANDLE.lstrip('@')}/"
     try:
         link = graph("GET", f"{media_id}?fields=permalink", token).get("permalink") or link
@@ -248,16 +297,20 @@ def publish_story(meta, media, page_id, token, ig, state, test, staged) -> None:
         print(f"INSTAGRAM_STORY_SKIP_DUPLICATE: {marker}")
         return
     kind, path = media
-    if kind == "video":
-        container = reels_container(ig, token, path, "", story=True)
-    else:
-        photo_id, url = staged_image_url(page_id, token, path)
-        staged.append(photo_id)
-        container = graph("POST", f"{ig}/media", token, data={
-            "access_token": token, "media_type": "STORIES", "image_url": url})["id"]
-    wait_container(container, token)
-    media_id = graph("POST", f"{ig}/media_publish", token,
+
+    def create_and_publish() -> str:
+        if kind == "video":
+            container = reels_container(ig, token, path, "", story=True)
+        else:
+            photo_id, url = staged_image_url(page_id, token, path)
+            staged.append(photo_id)
+            container = graph("POST", f"{ig}/media", token, data={
+                "access_token": token, "media_type": "STORIES", "image_url": url})["id"]
+        wait_container(container, token)
+        return graph("POST", f"{ig}/media_publish", token,
                      data={"access_token": token, "creation_id": container})["id"]
+
+    media_id = with_rate_limit_retry(create_and_publish, "INSTAGRAM_STORY")
     record(session, release, marker, {
         "date": meta["date"], "slot": int(meta["slot"]), "recipe_id": meta["recipe_id"],
         "instagram_id": ig, "media_id": media_id, "story": (meta.get("instagram_story") or {}).get("kind"),
@@ -306,7 +359,9 @@ def main() -> int:
     if args.dry_run:
         if page_id and token:
             try:
-                check_instagram(page_id, resolve_page_token(page_id, token), token)
+                page_token = resolve_page_token(page_id, token)
+                check_instagram(page_id, page_token, token)
+                publishing_quota(instagram_account(page_id, page_token), page_token)
             except Exception as exc:
                 print(f"INSTAGRAM_CHECK_FAILED: {exc}")
         print("INSTAGRAM_DRY_RUN_OK: nada foi publicado no Instagram.")

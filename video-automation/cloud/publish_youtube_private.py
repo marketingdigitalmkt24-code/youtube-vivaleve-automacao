@@ -374,15 +374,16 @@ def build_open_recipe_description(metadata: dict, research: dict | None = None) 
     """Receita completa gratuita: link do e-book no topo, receita escrita e chamada no fim."""
     from sales_copy import open_recipe_text
     name = recipe_search_name(metadata)
+    link = description_link(metadata)
     parts = [
-        f"📘 Mais de 1.000 receitas como esta no e-book VivaLeve 👉 {PUBLIC_SITE_URL}",
+        f"📘 Mais de 1.000 receitas como esta no e-book VivaLeve 👉 {link}",
         f"Como fazer {name.lower()}: receita completa, com ingredientes e modo de preparo.",
         "",
         *open_recipe_text(metadata),
         "",
         "Gostou? No e-book VivaLeve você encontra mais de 1.000 receitas com passo a passo e dicas.",
         "📘 CONHEÇA O E-BOOK:",
-        PUBLIC_SITE_URL,
+        link,
         "",
         "Salve o vídeo, compartilhe com quem cozinha com você e inscreva-se no canal VivaLeve.",
         "",
@@ -393,15 +394,24 @@ def build_open_recipe_description(metadata: dict, research: dict | None = None) 
     return sanitize_public_description("\n".join(parts))
 
 
+def description_link(metadata: dict) -> str:
+    """Vídeo normal: página do e-book da receita; receita completa grátis: a Coleção 1.000 Receitas."""
+    from sales_copy import ebook_link
+    if metadata.get("content_type") == "open_recipe":
+        return ebook_link("colecao-1000-receitas", fallback=PUBLIC_SITE_URL)
+    return ebook_link(metadata.get("source_ebook") or metadata.get("ebook"), fallback=PUBLIC_SITE_URL)
+
+
 def build_description(metadata: dict, research: dict | None = None) -> str:
     """Descrição de prévia: link do e-book no topo, busca 'como fazer' visível e sem spoilers."""
     if metadata.get("content_type") == "open_recipe":
         return build_open_recipe_description(metadata, research)
+    link = description_link(metadata)
     name = recipe_search_name(metadata)
     lower = name.lower()
     modifier = recipe_modifier(metadata, research)
     parts = [
-        f"📘 Receita completa de {name} no e-book VivaLeve 👉 {PUBLIC_SITE_URL}",
+        f"📘 Receita completa de {name} no e-book VivaLeve 👉 {link}",
         f"Como fazer {lower}: veja a prévia desta receita {modifier} para variar o cardápio do dia a dia.",
         "",
         *selling_points(metadata),
@@ -411,7 +421,7 @@ def build_description(metadata: dict, research: dict | None = None) -> str:
         "e-book e tenha receitas novas para a semana inteira.",
         "",
         "📘 ACESSE O E-BOOK E VEJA A RECEITA COMPLETA:",
-        PUBLIC_SITE_URL,
+        link,
         "",
         f"Gostou de {name}? Salve o vídeo, compartilhe com quem cozinha com você e inscreva-se no "
         "canal VivaLeve para receber uma receita nova todos os dias.",
@@ -531,7 +541,13 @@ def main() -> int:
             if not thumbnail.is_file():
                 raise FileNotFoundError(f"Missing YouTube thumbnail: {thumbnail}")
             tags = build_seo_tags(metadata, suggestions)
-            log_seo(seo_audit(title, description, tags, search_name, link=PUBLIC_SITE_URL,
+            audit_link = PUBLIC_SITE_URL if metadata.get("video_format") == "vertical_9_16" else description_link(metadata)
+            try:  # confere se a página do e-book abre (só registra; nunca impede o upload)
+                status = requests.get(audit_link, timeout=20, allow_redirects=True).status_code
+            except Exception as exc:  # noqa: BLE001
+                status = type(exc).__name__
+            print(f"DESCRIPTION_LINK: {audit_link} status={status}")
+            log_seo(seo_audit(title, description, tags, search_name, link=audit_link,
                               channel="vivaleve", suffix=" | VivaLeve"), research)
             print(f"READY: {video.name} | {title} | thumbnail={thumbnail.name} | {video.stat().st_size} bytes")
             from make_short import short_path_for, shorts_slots
