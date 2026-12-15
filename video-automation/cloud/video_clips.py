@@ -272,12 +272,36 @@ PT_EN={"lentilha":"lentil","lentilhas":"lentils","cenoura":"carrot","cebola":"on
     "abacaxis":"pineapple","ovo":"egg","hamburguer":"burger","quiche":"quiche","tapioca":"tapioca"}
 
 
+# Ingredientes de duas palavras que mudam de sentido se separados (batata-doce ≠ batata).
+# Viram um termo só ("sweet potato") em toda a busca; o Pixabay exige a etiqueta inteira.
+COMPOUNDS={"batata doce":"sweet_potato","batatas doces":"sweet_potato","repolho roxo":"red_cabbage",
+    "cebola roxa":"red_onion","leite de coco":"coconut_milk","agua de coco":"coconut_water",
+    "pasta de amendoim":"peanut_butter","manteiga de amendoim":"peanut_butter","creme de leite":"cream",
+    "queijo cottage":"cottage_cheese","queijo branco":"white_cheese","feijao verde":"green_beans",
+    "tomate cereja":"cherry_tomato","tomates cereja":"cherry_tomato","pimentao vermelho":"red_bell_pepper",
+    "pimentao":"bell_pepper","grao de bico":"chickpea","milho verde":"corn","peito de frango":"chicken_breast",
+    "carne moida":"ground_beef","farinha de aveia":"oat_flour","aveia em flocos":"oats",
+    "couve flor":"cauliflower","abobora cabotia":"pumpkin","mandioquinha":"parsnip","inhame":"yam"}
+
+
+def apply_compounds(text):
+    """Texto já sem acento e em minúsculas: troca os nomes compostos por um termo único com '_'."""
+    text=re.sub(r"(?<=[a-z])-(?=[a-z])"," ",text)
+    for pt,en in sorted(COMPOUNDS.items(),key=lambda x:len(x[0]),reverse=True):
+        text=re.sub(r"\b"+re.escape(pt)+r"\b",en,text)
+    return text
+
+
+def compound_term(word):
+    return word.replace("_"," ")
+
+
 def dish_focus_terms(recipe):
     """Termos (em inglês) do prato: o nome antes de "com"/"recheado" (ex.: panqueca de aveia)."""
-    title=_normalize_search_text(recipe.get("title","")).lower()
+    title=apply_compounds(_normalize_search_text(recipe.get("title","")).lower())
     head=re.split(r"\b(?:com|recheada|recheado|recheadas|recheados|e)\b",title,maxsplit=1)[0]
-    words=re.findall(r"[a-z]+",head)
-    terms=[DISH_WORDS[w] for w in words if w in DISH_WORDS]
+    words=re.findall(r"[a-z_]+",head)
+    terms=[compound_term(w) if "_" in w else DISH_WORDS[w] for w in words if "_" in w or w in DISH_WORDS]
     return list(dict.fromkeys(t for t in terms if t not in ("water",)))
 
 
@@ -285,30 +309,33 @@ def recipe_search_terms(recipe):
     """(ingredient_tokens, primary_anchor, dish_kind, title_words) in English search terms."""
     translations=PT_EN
     # Search ingredients only; dish labels must never become ingredient anchors.
-    raw_ingredients=_normalize_search_text(" ".join(str(x) for x in recipe.get("ingredients",[]))).lower()
+    raw_ingredients=apply_compounds(_normalize_search_text(" ".join(str(x) for x in recipe.get("ingredients",[]))).lower())
     # Medidas "colher de chá"/"(chá)"/"de sopa" não são ingrediente (chá ≠ tea).
     raw_ingredients=re.sub(r"\b(?:c|col|colher|colheres|cs|cc)\.?\s*(?:\(\s*)?(?:de\s+)?(?:cha|sopa|sobremesa)\b\)?"," ",raw_ingredients)
     raw_ingredients=re.sub(r"\((?:cha|sopa)\)"," ",raw_ingredients)
     for pt,en in sorted(translations.items(),key=lambda x:len(x[0]),reverse=True):
         raw_ingredients=re.sub(r"\b"+re.escape(pt)+r"\b",en,raw_ingredients)
     ingredient_tokens=list(dict.fromkeys(
-      w for w in re.findall(r"[a-z]+",raw_ingredients)
+      compound_term(w) for w in re.findall(r"[a-z_]+",raw_ingredients)
       if len(w)>2 and w not in {"the","and","with","for","from","com","dos","das","que","cup","cups","tbsp","tsp","fresh","chopped","optional","water","salt","pepper","oil","broth","soup","salad","recipe","food","dish",
         "pelados","pelado","peeled","freshly","medium","large","small","sliced","chopped",
         "tablespoon","tablespoons","teaspoon","teaspoons","grams","gram","liter","liters",
         "col","colher","colheres","xic","xíc","xícara","xicaras","xícaras","unidade",
         "unidades","medio","media","médio","média","madura","maduro","para","cobrir",
         "fit","integral","light","po","pó","em","e","de","do","da","dos","das",
-        "natural","caseiro","caseira","picante","termogenico","termogênico","pau","sache","bag"}
+        "natural","caseiro","caseira","picante","termogenico","termogênico","pau","sache","bag",
+        "xicara","xicaras","medias","medios","grandes","pequenas","pequenos","fatiado","fatiada","fatiados",
+        "picado","picada","picados","ralado","ralada","cozido","cozida","cozidos","sal","gosto","fio",
+        "folhas","folha","pitada","dente","dentes","inteiro","inteira","lata","pacote","unidade"}
     ))
     if not ingredient_tokens:
         raise RuntimeError("Recipe ingredients did not yield searchable food terms")
     # Anchor searches on the dish's defining title ingredient, not any incidental ingredient.
-    title_text=_normalize_search_text(recipe.get("title","")).lower()
+    title_text=apply_compounds(_normalize_search_text(recipe.get("title","")).lower())
     for pt,en in sorted(translations.items(),key=lambda x:len(x[0]),reverse=True):
         title_text=re.sub(r"\b"+re.escape(pt)+r"\b",en,title_text)
     generic={"soup","stew","salad","recipe","healthy","easy","quick","homemade","with","and","the","for","com","vegetables","vegetable","fruit","food","spicy","picante","legumes","bowl","fit"}
-    title_words=[w for w in re.findall(r"[a-z]+",title_text) if len(w)>2 and w not in generic]
+    title_words=[compound_term(w) for w in re.findall(r"[a-z_]+",title_text) if len(w)>2 and w not in generic]
     # Select an ingredient actually present in both the dish title and ingredient list.
     # This avoids treating generic title words such as "suco" or "chá" as the food anchor.
     title_anchors=[w for w in title_words if w in ingredient_tokens]

@@ -73,6 +73,10 @@ def _anchor_variants(anchor: str) -> set[str]:
         variants.add(anchor[:-1] + "ies")
     else:
         variants.add(anchor + "s")
+    if anchor.endswith("o"):
+        variants.add(anchor + "es")  # potato → potatoes
+    if " " in anchor:  # "sweet potato" também aparece como "sweet-potato"/"sweetpotato"
+        variants |= {v.replace(" ", "-") for v in variants} | {v.replace(" ", "") for v in variants}
     return variants
 
 
@@ -112,7 +116,8 @@ OTHER_DISHES = {
     "spaghetti", "noodles", "noodle", "taco", "tacos", "burrito", "somtam", "smoothie", "juice", "icecream",
     "pancake", "pancakes", "bread", "stew", "omelette", "omelet", "risotto", "lasagna", "pudding", "cookie",
     "cookies", "muffin", "donut", "dessert", "cocktail", "wine", "beer", "steak", "barbecue", "bbq", "kebab",
-    "skewer", "dumpling", "dumplings", "ramen", "porridge", "oatmeal", "granola", "yogurt", "milkshake",
+    "skewer", "dumpling", "dumplings", "ramen", "fries", "french fry", "french fries", "chips", "crisps",
+    "fast food", "fastfood", "nuggets", "porridge", "oatmeal", "granola", "yogurt", "milkshake",
     "lemonade", "tea", "coffee", "sauce", "jam", "chutney", "thai", "mexican", "indian", "chinese", "japanese",
 }
 
@@ -142,6 +147,8 @@ def recipe_ingredient_words(tokens) -> set[str]:
     for token in tokens or ():
         token = str(token).lower()
         words |= _anchor_variants(token) | SYNONYMS.get(token, set())
+        for part in token.split()[1:] if " " in token else ():  # "sweet potato" leva "potato"
+            words |= _anchor_variants(part)
     return words
 
 
