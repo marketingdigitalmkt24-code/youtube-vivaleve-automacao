@@ -187,9 +187,10 @@ def story_marker_name(metadata: dict, test: bool = False) -> str:
         "instagram-uploaded-", "instagram-story-uploaded-", 1)
 
 
-def publish_post(meta, fmt, images, reel, caption, page_id, token, ig, state, test, staged) -> None:
+def publish_post(meta, fmt, images, reel, caption, page_id, token, ig, state, test, staged,
+                 marker=None, extra=None) -> None:
     session, release, existing = state
-    marker = instagram_marker_name(meta, test=test)
+    marker = marker or instagram_marker_name(meta, test=test)
     if marker in existing:
         print(f"INSTAGRAM_SKIP_DUPLICATE: {marker}")
         return
@@ -223,6 +224,7 @@ def publish_post(meta, fmt, images, reel, caption, page_id, token, ig, state, te
         "date": meta["date"], "slot": int(meta["slot"]), "recipe_id": meta["recipe_id"],
         "instagram_id": ig, "media_id": media_id, "format": fmt, "url": link, "test": test,
         "uploaded_at": datetime.now(timezone.utc).isoformat(), "github_run": os.getenv("GITHUB_RUN_ID", ""),
+        **(extra or {}),
     })
     print(f"INSTAGRAM_UPLOAD_OK: {link} ; formato={fmt} ; ledger={marker}")
 

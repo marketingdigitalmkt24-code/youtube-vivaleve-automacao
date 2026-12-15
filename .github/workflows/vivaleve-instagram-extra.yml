@@ -1,0 +1,154 @@
+name: VivaLeve — posts extras do Instagram
+run-name: "VivaLeve Instagram extra — ${{ github.event_name }} extra=${{ inputs.index || 'auto' }} date=${{ inputs.date || 'hoje' }}"
+
+# Completa o dia do Instagram até 22 posts (config/instagram_extra.json): os horários do canal
+# já fazem 1 post cada; os extras ocupam a meia hora livre (07:00–22:30) com Reels, carrossel
+# ou imagem, equilibrando os formatos. Um extra por execução; o ledger impede duplicados.
+on:
+  schedule:
+    - cron: "13,43 10-23,0,1 * * *"  # 07:13–22:43 em Brasília (UTC = BRT+3)
+  pull_request:  # teste sem publicar: gera os 3 formatos (dry-run)
+    branches: [main]
+    paths:
+      - ".github/workflows/vivaleve-instagram-extra.yml"
+      - "video-automation/cloud/instagram_extra.py"
+      - "video-automation/config/instagram_extra.json"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Data local (YYYY-MM-DD); vazio = hoje"
+        required: false
+        type: string
+      index:
+        description: "Número do extra no dia (ver 'instagram_extra.py plan'); vazio = o devido agora"
+        required: false
+        type: string
+      format:
+        description: "Teste: forçar formato (reels, carousel, image); vazio = o da agenda"
+        required: false
+        type: string
+      recipe_id:
+        description: "Teste: ID de receita"
+        required: false
+        type: string
+      dry_run:
+        description: "Apenas gerar e validar; não publicar"
+        required: true
+        type: boolean
+        default: true
+      publish:
+        description: "Publicar de verdade (somente se dry_run=false)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vivaleve-instagram-extra
+  cancel-in-progress: false
+
+jobs:
+  extra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VIVALEVE_PRIVATE_REPOSITORY: marketingdigitalmkt24-code/emagrecer-vivaleve
+      VIVALEVE_SOURCE_TOKEN: ${{ secrets.VIVALEVE_SOURCE_TOKEN }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      PIXABAY_VIDEO_API_KEY: ${{ secrets.PIXABAY_VIDEO_API_KEY || secrets.PIXABAY_VIDEO_APPROVED }}
+      PIXABAY_IMAGE_API_KEY: ${{ secrets.PIXABAY_IMAGE_API_KEY || secrets.PIXABAY_PHOTO_APPROVED }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+      FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+      VIVALEVE_TTS_VOICE: pt-BR-FranciscaNeural
+      VIVALEVE_SITE_URL: https://viverleve.site/?utm_source=instagram
+    steps:
+      - name: Checkout da automação pública
+        uses: actions/checkout@v6
+      - name: Preparar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Escolher o extra devido
+        id: due
+        env:
+          INPUT_INDEX: ${{ inputs.index }}
+          INPUT_DATE: ${{ inputs.date }}
+        run: |
+          python -m pip install --quiet requests
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            echo "index=1" >> "$GITHUB_OUTPUT"
+            echo "date=" >> "$GITHUB_OUTPUT"
+            python video-automation/cloud/instagram_extra.py plan
+          elif [ -n "$INPUT_INDEX" ]; then
+            echo "index=$INPUT_INDEX" >> "$GITHUB_OUTPUT"
+            echo "date=$INPUT_DATE" >> "$GITHUB_OUTPUT"
+            python video-automation/cloud/instagram_extra.py plan --date "$INPUT_DATE"
+          else
+            python video-automation/cloud/instagram_extra.py due
+          fi
+      - name: Buscar somente o catálogo no repositório privado
+        if: ${{ steps.due.outputs.index != '0' }}
+        uses: actions/checkout@v6
+        with:
+          repository: marketingdigitalmkt24-code/emagrecer-vivaleve
+          ref: main
+          token: ${{ secrets.VIVALEVE_SOURCE_TOKEN }}
+          path: private-source
+          sparse-checkout: |
+            video-automation/data/recipes.json
+            video-automation/data/extra/*.json
+          sparse-checkout-cone-mode: false
+      - name: Instalar FFmpeg e dependências
+        if: ${{ steps.due.outputs.index != '0' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install -r video-automation/requirements-cloud.txt
+      - name: Disponibilizar catálogo somente no runner
+        if: ${{ steps.due.outputs.index != '0' }}
+        run: |
+          mkdir -p video-automation/data/extra
+          cp private-source/video-automation/data/recipes.json video-automation/data/recipes.json
+          cp private-source/video-automation/data/extra/*.json video-automation/data/extra/ 2>/dev/null || true
+          test -s video-automation/data/recipes.json
+      - name: Testes do Instagram extra
+        if: ${{ steps.due.outputs.index != '0' }}
+        run: python -m unittest video-automation/tests/test_instagram_extra.py -v
+      - name: Gerar e publicar o extra no Instagram
+        if: ${{ steps.due.outputs.index != '0' }}
+        env:
+          EXTRA_DATE: ${{ steps.due.outputs.date }}
+          EXTRA_INDEX: ${{ steps.due.outputs.index }}
+          INPUT_FORMAT: ${{ inputs.format }}
+          INPUT_RECIPE: ${{ inputs.recipe_id }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+        run: |
+          args=(run --index "$EXTRA_INDEX")
+          if [ -n "$EXTRA_DATE" ]; then args+=(--date "$EXTRA_DATE"); fi
+          if [ -n "$INPUT_FORMAT" ]; then args+=(--format "$INPUT_FORMAT"); fi
+          if [ -n "$INPUT_RECIPE" ]; then args+=(--recipe-id "$INPUT_RECIPE"); fi
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && ( "$INPUT_DRY_RUN" == "true" || "$INPUT_PUBLISH" != "true" ) ]]; then
+            args+=(--dry-run)
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            for fmt in reels carousel image; do
+              python video-automation/cloud/instagram_extra.py "${args[@]}" --format "$fmt" --dry-run
+            done
+          else
+            python video-automation/cloud/instagram_extra.py "${args[@]}"
+          fi
+      - name: Disponibilizar mídia para revisão
+        if: ${{ steps.due.outputs.index != '0' && github.event_name != 'schedule' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivaleve-instagram-extra-${{ github.run_number }}
+          path: |
+            video-automation/output/cloud/**/extra-*/**/*-instagram.mp4
+            video-automation/output/cloud/**/extra-*/**/instagram/*.jpg
+          if-no-files-found: warn
+          retention-days: 7
