@@ -13,6 +13,8 @@ on:
       - ".github/workflows/vivaleve-instagram-extra.yml"
       - "video-automation/cloud/instagram_extra.py"
       - "video-automation/config/instagram_extra.json"
+      - "video-automation/cloud/video_clips.py"
+      - "video-automation/cloud/pixabay_clips.py"
   workflow_dispatch:
     inputs:
       date:

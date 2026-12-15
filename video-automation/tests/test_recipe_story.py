@@ -83,3 +83,20 @@ class CompoundIngredientTests(unittest.TestCase):
         self.assertFalse(matches_recipe(fries, anchor, dishes, tokens))
         self.assertFalse(matches_recipe(sweet_fries, anchor, dishes, tokens))
         self.assertTrue(matches_recipe(peeling, anchor, dishes, tokens))
+
+
+class BowlAnchorTests(unittest.TestCase):
+    """15/12/2026: "Bowl mexicano" buscou "bowl" e trouxe tigela de latão com chave."""
+
+    def test_bowl_is_never_the_anchor(self):
+        from video_clips import recipe_search_terms
+        recipe = {"title": "Bowl mexicano com cenoura ralada e brócolis",
+                  "ingredients": ["1 xícara de arroz cozido", "feijão preto", "1 cenoura ralada", "brócolis"]}
+        self.assertEqual(recipe_search_terms(recipe)[1], "carrot")
+        acai = {"title": "Bowl de açaí com granola", "ingredients": ["polpa de açaí", "granola", "banana"]}
+        self.assertEqual(recipe_search_terms(acai)[1], "acai")
+
+    def test_object_photos_are_rejected(self):
+        import pixabay_clips
+        hit = {"tags": "key, brass, bowl, vessel, semolina"}
+        self.assertFalse(pixabay_clips.matches_recipe(hit, "carrot", {"carrot", "broccoli", "rice"}))
