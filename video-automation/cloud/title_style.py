@@ -70,7 +70,15 @@ def extra_ingredients(name: str, names: list[str], limit: int = 2) -> list[str]:
         if not words or any(w in folded for w in words) or words[0] in SKIP:
             continue
         kept = [w for w in str(item).split() if _fold(w) not in ADJECTIVES]
-        short = " ".join(kept[:2])
+        if not kept or re.search(r"\d", str(item)):
+            continue
+        if _fold(kept[0]) in {"cm", "g", "kg", "ml", "l", "colher", "colheres", "xicara", "xicaras", "fatia", "fatias"}:
+            continue
+        if any(w.rstrip("s") in folded.split() for w in words if len(w) > 3):
+            continue
+        short = " ".join(kept)
+        if _fold(kept[-1]) in SMALL | {"sem", "para", "ou"} or title_case(short) in extras:
+            continue
         if len(short) > 18:
             continue
         extras.append(title_case(short))
