@@ -90,7 +90,7 @@ def horizontal_narration(recipe: dict, hook: str) -> str:
         f"{title}. {hook}",
         speed,
         recipe_question(title),
-        f"Para fazer em casa, {_details(ebook)} estão {offer(ebook)['spoken']}.",
+        f"Esta é uma prévia. Para fazer em casa, {_details(ebook)} estão {offer(ebook)['spoken']}.",
         "Abra o link da descrição para ver o que vem no e-book VivaLeve.",
         "E se inscreva no canal para ver uma receita nova todos os dias.",
     ])
