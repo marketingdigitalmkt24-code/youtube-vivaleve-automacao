@@ -388,6 +388,7 @@ def find_food_videos(recipe, directory, limit=5, exclude=None):
         ])
     queries=list(dict.fromkeys(queries))
     print(f"FOOTAGE_FOCUS anchor={primary_anchor!r} dish={dish_focus_terms(recipe)}", flush=True)
+    partial, partial_credits = [], []
     # Pixabay (free key in PIXABAY_VIDEO_API_KEY or PIXABAY_API_KEY): large library of
     # real cooking footage; accepted only when its tags contain the defining ingredient.
     try:
@@ -400,6 +401,14 @@ def find_food_videos(recipe, directory, limit=5, exclude=None):
         print("FOOTAGE_SOURCE_SELECTED=Pixabay", flush=True)
         return pixabay_clips, pixabay_credits
     except Exception as exc:
+        paths, sources = getattr(exc, "approved_footage", ([], []))
+        for path, source in zip(paths, sources):
+            if source.get("url") and source["url"] not in {s.get("url") for s in partial_credits}:
+                partial.append(path)
+                partial_credits.append(source)
+        if len(partial) >= 2:
+            print("FOOTAGE_SOURCE_SELECTED=Pixabay + Mixkit", flush=True)
+            return partial, partial_credits
         print(f"PIXABAY_VIDEO_PROVIDER_UNAVAILABLE: {type(exc).__name__}: {exc}", flush=True)
     # Mixkit has a public catalog and does not require an API key. Check the
     # per-item commercial Free License and keep the same OCR/branding gate.
@@ -414,6 +423,14 @@ def find_food_videos(recipe, directory, limit=5, exclude=None):
         print("FOOTAGE_SOURCE_SELECTED=Mixkit", flush=True)
         return mixkit_clips, mixkit_credits
     except Exception as exc:
+        paths, sources = getattr(exc, "approved_footage", ([], []))
+        for path, source in zip(paths, sources):
+            if source.get("url") and source["url"] not in {s.get("url") for s in partial_credits}:
+                partial.append(path)
+                partial_credits.append(source)
+        if len(partial) >= 2:
+            print("FOOTAGE_SOURCE_SELECTED=Pixabay + Mixkit", flush=True)
+            return partial, partial_credits
         print(f"MIXKIT_PROVIDER_UNAVAILABLE: {type(exc).__name__}: {exc}", flush=True)
     # Use Internet Archive as a secondary no-key fallback. It has a single metadata
     # search endpoint and avoids repeatedly hitting Commons rate limits for
@@ -458,7 +475,9 @@ def find_food_videos(recipe, directory, limit=5, exclude=None):
         time.sleep(0.35)
     print(f"COMMONS_SEARCH_DONE candidates={len(candidates)}", flush=True)
     if not candidates:
-        raise RuntimeError("Wikimedia search returned no candidate video files")
+        error = RuntimeError("Wikimedia search returned no candidate video files")
+        error.approved_footage = (partial, partial_credits)
+        raise error
     candidates={title:snippet for title,snippet in candidates.items()
       if _recipe_footage_compatible(title+" "+snippet,dish_kind,ingredient_tokens)}
     ranked=sorted(candidates,key=lambda t:_relevance(t+" "+candidates[t],ingredient_tokens,primary_anchor)[0],reverse=True)
@@ -492,7 +511,7 @@ def find_food_videos(recipe, directory, limit=5, exclude=None):
             metadata.append((score,title,info,meta,code,matched,actions))
     metadata.sort(key=lambda x:x[0],reverse=True)
     print(f"COMMONS_LICENSE_FILTER_DONE approved_candidates={len(metadata)}", flush=True)
-    clips,credits=[],[]
+    clips,credits=partial,partial_credits
     # A recipe can legitimately have several licensed shots of the same ingredient
     # (for example, cutting and then cooking carrots). Require distinct preparation
     # actions and distinct source files, not artificially distinct ingredients.
@@ -501,7 +520,7 @@ def find_food_videos(recipe, directory, limit=5, exclude=None):
         # Require at least one verified clip of the recipe's defining ingredient.
         # Once that anchor is secured, allow different listed ingredients to
         # provide the remaining authentic preparation shots.
-        if primary_anchor not in matched:
+        if primary_anchor not in matched and not any(primary_anchor in c.get("matched_recipe_ingredients", []) for c in partial_credits):
             print(f"COMMONS_REJECT_MISSING_PRIMARY_ANCHOR title={title!r} anchor={primary_anchor!r} matched={matched}")
             continue
         if not _recipe_footage_compatible(title+" "+candidates.get(title,""),dish_kind,ingredient_tokens):
@@ -544,10 +563,12 @@ def find_food_videos(recipe, directory, limit=5, exclude=None):
         except Exception as exc:
             print(f"COMMONS_VIDEO_REJECTED title={title!r}: {type(exc).__name__}: {exc}")
     if len(clips)<2:
-        raise RuntimeError(
+        error = RuntimeError(
           f"Only {len(clips)} licensed videos matched recipe ingredients and cooking actions "
           f"({ingredient_tokens}); Commons and Internet Archive exhausted; refusing unrelated footage or slideshow fallback."
         )
+        error.approved_footage = (clips, credits)
+        raise error
     return clips,credits
 
 VERTICAL_SUBTITLE_STYLE = ("FontName=Arial,FontSize=15,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,"

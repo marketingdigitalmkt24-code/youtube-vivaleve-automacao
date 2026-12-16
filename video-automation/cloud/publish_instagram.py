@@ -270,9 +270,22 @@ def _create_and_publish(meta, fmt, images, reel, caption, page_id, token, ig, st
                  data={"access_token": token, "creation_id": container})["id"]
 
 
+
+def caption_experiment(text, day, slot):
+    """Alterna pares de horários para incluir testes e Reels normais nos dois grupos."""
+    import re
+    from datetime import date
+    without = (date.fromisoformat(str(day)).toordinal() + (int(slot) - 1) // 2) % 2 == 0
+    if without:
+        text = re.sub(r"(?<!\S)#[\w]+", "", text).strip()
+    print("IG_CAPTION_GROUP:", "com_hashtags" if re.search(r"(?<!\S)#\w+", text) else "sem_hashtags")
+    return text
+
+
 def publish_post(meta, fmt, images, reel, caption, page_id, token, ig, state, test, staged,
                  marker=None, extra=None) -> None:
     session, release, existing = state
+    caption = caption_experiment(caption, meta["date"], meta["slot"])
     marker = marker or instagram_marker_name(meta, test=test)
     if marker in existing:
         print(f"INSTAGRAM_SKIP_DUPLICATE: {marker}")

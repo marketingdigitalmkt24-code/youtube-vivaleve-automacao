@@ -915,6 +915,11 @@ def main():
             clips, video_credits = find_pixabay_food_photos(
                 recipe, work / "photos", tokens, anchor, dish_hint=dish_kind, limit=3, exclude=used_recently)
             visual_mode = "licensed_photos"
+            real, real_credits = getattr(exc, "approved_footage", ([], []))
+            if real and real_credits:
+                clips = list(real) + list(clips)
+                video_credits = list(real_credits) + list(video_credits)
+                print("PREPARO_REAL: filmagem aprovada combinada com fotos licenciadas", flush=True)
             print(f"PHOTO_ASSETS_APPROVED: {len(clips)} fotos licenciadas (Pixabay)", flush=True)
         except Exception as photo_exc:
             print(f"PIXABAY_PHOTO_PROVIDER_UNAVAILABLE: {type(photo_exc).__name__}: {photo_exc}", flush=True)

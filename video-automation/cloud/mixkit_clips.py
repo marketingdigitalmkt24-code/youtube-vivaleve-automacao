@@ -283,6 +283,11 @@ def find_mixkit_food_videos(recipe, directory, ingredient_tokens, primary_anchor
                 path.unlink(missing_ok=True)
             print(f"MIXKIT_VIDEO_REJECTED url={page_url}: {type(exc).__name__}: {exc}", flush=True)
 
+    if len(clips) == 1:
+        # Conservar apenas material já aprovado, para combinar com outra fonte.
+        error = RuntimeError("Um clipe aprovado, falta uma segunda cena")
+        error.approved_footage = (clips, credits)
+        raise error
     if len(clips) < 2:
         raise RuntimeError(
             f"Mixkit supplied only {len(clips)} verified commercial-license clips for recipe {recipe.get('title')!r}"

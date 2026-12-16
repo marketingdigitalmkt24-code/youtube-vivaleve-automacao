@@ -312,6 +312,11 @@ def find_pixabay_food_videos(recipe, directory, ingredient_tokens, primary_ancho
         except Exception as exc:
             path.unlink(missing_ok=True)
             print(f"PIXABAY_VIDEO_REJECTED id={clip_id}: {type(exc).__name__}: {exc}", flush=True)
+    if len(clips) == 1:
+        # Conservar apenas material já aprovado, para combinar com outra fonte.
+        error = RuntimeError("Um clipe aprovado, falta uma segunda cena")
+        error.approved_footage = (clips, credits)
+        raise error
     if len(clips) < 2:
         raise RuntimeError(f"Pixabay returned only {len(clips)} approved clips for anchor={primary_anchor!r}")
     return clips, credits
