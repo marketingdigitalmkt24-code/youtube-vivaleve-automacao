@@ -190,7 +190,7 @@ def viral_overlays(recipe: dict, duration: float, directory: Path, size: tuple[i
     name = str(recipe.get("title", "")).split(" com ")[0].upper()[:38]
     hook = _banner(hook_text(recipe, seed, minutes), name, directory / "viral-hook.png", size, top)
     end = _banner("RECEITA NO E-BOOK", cta, directory / "viral-end.png", size, top)
-    hook_end = min(2.0, duration * 0.28)
+    hook_end = min(1.55, duration * 0.22)
     end_start = max(hook_end + 0.5, duration - 2.4)
     overlays = [{"path": hook, "start": 0.0, "end": round(hook_end, 3)}]
     try:
@@ -214,11 +214,15 @@ def ingredient_list(names: list[str], path: Path, size: tuple[int, int], top: in
     head = _bitter(84 if vertical else 64)
     chip = _poppins(54 if vertical else 40)
     x0 = 70
-    d.text((x0, top), "LEVA:", font=head, fill=GOLD, stroke_width=7, stroke_fill=DEEP)
+    d.text((x0, top), "INGREDIENTES", font=head, fill=GOLD, stroke_width=7, stroke_fill=DEEP)
     y = top + int(head.size * 1.25)
     for name in names:
-        text = (name[:1].upper() + name[1:])[:24]
+        text = name[:1].upper() + name[1:]
+        chip = _poppins(54 if vertical else 40)
         w = d.textbbox((0, 0), text, font=chip)[2]
+        while w > width - 280 and chip.size > 26:
+            chip = _poppins(chip.size - 2)
+            w = d.textbbox((0, 0), text, font=chip)[2]
         d.rounded_rectangle((x0, y, x0 + w + 60, y + chip.size + 36), radius=(chip.size + 36) // 2,
                             fill=CREAM + (240,))
         d.text((x0 + 30, y + 14), text, font=chip, fill=DEEP)

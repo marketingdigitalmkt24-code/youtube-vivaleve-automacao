@@ -113,10 +113,17 @@ def short_narration(recipe: dict, hook: str, platform: str = "youtube") -> str:
 
 
 def selling_points(metadata: dict) -> list[str]:
-    """Bullets de benefício para a descrição (sem ingredientes nem quantidades)."""
+    """Destaca os ingredientes da prévia sem revelar as quantidades."""
     ebook = metadata.get("source_ebook") or metadata.get("ebook")
     minutes = prep_minutes(metadata.get("time_and_calories"))
-    points = ["✅ Ingredientes do dia a dia"]
+    names = []
+    for value in metadata.get("ingredient_names") or []:
+        name = " ".join(str(value).split()).strip(" ,.;")
+        if not name or re.search(r"\d|[½¼¾⅓⅔]|\b(?:kg|ml|cm|colheres?|xícaras?|gramas?)\b", name, re.I):
+            continue
+        if name.casefold() not in {n.casefold() for n in names}:
+            names.append(name)
+    points = ["🥣 Ingredientes em destaque: " + ", ".join(names[:5])] if names else ["✅ Ingredientes do dia a dia"]
     if minutes:
         points.append(f"✅ Pronta em cerca de {minutes} minutos")
     points.append("✅ Quantidades certinhas e passo a passo completo no e-book")

@@ -29,7 +29,7 @@ W, H = 1920, 1080
 UNITS = (
     r"x[ií]caras?(?:\s*\(ch[aá]\))?|colher(?:es)?(?:\s*\((?:sopa|ch[aá]|sobremesa)\))?(?:\s+de\s+(?:sopa|ch[aá]|sobremesa))?"
     r"|fil[eé]s?|copos?|latas?|pacotes?|potes?|ma[cç]os?|ramos?|dentes?|fatias?|pitadas?|unidades?|un\b|folhas?|talos?"
-    r"|kg\b|g\b|gramas?|ml\b|l\b|litros?|x[ií]c\.?|cols?\.(?:\s*\(?(?:sopa|ch[aá]|sobremesa)\)?)?|col\b|c\.\s*(?:sopa|ch[aá])|cs\b|cc\b|punhados?|por[cç][oõ](?:es)?|peda[cç]os?|fio\b"
+    r"|cm\b|kg\b|g\b|gramas?|ml\b|l\b|litros?|x[ií]c\.?|cols?\.(?:\s*\(?(?:sopa|ch[aá]|sobremesa)\)?)?|col\b|c\.\s*(?:sopa|ch[aá])|cs\b|cc\b|punhados?|por[cç][oõ](?:es)?|peda[cç]os?|fio\b"
 )
 LEADING_QTY = re.compile(
     r"^\s*(?:(?:[\d½¼¾⅓⅔]+[\d.,/½¼¾⅓⅔ ]*|um|uma|meia|meio|dois|duas|tr[eê]s|quatro|cinco|seis|algumas?|alguns)\s*)?"
@@ -62,7 +62,7 @@ def ingredient_name(raw: str) -> str:
     text = LEADING_QTY.sub("", text, count=1).strip()
     text = TRAILING.sub("", text).strip(" .;:-")
     words = text.split()[:4]
-    while words and words[-1].lower() in {"de", "do", "da", "dos", "das", "com", "e", "em", "a", "o"}:
+    while words and words[-1].lower() in {"de", "do", "da", "dos", "das", "com", "e", "em", "a", "o", "sem", "para"}:
         words.pop()
     return " ".join(words)
 
