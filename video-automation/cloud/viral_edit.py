@@ -4,7 +4,7 @@ Padrão dos Reels/Shorts de receita que mais performam:
 * 1º segundo = prato pronto + texto de gancho grande (a pessoa decide em ~1 s se fica);
 * cortes rápidos (~1 s no vertical) alternando as cenas de preparo, com leve zoom em cada corte;
 * legenda palavra por palavra, letra grossa e grande, palavra falada em dourado;
-* termina no prato pronto com "SALVA ESSA RECEITA" (salvamentos e compartilhamentos sobem o alcance);
+* termina no prato pronto com "RECEITA NO E-BOOK" (salvamentos e compartilhamentos sobem o alcance);
 * música de fundo baixa por baixo da narração (Mixkit, licença gratuita de música).
 
 Tudo aqui é opcional para o render: se algo falhar, o vídeo sai no formato anterior.
@@ -52,7 +52,8 @@ def cut_plan(clip_lengths: list[float], duration: float, vertical: bool) -> list
     used = {i: 0 for i in process}
     k = 0
     while middle > 0.05:
-        length = min(cut, middle)
+        pace = (0.85, 1.15, 1.0) if vertical else (0.8, 1.0, 1.2)
+        length = min(cut * pace[k % 3], middle)
         if middle - length < cut * 0.5:  # não deixar um corte minúsculo no fim
             length = middle
         idx = process[k % len(process)]
@@ -149,9 +150,9 @@ HOOKS = ("VOCÊ PRECISA TESTAR", "OLHA O QUE DÁ PRA FAZER", "FAZ DESSE JEITO", 
 
 def hook_text(recipe: dict, seed: str, minutes: int | None = None) -> str:
     """Texto curto do gancho (sem promessa de saúde)."""
-    options = list(HOOKS)
     if minutes:
-        options.append(f"PRONTO EM {minutes} MIN")
+        return f"EM {minutes} MINUTOS" if minutes > 1 else "EM 1 MINUTO"
+    options = ["JÁ PROVOU?", "FARIA EM CASA?", "QUE TAL HOJE?"]
     return random.Random(seed).choice(options)
 
 
@@ -170,6 +171,9 @@ def _banner(text: str, sub: str, path: Path, size: tuple[int, int], top: int) ->
     if sub:
         small = _poppins(50 if height > width else 40)
         w = d.textbbox((0, 0), sub, font=small)[2]
+        while w > width - 150 and small.size > 26:
+            small = _poppins(small.size - 2)
+            w = d.textbbox((0, 0), sub, font=small)[2]
         d.rounded_rectangle(((width - w) / 2 - 34, y + 14, (width + w) / 2 + 34, y + 14 + small.size + 34),
                             radius=(small.size + 34) // 2, fill=GREEN)
         d.text(((width - w) / 2, y + 28), sub, font=small, fill=CREAM)
@@ -179,15 +183,15 @@ def _banner(text: str, sub: str, path: Path, size: tuple[int, int], top: int) ->
 
 def viral_overlays(recipe: dict, duration: float, directory: Path, size: tuple[int, int], seed: str,
                    minutes: int | None, cta: str) -> list[dict]:
-    """Gancho no início (prato pronto) e "SALVA ESSA RECEITA" no fim."""
+    """Gancho no início (prato pronto) e "RECEITA NO E-BOOK" no fim."""
     directory.mkdir(parents=True, exist_ok=True)
     width, height = size
     top = 250 if height > width else 70
     name = str(recipe.get("title", "")).split(" com ")[0].upper()[:38]
     hook = _banner(hook_text(recipe, seed, minutes), name, directory / "viral-hook.png", size, top)
-    end = _banner("SALVA ESSA RECEITA", cta, directory / "viral-end.png", size, top)
-    hook_end = min(2.4, duration * 0.3)
-    end_start = max(hook_end + 0.5, duration - 2.0)
+    end = _banner("RECEITA NO E-BOOK", cta, directory / "viral-end.png", size, top)
+    hook_end = min(2.0, duration * 0.28)
+    end_start = max(hook_end + 0.5, duration - 2.4)
     overlays = [{"path": hook, "start": 0.0, "end": round(hook_end, 3)}]
     try:
         from recipe_preview import ingredient_names

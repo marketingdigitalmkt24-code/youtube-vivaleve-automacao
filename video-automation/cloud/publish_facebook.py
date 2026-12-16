@@ -44,6 +44,7 @@ def facebook_marker_name(metadata: dict, test: bool = False) -> str:
 
 
 def build_facebook_description(metadata: dict) -> str:
+    from sales_copy import recipe_question
     name = recipe_search_name(metadata)
     parts = [
         f"{build_seo_title(metadata).replace(' | VivaLeve', '')}",
@@ -56,7 +57,8 @@ def build_facebook_description(metadata: dict) -> str:
         "Clique no link e conheça o e-book VivaLeve agora mesmo. 👇",
         FACEBOOK_SITE_URL,
         "",
-        "Salve este vídeo e siga a página VivaLeve para receber uma receita nova todos os dias.",
+        recipe_question(name),
+        "Salve esta ideia para o próximo cardápio.",
         "",
         instagram_follow_line(),
         "",

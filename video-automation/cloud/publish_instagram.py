@@ -74,7 +74,8 @@ def build_instagram_caption(metadata: dict) -> str:
     open_recipe = metadata.get("content_type") == "open_recipe"
     minutes = prep_minutes(metadata.get("time_and_calories"))
     swipe = " Arraste para o lado ➡️" if fmt == "carousel" else ""
-    parts = [title, ""]
+    from sales_copy import recipe_question
+    parts = [title, recipe_question(name), ""]
     if open_recipe:
         from sales_copy import open_recipe_text
         parts += [f"Receita de {name.lower()} completinha, de graça, pra você fazer hoje!{swipe}", "",
@@ -82,7 +83,7 @@ def build_instagram_caption(metadata: dict) -> str:
                   f"📘 Gostou? No e-book VivaLeve tem mais de 1.000 receitas como esta. Link na bio {HANDLE} 🔗"]
     else:
         when = f" em cerca de {minutes} minutos" if minutes else ""
-        parts += [f"Como fazer {name.lower()}{when}, com ingredientes do dia a dia.{swipe}", "",
+        parts += [f"Como fazer {name.lower()}{when}? Veja a prévia e encontre a receita completa no link da bio.{swipe}", "",
                   *[p for p in selling_points(metadata) if "descrição" not in p.lower()], "",
                   f"🔗 Receita completa de {name.lower()}, com quantidades e passo a passo, no e-book VivaLeve:"
                   f" link na bio {HANDLE}"]

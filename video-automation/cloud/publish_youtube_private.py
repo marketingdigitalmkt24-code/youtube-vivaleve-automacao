@@ -119,11 +119,13 @@ SHORT_CHANNEL_CTA = ("👉 Visite o nosso canal VivaLeve e acesse o link do site
 def build_short_description(metadata: dict, main_video_id: str = "", research: dict | None = None) -> str:
     """Descrição de Short: chamada para visitar o canal e acessar o link do site (link não é clicável no Shorts)."""
     name = recipe_search_name(metadata)
+    from sales_copy import recipe_question
     lower = name.lower()
     modifier = recipe_modifier(metadata, research)
     parts = [
         f"📘 Conheça o e-book VivaLeve com a receita completa de {name} 👉 {PUBLIC_SITE_URL}",
-        f"Como fazer {lower}: veja a prévia desta receita {modifier} para variar o cardápio do dia a dia.",
+        f"Como fazer {lower}: veja a prévia desta receita {modifier}.",
+        recipe_question(name),
         "",
         *selling_points(metadata),
         "",
@@ -408,17 +410,19 @@ def build_description(metadata: dict, research: dict | None = None) -> str:
         return build_open_recipe_description(metadata, research)
     link = description_link(metadata)
     name = recipe_search_name(metadata)
+    from sales_copy import recipe_question
     lower = name.lower()
     modifier = recipe_modifier(metadata, research)
     parts = [
         f"📘 Receita completa de {name} no e-book VivaLeve 👉 {link}",
-        f"Como fazer {lower}: veja a prévia desta receita {modifier} para variar o cardápio do dia a dia.",
+        f"Como fazer {lower}: veja a prévia desta receita {modifier}.",
+        recipe_question(name),
         "",
         *selling_points(metadata),
         "",
         "Este vídeo é uma prévia. A receita completa, com ingredientes, quantidades e modo de preparo "
-        "detalhado, está no e-book VivaLeve. Chega de ficar sem ideia do que cozinhar: garanta o seu "
-        "e-book e tenha receitas novas para a semana inteira.",
+        "detalhado, está no e-book VivaLeve. Abra o link para conferir o conteúdo e o preço do "
+        "e-book.",
         "",
         "📘 ACESSE O E-BOOK E VEJA A RECEITA COMPLETA:",
         link,

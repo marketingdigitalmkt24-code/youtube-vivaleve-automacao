@@ -313,6 +313,10 @@ def cmd_run(args) -> int:
         return 0
     recipes = gs.load_recipes()
     exclude = channel_recipe_ids(recipes, day)
+    for name in names:
+        match = re.fullmatch(r"instagram-(?:extra-)?uploaded-\d{4}-\d{2}-\d{2}-(?:x\d+|slot-\d+)-(.+)\.json", name)
+        if match:
+            exclude.add(match.group(1).removesuffix("-landscape"))
     try:
         from recent_clips import recent_clip_urls
         used = recent_clip_urls(day.isoformat())

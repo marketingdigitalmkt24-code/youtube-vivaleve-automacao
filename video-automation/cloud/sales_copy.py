@@ -70,6 +70,17 @@ def _details(ebook: str | None) -> str:
             if offer(ebook)["tip"] else "as quantidades certinhas e o passo a passo completo")
 
 
+def recipe_question(title: str) -> str:
+    name = title.casefold()
+    if re.search(r"\b(suco|vitamina|smoothie|chá|limonada)\b", name):
+        return "Você prefere com gelo ou sem gelo?"
+    if re.search(r"\b(bolo|brownie|cookie|torta|pão|muffin)\b", name):
+        return "Você serviria com café ou chá?"
+    if re.search(r"\b(salada|sopa|arroz|frango|peixe|massa|risoto|carne)\b", name):
+        return "Que acompanhamento você escolheria para esse prato?"
+    return "Que toque você daria a essa receita?"
+
+
 def horizontal_narration(recipe: dict, hook: str) -> str:
     title, ebook = recipe["title"], recipe.get("ebook")
     minutes = prep_minutes(recipe.get("time_and_calories"))
@@ -78,10 +89,9 @@ def horizontal_narration(recipe: dict, hook: str) -> str:
     return " ".join([
         f"{title}. {hook}",
         speed,
-        "Neste vídeo você vê uma prévia: os ingredientes e o jeitinho de preparar.",
-        f"Mas o segredo está nos detalhes: {_details(ebook)} estão {offer(ebook)['spoken']}.",
-        "Chega de ficar sem ideia do que preparar.",
-        "Toque no link da descrição e conheça o e-book VivaLeve agora mesmo.",
+        recipe_question(title),
+        f"Para fazer em casa, {_details(ebook)} estão {offer(ebook)['spoken']}.",
+        "Abra o link da descrição para ver o que vem no e-book VivaLeve.",
         "E se inscreva no canal para ver uma receita nova todos os dias.",
     ])
 
@@ -90,7 +100,7 @@ def short_narration(recipe: dict, hook: str, platform: str = "youtube") -> str:
     title, ebook = recipe["title"], recipe.get("ebook")
     minutes = prep_minutes(recipe.get("time_and_calories"))
     return " ".join([
-        f"{title}. {hook}",
+        f"{title}. {recipe_question(title)}",
         f"Fica pronto em {minutes} minutos!" if minutes else "Olha que delícia!",
         f"A receita completa, com {_details(ebook)}, está {offer(ebook)['spoken']}.",
         {"facebook": "Clique no link da descrição e conheça o e-book VivaLeve agora mesmo.",
@@ -122,8 +132,7 @@ def lightning_narration(recipe: dict, platform: str = "youtube") -> str:
     return f"{spoken_hook(recipe)} {recipe['title']}!{middle} Receita completa no e-book, {where}."
 
 
-SPOKEN_HOOKS = ("Você precisa testar:", "Olha que delícia:", "Faz desse jeito:", "Ninguém resiste:",
-                "Anota essa:", "Salva esse vídeo:")
+SPOKEN_HOOKS = ("Já provou?", "Vai de", "Experimenta:", "Hoje tem", "Salva essa:")
 
 
 def spoken_hook(recipe: dict) -> str:
@@ -139,7 +148,7 @@ def open_recipe_narration(recipe: dict) -> str:
     minutes = prep_minutes(recipe.get("time_and_calories"))
     timing = f" Fica pronta em {minutes} minutos." if minutes else ""
     return " ".join([
-        f"{recipe['title']}. Hoje a receita é completinha, anota aí!{timing}",
+        f"{recipe['title']}. {recipe_question(recipe['title'])} Hoje a receita é completinha, anota aí!{timing}",
         f"Você vai precisar de: {ingredients}.",
         f"Modo de preparo. {steps}",
         "Gostou? No e-book VivaLeve você encontra mais de mil receitas como essa, com passo a passo e dicas.",
