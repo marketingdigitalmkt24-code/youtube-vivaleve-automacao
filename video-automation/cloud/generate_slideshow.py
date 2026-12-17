@@ -546,8 +546,14 @@ FINISHED_WORDS = ("plate", "plated", "bowl", "served", "serving", "dish", "meal"
 def order_clips_for_short(clips: list, credits: list[dict]) -> tuple[list, list[dict]]:
     """Começa na ação (cortando, mexendo) e termina no prato pronto, como o Short do açaí."""
     def finished(credit):
+        if credit.get("story_role")=="finished_dish":
+            return 1000
+        if credit.get("story_role")=="ingredient":
+            return -1
         text = " ".join(str(credit.get(k, "")) for k in ("title", "search_query", "matched_preparation_actions")).lower()
         return sum(word in text for word in FINISHED_WORDS)
+    if len(clips)!=len(credits):
+        return clips, credits
     pairs = sorted(zip(clips, credits), key=lambda pair: finished(pair[1]))
     return [c for c, _ in pairs], [k for _, k in pairs]
 
@@ -604,10 +610,10 @@ def render_facebook_variant(vertical, recipe, trend_references, clips, video, wo
             capture_output=True, text=True, check=True).stdout.strip())
         if lightning:
             from sales_copy import prep_minutes
-            from viral_edit import viral_overlays
+            from viral_edit import viral_overlays, load_words
             cta = {"facebook": "LINK NA DESCRIÇÃO", "instagram": "LINK NA BIO"}.get(target, "LINK NO CANAL")
             overlays = viral_overlays(recipe, duration, work / f"viral-{target}", (1080, 1920), recipe["id"],
-                                      prep_minutes(recipe.get("time_and_calories")), cta)
+                                      prep_minutes(recipe.get("time_and_calories")), cta, load_words(subtitles.with_suffix(".words.json")))
         else:
             overlays = build_vertical_overlays(recipe, duration, work / f"preview-{target}", site=site, target=target)
         render_video_clips(clips, audio, out, duration, subtitles, overlays=overlays, size=(1080, 1920),
@@ -957,6 +963,8 @@ def main():
     vertical = slot in day_schedule["vertical"]
     # Sem imagem real do prato (cenas animadas), o Short mantém as cartelas para não ficar só fundo.
     lightning = vertical and short_style() == "relampago" and visual_mode != "original_motion_scenes"
+    if not vertical and visual_mode != "original_motion_scenes":
+        clips, video_credits = order_clips_for_short(clips, video_credits)
     if lightning:
         from sales_copy import lightning_narration
         narration = lightning_narration(recipe)
@@ -980,9 +988,9 @@ def main():
     if vertical:
         if lightning:
             from sales_copy import prep_minutes
-            from viral_edit import viral_overlays
+            from viral_edit import viral_overlays, load_words
             overlays = viral_overlays(recipe, duration, work / "viral", (1080, 1920), recipe["id"],
-                                      prep_minutes(recipe.get("time_and_calories")), "LINK NO CANAL")
+                                      prep_minutes(recipe.get("time_and_calories")), "LINK NO CANAL", load_words(subtitles.with_suffix(".words.json")))
         else:
             overlays = build_vertical_overlays(recipe, duration, work / "preview-vertical", site=site)
         size = (1080, 1920)

@@ -89,7 +89,7 @@ def horizontal_narration(recipe: dict, hook: str) -> str:
     return " ".join([
         f"{title}. {hook}",
         speed,
-        recipe_question(title),
+        preview_voice(recipe) or recipe_question(title),
         f"Esta é uma prévia. Para fazer em casa, {_details(ebook)} estão {offer(ebook)['spoken']}.",
         "Abra o link da descrição para ver o que vem no e-book VivaLeve.",
         "E se inscreva no canal para ver uma receita nova todos os dias.",
@@ -100,7 +100,7 @@ def short_narration(recipe: dict, hook: str, platform: str = "youtube") -> str:
     title, ebook = recipe["title"], recipe.get("ebook")
     minutes = prep_minutes(recipe.get("time_and_calories"))
     return " ".join([
-        f"{title}. {recipe_question(title)}",
+        f"{title}. {preview_voice(recipe) or recipe_question(title)}",
         f"Fica pronto em {minutes} minutos!" if minutes else "Olha que delícia!",
         f"A receita completa, com {_details(ebook)}, está {offer(ebook)['spoken']}.",
         {"facebook": "Clique no link da descrição e conheça o e-book VivaLeve agora mesmo.",
@@ -131,11 +131,28 @@ def selling_points(metadata: dict) -> list[str]:
     return points
 
 
+def preview_voice(recipe: dict) -> str:
+    if not recipe.get("preparation"):
+        return ""
+    from recipe_preview import preview_actions
+    actions = preview_actions(recipe)
+    if len(actions)<2:
+        return ""
+    return ", ".join(actions[:-1]).capitalize() + " e " + actions[-1].lower() + "."
+
+
 def lightning_narration(recipe: dict, platform: str = "youtube") -> str:
     """Short relâmpago (7–10 s): nome da receita, tempo e chamada em uma frase curta."""
     minutes = prep_minutes(recipe.get("time_and_calories"))
     where = {"facebook": "link na descrição", "instagram": "link na bio"}.get(platform, "link no nosso canal")
     middle = f" Pronto em {minutes} minutos!" if minutes else ""
+    action = preview_voice(recipe)
+    if action:
+        from recipe_preview import ingredient_names
+        pair = [name for name in ingredient_names(recipe.get("ingredients", []),limit=4)
+                if len(name.split())<=3 and not re.search(r"\d",name)][:2]
+        intro = f" Leva {pair[0]} e {pair[1]}." if len(pair)==2 else ""
+        return f"{spoken_hook(recipe)} {recipe['title']}!{middle}{intro} {action} Receita no e-book, {where}."
     return f"{spoken_hook(recipe)} {recipe['title']}!{middle} Receita completa no e-book, {where}."
 
 

@@ -83,6 +83,23 @@ def ingredient_names(ingredients: list, limit: int = 5) -> list[str]:
     return names
 
 
+def preview_actions(recipe: dict) -> list[str]:
+    """Only explicit positive actions, in source order, without measures."""
+    source = str(recipe.get("preparation") or "").lower()
+    actions = []
+    for clause in re.split(r"[.;!?\n]+|,\s*|\s+e\s+", source):
+        words = re.findall(r"[a-zà-ÿ]+", clause)
+        while words and words[0] in ("depois", "então", "agora", "por", "fim", "em", "seguida"):
+            words.pop(0)
+        if not words or words[0] not in STEP_VERBS or words[0] in (
+                "deixe", "leve", "retire", "coloque", "adicione", "acrescente", "prepare", "separe"):
+            continue
+        verb = words[0].capitalize()
+        if verb not in actions:
+            actions.append(verb)
+    return actions[:2] + actions[-1:] if len(actions)>3 else actions
+
+
 def step_verbs(preparation: str, limit: int = 4) -> list[str]:
     """Action verbs of the method, in order ('Refogue', 'Misture', 'Asse')."""
     found = []
@@ -246,7 +263,7 @@ def build_preview_overlays(recipe: dict, duration: float, directory: Path, site:
     directory.mkdir(parents=True, exist_ok=True)
     title = str(recipe.get("title", "")).strip()
     names = ingredient_names(recipe.get("ingredients") or [])
-    verbs = step_verbs(recipe.get("preparation", ""))
+    verbs = preview_actions(recipe) or step_verbs(recipe.get("preparation", ""))
     d = max(duration, 12.0)
     opening_end = min(4.5, d * 0.15)
     cta_start = max(d - 7.0, d * 0.78)
@@ -383,7 +400,7 @@ def build_vertical_overlays(recipe: dict, duration: float, directory: Path, site
     directory.mkdir(parents=True, exist_ok=True)
     title = str(recipe.get("title", "")).strip()
     names = ingredient_names(recipe.get("ingredients") or [])
-    verbs = step_verbs(recipe.get("preparation", ""))
+    verbs = preview_actions(recipe) or step_verbs(recipe.get("preparation", ""))
     d = max(duration, 10.0)
     opening_end = min(3.5, d * 0.16)
     cta_start = max(d - 6.0, d * 0.75)

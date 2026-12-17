@@ -47,7 +47,7 @@ def cut_plan(clip_lengths: list[float], duration: float, vertical: bool) -> list
     ending = min(max(1.6, cut * 1.4), duration * 0.3)
     last = n - 1
     process = list(range(n - 1)) or [0]
-    plan = [(last, _offset(clip_lengths[last], hook, 0.5), hook)]
+    plan = [(last, _offset(clip_lengths[last], hook, 0.0), hook)]
     middle = duration - hook - ending
     used = {i: 0 for i in process}
     k = 0
@@ -62,7 +62,7 @@ def cut_plan(clip_lengths: list[float], duration: float, vertical: bool) -> list
         plan.append((idx, start, length))
         middle -= length
         k += 1
-    plan.append((last, _offset(clip_lengths[last], ending, 0.0), ending))
+    plan.append((last, _offset(clip_lengths[last], ending, hook + .4), ending))
     return plan
 
 
@@ -182,12 +182,14 @@ def _banner(text: str, sub: str, path: Path, size: tuple[int, int], top: int) ->
 
 
 def viral_overlays(recipe: dict, duration: float, directory: Path, size: tuple[int, int], seed: str,
-                   minutes: int | None, cta: str) -> list[dict]:
+                   minutes: int | None, cta: str, words=None) -> list[dict]:
     """Gancho no início (prato pronto) e "RECEITA NO E-BOOK" no fim."""
     directory.mkdir(parents=True, exist_ok=True)
     width, height = size
     top = 250 if height > width else 70
-    name = str(recipe.get("title", "")).split(" com ")[0].upper()[:38]
+    name = str(recipe.get("title", "")).upper()
+    if len(name)>38:
+        name = name[:38].rsplit(" ",1)[0].rstrip(",") + "…"
     hook = _banner(hook_text(recipe, seed, minutes), name, directory / "viral-hook.png", size, top)
     end = _banner("RECEITA NO E-BOOK", cta, directory / "viral-end.png", size, top)
     hook_end = min(1.55, duration * 0.22)
@@ -198,7 +200,30 @@ def viral_overlays(recipe: dict, duration: float, directory: Path, size: tuple[i
         names = ingredient_names(recipe.get("ingredients") or [], limit=4)
     except Exception:  # noqa: BLE001
         names = []
-    if names and end_start - hook_end > 1.2:  # o que vai na receita (só nomes, sem quantidades)
+    from recipe_preview import preview_actions
+    actions = preview_actions(recipe)
+    if names and actions and end_start-hook_end >= 3.2:
+        # Reserve time to read the ingredients and reveal the dish before the CTA.
+        def cue(token, fallback, low, high):
+            times = [float(w["start"]) for w in (words or [])
+                     if str(w.get("text","")).strip(" ,.!?:").casefold()==token.casefold()
+                     and low <= float(w["start"]) <= high]
+            return round(times[-1] if times else min(high,max(low,fallback)),3)
+
+        end_start = cue("receita", end_start, hook_end+3.2, duration-1.8)
+        split = cue(actions[0], hook_end+(end_start-hook_end)*.53,hook_end+1.85,end_start-1.35)
+        overlays.append({"path": ingredient_list(names, directory / "viral-ingredientes.png", size, top),
+                         "start": round(hook_end,3), "end": split})
+        count = min(len(actions), max(1,int((end_start-split)/.92)))
+        selected = actions[:count] if count<2 else actions[:count-1]+actions[-1:]
+        start = split
+        for j,action in enumerate(selected):
+            stop = end_start if j==count-1 else cue(selected[j+1],split+(end_start-split)*(j+1)/count,
+                                                     start+.82,end_start-.82*(count-j-1))
+            card = _banner(action.upper(), "PRÉVIA DO PREPARO", directory / f"viral-acao-{j}.png", size, top)
+            overlays.append({"path":card,"start":start,"end":stop})
+            start=stop
+    elif names and end_start - hook_end > 1.2:  # o que vai na receita (só nomes, sem quantidades)
         overlays.append({"path": ingredient_list(names, directory / "viral-ingredientes.png", size, top),
                          "start": round(hook_end, 3), "end": round(end_start, 3)})
     overlays.append({"path": end, "start": round(end_start, 3), "end": round(duration, 3)})
