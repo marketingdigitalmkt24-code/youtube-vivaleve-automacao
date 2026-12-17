@@ -849,12 +849,25 @@ def main():
     day_schedule = schedule_for(local_date)
     n_slots = len(day_schedule["times"])
     slot = args.slot or due_slot()[1] or 1
-    if not 1 <= slot <= n_slots:
+    if slot != 20 or n_slots >= 20 or local_date.isoformat() != "2026-12-17":
+        raise ValueError("Teste requer horário extra livre")
+    day_schedule["vertical"]=set(day_schedule["vertical"])|{20}
+    print("EXTRA_SLOT_20: agenda regular preservada",n_slots)
+    if not 1 <= slot <= 20:
         raise ValueError(f"Horário {slot} não existe na agenda de {local_date} ({n_slots} horários)")
     recipes = load_recipes()
     print(f"RECIPE_CATALOG_LOADED: {len(recipes)} receitas no rodízio", flush=True)
     priority = load_priority_terms() if local_date.isoformat() >= PAIRED_ROTATION_FROM else None
-    requested_recipe = select_recipe_for_slot(recipes, local_date, slot, n_slots, priority)
+    reserved=set()
+    for delta in [-1,0,1]:
+        day=local_date.fromordinal(local_date.toordinal()+delta)
+        count=len(schedule_for(day)["times"])
+        for j in range(2*count):
+            reserved.add(public_recipe_title(recipes[(day.toordinal()*count*2+j)%len(recipes)]["title"]).casefold())
+            reserved.add(public_recipe_title(recipes[(day.toordinal()*count+j)%len(recipes)]["title"]).casefold())
+    options=[r for r in recipes if public_recipe_title(r["title"]).casefold() not in reserved]
+    from recipe_preview import preview_actions
+    requested_recipe=max(options,key=lambda r:(len(preview_actions(r)),recipe_score(r,priority or {})))
     if priority is not None:
         print(f"RECIPE_PRIORITY: {requested_recipe['title']!r} score={recipe_score(requested_recipe, priority):.2f}", flush=True)
     open_slot = slot in day_schedule.get("open", set())

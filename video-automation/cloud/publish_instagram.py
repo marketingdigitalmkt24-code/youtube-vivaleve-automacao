@@ -423,7 +423,9 @@ def main() -> int:
         fmt = "image" if images else None
     if fmt == "carousel" and len(images) < 2:
         fmt = "image" if images else None
-    story = story_media(folder, meta)
+    story = None
+    if fmt!="reels":
+        raise RuntimeError("Teste requer Reel")
     if args.story_only:
         fmt = None
     if not fmt and not story:

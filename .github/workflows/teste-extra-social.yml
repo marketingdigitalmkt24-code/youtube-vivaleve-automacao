@@ -1,0 +1,233 @@
+name: Teste extra social 17-12-2026
+on:
+  push:
+    branches: [teste-social-171226-extra]
+    paths: [".github/workflows/teste-extra-social.yml"]
+permissions:
+  contents: write
+jobs:
+  publicar:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VIVALEVE_PRIVATE_REPOSITORY: marketingdigitalmkt24-code/emagrecer-vivaleve
+      VIVALEVE_SOURCE_TOKEN: ${{ secrets.VIVALEVE_SOURCE_TOKEN }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      # Aceita também os nomes com que os segredos foram criados no repositório.
+      PIXABAY_VIDEO_API_KEY: ${{ secrets.PIXABAY_VIDEO_API_KEY || secrets.PIXABAY_VIDEO_APPROVED }}
+      PIXABAY_IMAGE_API_KEY: ${{ secrets.PIXABAY_IMAGE_API_KEY || secrets.PIXABAY_PHOTO_APPROVED }}
+      # Publicação automática autorizada para execuções agendadas; dispatch manual segue dry-run por padrão.
+      YOUTUBE_UPLOAD_ENABLED: "true"
+      YOUTUBE_REAL_UPLOADS_ALLOWED: "true"
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_CHANNEL_ID: UCY3xA7DHiiD-8gTeVAcWNgg
+      # Playlists temáticas + legenda pesquisável: ligam sozinhos quando existir o segredo
+      # YOUTUBE_MANAGE_REFRESH_TOKEN (escopo youtube.force-ssl; passo a passo em docs/youtube-playlists-legendas.md).
+      YOUTUBE_MANAGE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_MANAGE_REFRESH_TOKEN }}
+      YOUTUBE_MANAGE_CLIENT_ID: ${{ secrets.YOUTUBE_MANAGE_CLIENT_ID }}
+      YOUTUBE_MANAGE_CLIENT_SECRET: ${{ secrets.YOUTUBE_MANAGE_CLIENT_SECRET }}
+      VIVALEVE_SITE_URL: https://viverleve.site/?utm_source=youtube
+      FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+      FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+      FACEBOOK_VARIANT: ${{ secrets.FACEBOOK_PAGE_TOKEN != '' && 'true' || 'false' }}
+      INSTAGRAM_VARIANT: ${{ secrets.FACEBOOK_PAGE_TOKEN != '' && 'true' || 'false' }}
+    steps:
+      - name: Conferir data
+        run: test "$(TZ=America/Sao_Paulo date +%F)" = 2026-12-17
+      - name: Checkout da automação pública
+        uses: actions/checkout@v6
+      - name: Verificar acesso ao catálogo privado
+        shell: bash
+        run: |
+          if [ -z "$VIVALEVE_SOURCE_TOKEN" ]; then
+            echo "::error::Configure VIVALEVE_SOURCE_TOKEN com acesso Contents read/write ao repositório privado emagrecer-vivaleve."
+            exit 1
+          fi
+      - name: Buscar somente o catálogo no repositório privado
+        uses: actions/checkout@v6
+        with:
+          repository: marketingdigitalmkt24-code/emagrecer-vivaleve
+          ref: main
+          token: ${{ secrets.VIVALEVE_SOURCE_TOKEN }}
+          path: private-source
+          sparse-checkout: |
+            video-automation/data/recipes.json
+            video-automation/data/extra/*.json
+          sparse-checkout-cone-mode: false
+      - name: Preparar Python e dependências do sistema
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Instalar FFmpeg e Tesseract
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg tesseract-ocr
+          python -m pip install --upgrade pip
+          python -m pip install -r video-automation/requirements-cloud.txt
+      - name: Disponibilizar catálogo somente no runner
+        run: |
+          mkdir -p video-automation/data
+          cp private-source/video-automation/data/recipes.json video-automation/data/recipes.json
+          test -s video-automation/data/recipes.json
+          if [ -d private-source/video-automation/data/extra ]; then
+            mkdir -p video-automation/data/extra
+            cp private-source/video-automation/data/extra/*.json video-automation/data/extra/
+            ls video-automation/data/extra
+          fi
+      - name: Validar catálogo privado
+        run: python video-automation/scripts/validate_recipe_catalog.py
+      - name: Gerar vídeo horizontal 16:9
+        env:
+          VIVALEVE_TTS_VOICE: pt-BR-FranciscaNeural
+          VIDEO_DATE: "2026-12-17"
+          VIDEO_SLOT: "20"
+          VIDEO_RECIPE_ID: ${{ inputs.recipe_id }}
+        run: |
+          args=()
+          if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
+          if [[ "$VIDEO_SLOT" =~ ^([1-9]|1[0-9]|20)$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [ -n "$VIDEO_RECIPE_ID" ]; then args+=(--recipe-id "$VIDEO_RECIPE_ID"); fi
+          python video-automation/cloud/generate_slideshow.py "${args[@]}"
+      - name: Gerar thumbnail
+        env:
+          VIDEO_DATE: "2026-12-17"
+          VIDEO_SLOT: "20"
+        run: python video-automation/cloud/generate_thumbnail.py --directory video-automation/output/cloud
+      - name: Validar MP4, áudio, legenda e evidências de geração
+        env:
+          VIDEO_DATE: "2026-12-17"
+          VIDEO_SLOT: "20"
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from datetime import datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          root = Path("video-automation/output/cloud")
+          day = os.environ.get("VIDEO_DATE") or datetime.now(ZoneInfo("America/Sao_Paulo")).date().isoformat()
+          slot = os.environ.get("VIDEO_SLOT", "").strip()
+          candidates = []
+          for video in (root / day).glob("*.mp4"):
+              sidecar = video.with_suffix(".json")
+              if not sidecar.is_file():
+                  continue
+              meta = json.loads(sidecar.read_text(encoding="utf-8"))
+              if not slot or str(meta.get("slot")) == slot:
+                  candidates.append((video, meta))
+          if not candidates:
+              raise SystemExit(f"Nenhum MP4 encontrado para data={day}, slot={slot or 'automático'}")
+          if slot and len(candidates) != 1:
+              raise SystemExit(f"Esperado 1 MP4 para slot={slot}; encontrados {len(candidates)}")
+          candidates.sort(key=lambda item: item[0].stat().st_mtime, reverse=True)
+          video, meta = candidates[0]
+          probe = json.loads(subprocess.check_output([
+              "ffprobe", "-v", "error", "-show_entries",
+              "format=duration:stream=codec_type,codec_name,width,height",
+              "-of", "json", str(video)
+          ], text=True))
+          streams = probe.get("streams", [])
+          image = next((s for s in streams if s.get("codec_type") == "video"), None)
+          audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
+          duration = float(probe.get("format", {}).get("duration", 0))
+          expected = (1080, 1920) if meta.get("video_format") == "vertical_9_16" else (1920, 1080)
+          if not image or image.get("codec_name") != "h264" or (image.get("width"), image.get("height")) != expected:
+              raise SystemExit(f"Vídeo deve ser H.264 {expected[0]}x{expected[1]}")
+          if not audio or audio.get("codec_name") != "aac" or duration <= 0:
+              raise SystemExit("Áudio AAC ou duração inválida")
+          srt = video.with_suffix(".srt")
+          if not srt.is_file() or srt.stat().st_size < 20 or not meta.get("captions_synced"):
+              raise SystemExit("Legenda sincronizada ausente")
+          for field in ("trend_report", "cookcut_shot_plan"):
+              path = video.parent / str(meta.get(field, ""))
+              if not meta.get(field) or not path.is_file():
+                  raise SystemExit(f"Evidência ausente: {field}")
+          credits = meta.get("video_credits") or []
+          if len(credits) < 2 or any(not x.get("license") or not x.get("url") for x in credits):
+              raise SystemExit("É necessário comprovar licença e origem de ao menos dois clipes")
+          import re
+          qa = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(video),
+                               "-vf", "blackdetect=d=0.5:pix_th=0.08", "-af", "volumedetect", "-f", "null", "-"],
+                              capture_output=True, text=True, check=True).stderr
+          black = sum(float(x) for x in re.findall(r"black_duration:([0-9.]+)", qa)) / duration
+          mean = re.search(r"mean_volume:\s*(-?[0-9.]+) dB", qa)
+          if black > 0.25:
+              raise SystemExit(f"Tela preta/vazia em {black:.0%} do vídeo")
+          if not mean or float(mean.group(1)) < -45:
+              raise SystemExit("Narração ausente ou inaudível")
+          print(f"MEDIA_QUALITY_OK: tela_preta={black:.0%} volume_medio={mean.group(1)}dB")
+          print(f"VIDEO_VALIDATED: {video} | {expected[0]}x{expected[1]} H.264/AAC | {duration:.1f}s | legendas e licenças OK")
+          PY
+      - name: Arquivar vídeo e ledger no repositório privado
+        env:
+          VIDEO_DATE: "2026-12-17"
+          VIDEO_SLOT: "20"
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_FACEBOOK_ONLY: ${{ inputs.facebook_only }}
+          INPUT_INSTAGRAM_ONLY: ${{ inputs.instagram_only }}
+        run: |
+          args=(--directory video-automation/output/cloud)
+          if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
+          if [[ "$VIDEO_SLOT" =~ ^([1-9]|1[0-9]|20)$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && ( "$INPUT_DRY_RUN" == "true" || "$INPUT_FACEBOOK_ONLY" == "true" || "$INPUT_INSTAGRAM_ONLY" == "true" ) ]]; then args+=(--dry-run); fi
+          python video-automation/cloud/archive_github_release.py "${args[@]}"
+      - name: Validar ou publicar no YouTube
+        env:
+          VIDEO_DATE: "2026-12-17"
+          VIDEO_SLOT: "20"
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_PUBLISH_PUBLIC: "true"
+          YOUTUBE_PUBLIC_PUBLISH_APPROVED: "true"
+        run: |
+          args=(--directory video-automation/output/cloud)
+          if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
+          if [[ "$VIDEO_SLOT" =~ ^([1-9]|1[0-9]|20)$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$INPUT_DRY_RUN" == "true" ]]; then
+            args+=(--dry-run)
+          elif [[ "$GITHUB_EVENT_NAME" == "schedule" || "$INPUT_PUBLISH_PUBLIC" == "true" ]]; then
+            args+=(--publish-public)
+          fi
+          python video-automation/cloud/publish_youtube_private.py "${args[@]}"
+      - name: Publicar na Página do Facebook (depois do YouTube)
+        env:
+          VIDEO_DATE: "2026-12-17"
+          VIDEO_SLOT: "20"
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_PUBLISH_PUBLIC: "true"
+          INPUT_FACEBOOK_ONLY: ${{ inputs.facebook_only }}
+        run: |
+          args=(--directory video-automation/output/cloud)
+          if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
+          if [[ "$VIDEO_SLOT" =~ ^([1-9]|1[0-9]|20)$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ "$INPUT_FACEBOOK_ONLY" == "true" && "$INPUT_DRY_RUN" != "true" ]]; then
+              args+=(--test)
+            elif [[ "$INPUT_DRY_RUN" == "true" || "$INPUT_PUBLISH_PUBLIC" != "true" ]]; then
+              args+=(--dry-run)
+            fi
+          fi
+          python video-automation/cloud/publish_facebook.py "${args[@]}"
+      - name: Publicar no Instagram @ebook.vivaleve (por último)
+        env:
+          VIDEO_DATE: "2026-12-17"
+          VIDEO_SLOT: "20"
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_PUBLISH_PUBLIC: "true"
+          INPUT_INSTAGRAM_ONLY: ${{ inputs.instagram_only }}
+          INPUT_INSTAGRAM_STORY_ONLY: ${{ inputs.instagram_story_only }}
+        run: |
+          args=(--directory video-automation/output/cloud)
+          if [ -n "$VIDEO_DATE" ]; then args+=(--date "$VIDEO_DATE"); fi
+          if [[ "$VIDEO_SLOT" =~ ^([1-9]|1[0-9]|20)$ ]]; then args+=(--slot "$VIDEO_SLOT"); fi
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ "$INPUT_INSTAGRAM_STORY_ONLY" == "true" ]]; then args+=(--story-only); fi
+            if [[ "$INPUT_INSTAGRAM_ONLY" == "true" && "$INPUT_DRY_RUN" != "true" ]]; then
+              args+=(--test)
+            elif [[ "$INPUT_DRY_RUN" == "true" || "$INPUT_PUBLISH_PUBLIC" != "true" ]]; then
+              args+=(--dry-run)
+            fi
+          fi
+          python video-automation/cloud/publish_instagram.py "${args[@]}"
