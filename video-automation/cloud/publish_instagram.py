@@ -237,7 +237,7 @@ def story_marker_name(metadata: dict, test: bool = False) -> str:
         "instagram-uploaded-", "instagram-story-uploaded-", 1)
 
 
-def _create_and_publish(meta, fmt, images, reel, caption, page_id, token, ig, staged) -> str:
+def _prepare_container(meta, fmt, images, reel, caption, page_id, token, ig, staged) -> str:
     if fmt == "reels":
         trial = bool(meta.get("instagram_trial"))
         try:
@@ -266,8 +266,43 @@ def _create_and_publish(meta, fmt, images, reel, caption, page_id, token, ig, st
         else:
             container = image_container(ig, token, urls[0], alt_text(meta, 0), caption=caption)
     wait_container(container, token)
-    return graph("POST", f"{ig}/media_publish", token,
-                 data={"access_token": token, "creation_id": container})["id"]
+    return container
+
+
+def _reservation(marker, meta):
+    group = "story" if "story-" in marker else "extra" if "extra-" in marker else "feed"
+    mode = "test-" if "-test-" in marker else ""
+    return f"ig-attempt-{mode}{group}-{meta['date']}-{int(meta['slot']):02d}.json"
+
+
+def _send_once(state, marker, meta, ig, token, container, caption=None):
+    """Reserva persistente antes do único POST. Resposta incerta permite apenas leitura."""
+    session, release, existing = state
+    key = _reservation(marker, meta)
+    if key in existing:
+        raise RuntimeError("Envio já reservado. Conferir o Instagram antes de qualquer reenvio.")
+    payload = {"date": meta["date"], "slot": meta["slot"], "recipe_id": meta["recipe_id"],
+               "container": container, "github_run": os.getenv("GITHUB_RUN_ID", "")}
+    record(session, release, key, payload)
+    existing.add(key)
+    try:
+        return graph("POST", f"{ig}/media_publish", token,
+                     data={"access_token": token, "creation_id": container})["id"]
+    except Exception as exc:
+        print(f"::warning::Instagram retornou {type(exc).__name__}. Reenvio bloqueado.")
+        if caption:
+            for delay in (12, 35):
+                time.sleep(delay)
+                try:
+                    rows = graph("GET", f"{ig}/media?fields=id,caption,timestamp&limit=25", token)["data"]
+                    for row in rows:
+                        stamp = datetime.fromisoformat(row["timestamp"]).astimezone(ZoneInfo("America/Sao_Paulo"))
+                        if str(stamp.date()) == str(meta["date"]) and row.get("caption", "").strip() == caption.strip():
+                            print("INSTAGRAM_RECONCILED: publicação confirmada no perfil")
+                            return row["id"]
+                except Exception:
+                    continue
+        raise RuntimeError("Instagram sem confirmação. Reserva mantida para impedir duplicação.") from exc
 
 
 
@@ -287,14 +322,15 @@ def publish_post(meta, fmt, images, reel, caption, page_id, token, ig, state, te
     session, release, existing = state
     caption = caption_experiment(caption, meta["date"], meta["slot"])
     marker = marker or instagram_marker_name(meta, test=test)
-    if marker in existing:
+    if marker in existing or _reservation(marker, meta) in existing:
         print(f"INSTAGRAM_SKIP_DUPLICATE: {marker}")
         return
     quota = publishing_quota(ig, token)
     if quota and quota[0] >= quota[1]:
         raise RuntimeError(f"limite diário do Instagram atingido ({quota[0]}/{quota[1]}); tenta no próximo horário")
-    media_id = with_rate_limit_retry(
-        lambda: _create_and_publish(meta, fmt, images, reel, caption, page_id, token, ig, staged), "INSTAGRAM")
+    container = with_rate_limit_retry(
+        lambda: _prepare_container(meta, fmt, images, reel, caption, page_id, token, ig, staged), "INSTAGRAM_PREPARE")
+    media_id = _send_once(state, marker, meta, ig, token, container, caption)
     link = f"https://www.instagram.com/{HANDLE.lstrip('@')}/"
     try:
         link = graph("GET", f"{media_id}?fields=permalink", token).get("permalink") or link
@@ -326,12 +362,12 @@ def story_media(folder: Path, meta: dict) -> tuple[str, Path] | None:
 def publish_story(meta, media, page_id, token, ig, state, test, staged) -> None:
     session, release, existing = state
     marker = story_marker_name(meta, test=test)
-    if marker in existing:
+    if marker in existing or _reservation(marker, meta) in existing:
         print(f"INSTAGRAM_STORY_SKIP_DUPLICATE: {marker}")
         return
     kind, path = media
 
-    def create_and_publish() -> str:
+    def prepare_story() -> str:
         if kind == "video":
             container = reels_container(ig, token, path, "", story=True)
         else:
@@ -340,10 +376,10 @@ def publish_story(meta, media, page_id, token, ig, state, test, staged) -> None:
             container = graph("POST", f"{ig}/media", token, data={
                 "access_token": token, "media_type": "STORIES", "image_url": url})["id"]
         wait_container(container, token)
-        return graph("POST", f"{ig}/media_publish", token,
-                     data={"access_token": token, "creation_id": container})["id"]
+        return container
 
-    media_id = with_rate_limit_retry(create_and_publish, "INSTAGRAM_STORY")
+    container = with_rate_limit_retry(prepare_story, "INSTAGRAM_STORY_PREPARE")
+    media_id = _send_once(state, marker, meta, ig, token, container)
     record(session, release, marker, {
         "date": meta["date"], "slot": int(meta["slot"]), "recipe_id": meta["recipe_id"],
         "instagram_id": ig, "media_id": media_id, "story": (meta.get("instagram_story") or {}).get("kind"),

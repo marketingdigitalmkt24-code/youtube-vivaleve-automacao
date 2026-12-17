@@ -133,7 +133,8 @@ def marker_name(day: str, index: int, recipe_id: str, test: bool = False) -> str
 
 def published_indexes(names, day: str) -> set[int]:
     pattern = re.compile(rf"^{re.escape(MARKER_PREFIX)}{re.escape(day)}-x(\d+)-")
-    return {int(m.group(1)) for m in (pattern.match(n) for n in names) if m}
+    reserved = re.compile(rf"^ig-attempt-extra-{re.escape(day)}-(\d+)\.json$")
+    return {int(m.group(1)) for n in names if (m := pattern.match(n) or reserved.match(n))}
 
 
 def due_extra(plan: list[dict], now_minute: int, done: set[int], window: int = CATCH_UP_MINUTES) -> int:
@@ -367,7 +368,7 @@ def publish(meta: dict, fmt: str, media: dict, caption: str, test: bool) -> int:
         print("INSTAGRAM_EXTRA_SKIPPED: configure FACEBOOK_PAGE_ID e FACEBOOK_PAGE_TOKEN nos segredos do GitHub.")
         return 0
     session, repository, tag, names = ledger_state(meta["date"])
-    release = writable_release(session, repository, tag, meta["date"][:7], needed=1)
+    release = writable_release(session, repository, tag, meta["date"][:7], needed=2)
     marker = marker_name(meta["date"], int(meta["slot"]), meta["recipe_id"], test=test)
     staged = []
     try:
