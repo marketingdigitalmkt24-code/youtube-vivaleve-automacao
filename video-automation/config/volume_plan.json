@@ -16,16 +16,17 @@
     "2026-12-17": 8,
     "2026-12-18": 12,
     "2026-12-19": 15,
-    "2026-12-20": 6,
-    "2026-12-21": 10,
-    "2026-12-22": 12,
-    "2026-12-23": 8
+    "2026-12-20": 8,
+    "2026-12-21": 6,
+    "2026-12-22": 10,
+    "2026-12-23": 12,
+    "2026-12-24": 15
   },
   "performance": {
     "6": {
       "days": 10,
-      "mean_daily_views": 162.95,
-      "mean_views_per_video": 41.8,
+      "mean_daily_views": 154.5,
+      "mean_views_per_video": 39.83,
       "dates": [
         "2026-11-24",
         "2026-11-25",
@@ -40,17 +41,18 @@
       ]
     },
     "8": {
-      "days": 1,
-      "mean_daily_views": 5.71,
-      "mean_views_per_video": 0.71,
+      "days": 2,
+      "mean_daily_views": 55.09,
+      "mean_views_per_video": 6.16,
       "dates": [
-        "2026-12-01"
+        "2026-12-01",
+        "2026-12-14"
       ]
     },
     "10": {
       "days": 6,
-      "mean_daily_views": 95.31,
-      "mean_views_per_video": 9.53,
+      "mean_daily_views": 82.98,
+      "mean_views_per_video": 8.3,
       "dates": [
         "2026-12-07",
         "2026-12-08",
@@ -62,8 +64,8 @@
     },
     "15": {
       "days": 1,
-      "mean_daily_views": 412.2,
-      "mean_views_per_video": 27.48,
+      "mean_daily_views": 322.73,
+      "mean_views_per_video": 21.52,
       "dates": [
         "2026-12-13"
       ]
