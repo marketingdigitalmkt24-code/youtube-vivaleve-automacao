@@ -41,7 +41,7 @@ jobs:
               else:
                   account = read(os.environ["PAGE"],fields="instagram_business_account{id}")["instagram_business_account"]["id"]
           if not str(account).isdigit(): raise SystemExit("Conta indisponível")
-          rows = read(str(account)+"/media",fields="id,media_type,timestamp,caption",limit=100)["data"]
+          rows = read(str(account)+"/media",fields="id,media_type,timestamp,caption,permalink,media_url,thumbnail_url",limit=100)["data"]
           seen, counts, matches, titles = set(), collections.Counter(), collections.Counter(), collections.Counter()
           for row in sorted(rows,key=lambda x:x["timestamp"]):
               day = datetime.datetime.fromisoformat(row["timestamp"]).astimezone(zone).date()
@@ -49,6 +49,16 @@ jobs:
               seen.add(row["id"])
               raw = re.sub(r"(?<!\S)#\w+", "", row.get("caption") or "").strip().casefold()
               norm = " ".join(raw.split())
+              import hashlib
+              src=row.get("thumbnail_url") or row.get("media_url","")
+              digest="?"
+              if src and urllib.parse.urlsplit(src).hostname.endswith((".cdninstagram.com",".fbcdn.net")):
+                  try:
+                      with urllib.request.urlopen(src,timeout=8) as reply:
+                          digest=hashlib.sha256(reply.read(6000000)).hexdigest()[:16]
+                  except Exception: pass
+              if raw:
+                  print("POST", datetime.datetime.fromisoformat(row["timestamp"]).astimezone(zone).strftime("%d/%m %H:%M"), row["media_type"],digest,hashlib.sha256(norm.encode()).hexdigest()[:10],row.get("permalink"),raw.splitlines()[0][:72])
               if day==today:
                   counts[row["media_type"]]+=1
                   if norm:
