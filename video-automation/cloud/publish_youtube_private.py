@@ -124,7 +124,7 @@ def build_short_description(metadata: dict, main_video_id: str = "", research: d
     modifier = recipe_modifier(metadata, research)
     parts = [
         f"📘 Conheça o e-book VivaLeve com a receita completa de {name} 👉 {PUBLIC_SITE_URL}",
-        f"Como fazer {lower}: veja a prévia desta receita {modifier}.",
+        f"Como fazer {lower}: veja a prévia desta receita {modifier} e confira os ingredientes em destaque.",
         recipe_question(name),
         "",
         *selling_points(metadata),
@@ -415,7 +415,7 @@ def build_description(metadata: dict, research: dict | None = None) -> str:
     modifier = recipe_modifier(metadata, research)
     parts = [
         f"📘 Receita completa de {name} no e-book VivaLeve 👉 {link}",
-        f"Como fazer {lower}: veja a prévia desta receita {modifier}.",
+        f"Como fazer {lower}: veja a prévia desta receita {modifier} e confira os ingredientes em destaque.",
         recipe_question(name),
         "",
         *selling_points(metadata),

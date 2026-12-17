@@ -136,6 +136,7 @@ def page(title: str, description: str, body: str, canonical: str, jsonld: list[d
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="google-site-verification" content="{GOOGLE_SITE_VERIFICATION}">
 <title>{e(title)}</title><meta name="description" content="{e(description)}">
+<meta name="robots" content="max-image-preview:large,max-video-preview:-1,max-snippet:-1">
 <link rel="canonical" href="{e(canonical)}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(description)}">
 <meta property="og:type" content="website"><meta property="og:url" content="{e(canonical)}">{og_image}
@@ -172,7 +173,7 @@ def recipe_page(recipe: dict, video: dict | None, related: list[dict], base: str
         ld["image"] = [thumb]
         ld["video"] = {"@type": "VideoObject", "name": video["title"], "description": description,
                        "thumbnailUrl": [thumb], "uploadDate": video["published"],
-                       "contentUrl": f"https://www.youtube.com/watch?v={video['id']}",
+                       "url": url,
                        "embedUrl": f"https://www.youtube.com/embed/{video['id']}"}
     breadcrumb = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Receitas", "item": base},
@@ -235,17 +236,30 @@ Todo dia tem receita nova em vídeo.</p>
                 "Novas receitas todo dia no canal VivaLeve.", body, base, [ld])
 
 
+def video_xml(vid, title, description):
+    from html import escape
+    return ("<video:video><video:thumbnail_loc>https://i.ytimg.com/vi/" + escape(vid) +
+            "/hqdefault.jpg</video:thumbnail_loc><video:title>" + escape(title[:100]) +
+            "</video:title><video:description>" + escape(description[:2048]) +
+            "</video:description><video:player_loc>https://www.youtube.com/embed/" +
+            escape(vid) + "</video:player_loc></video:video>")
+
+
 def build(out: Path, base: str, videos: list[dict] | None = None) -> list[str]:
     data = json.loads((ROOT / "config" / "open_recipes.json").read_text(encoding="utf-8"))
     recipes = [r for r in data["recipes"] if str(r.get("id", "")).startswith("open-")]
     videos = videos or []
     (out / "receitas").mkdir(parents=True, exist_ok=True)
     urls = [base]
+    media = {}
     for i, recipe in enumerate(recipes):
         same = [r for r in recipes if r is not recipe and category(r) == category(recipe)]
         others = [recipes[(i + k) % len(recipes)] for k in range(1, 7)]
         related = (same + [r for r in others if r not in same])[:6]
-        path, content = recipe_page(recipe, match_video(recipe, videos), related, base)
+        video = match_video(recipe, videos)
+        path, content = recipe_page(recipe, video, related, base)
+        if video:
+            media[base + path] = video_xml(video["id"], video["title"], "Como fazer " + recipe["title"].lower() + " com ingredientes e modo de preparo passo a passo.")
         (out / path).write_text(content, encoding="utf-8")
         urls.append(base + path)
     latest = sorted(videos, key=lambda v: v["published"], reverse=True)[:12]
@@ -255,8 +269,8 @@ def build(out: Path, base: str, videos: list[dict] | None = None) -> list[str]:
                                        f'{base}">Ver todas as receitas</a></p>', base), encoding="utf-8")
     today = datetime.now(timezone.utc).date().isoformat()
     (out / "sitemap.xml").write_text(
-        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + "".join(f"  <url><loc>{html.escape(u)}</loc><lastmod>{today}</lastmod></url>\n" for u in urls)
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n'
+        + "".join(f"  <url><loc>{html.escape(u)}</loc>{media.get(u, '')}</url>\n" for u in urls)
         + "</urlset>\n", encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}sitemap.xml\n", encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")

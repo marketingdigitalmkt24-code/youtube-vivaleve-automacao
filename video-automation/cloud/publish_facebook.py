@@ -53,7 +53,7 @@ def build_facebook_description(metadata: dict) -> str:
         "",
         *selling_points(metadata),
         "",
-        "Este vídeo é uma prévia. As quantidades certinhas e o passo a passo completo estão no e-book. "
+        f"Como fazer {name.lower()}? Veja a prévia em vídeo. O e-book traz as quantidades e o modo de preparo. "
         "Clique no link e conheça o e-book VivaLeve agora mesmo. 👇",
         FACEBOOK_SITE_URL,
         "",

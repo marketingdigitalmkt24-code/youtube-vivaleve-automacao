@@ -84,7 +84,7 @@ def build_instagram_caption(metadata: dict) -> str:
     else:
         when = f" em cerca de {minutes} minutos" if minutes else ""
         points = selling_points(metadata)
-        parts += [points[0], f"Como fazer {name.lower()}{when}? Veja a prévia.{swipe}", "",
+        parts += [f"Como fazer {name.lower()}{when}? Veja a prévia.{swipe}", points[0], "",
                   *points[1:], "",
                   f"🔗 Receita completa de {name.lower()}, com quantidades e passo a passo, no e-book VivaLeve:"
                   f" link na bio {HANDLE}"]
