@@ -80,6 +80,7 @@ def _relevance(text, ingredient_tokens, required_anchor=None):
       "prepare","preparing","prepared","roast","roasted","roasting","grill","grilled",
       "grilling","slice","sliced","slicing","peel","peeled","peeling","dice","diced",
       "steamed","steam","simmer","simmering","simmered"}
+    actions.update({"juicing","squeezing","blending","washing","chopping","pouring","squeezed"})
     action_matches=tokens & actions
     forbidden={"animating","animation","animated","laptop","computer","cartoon","illustration"}
     if tokens & forbidden:
@@ -183,6 +184,17 @@ def _has_baked_in_text(path):
         return bool(detected)
 
 
+def commons_cooking_title(title,ingredients,dish_kind):
+    # A snippet alone can describe a lab experiment with a food ingredient.
+    if not _recipe_footage_compatible(title,dish_kind,ingredients):
+        return False
+    _,matched,actions=_relevance(title,ingredients)
+    if not matched or not actions:
+        return False
+    return bool(set(actions)-{"mix","mixed","mixing"}) or bool(
+        re.search(r"\b(?:recipe|kitchen|salad|juice|smoothie|dough|batter|soup)\b",str(title).lower()))
+
+
 def _recipe_footage_compatible(source_text, dish_kind, ingredient_tokens, ingredients=None):
     """Reject footage clearly depicting another dish or an unlisted animal protein.
 
@@ -193,6 +205,12 @@ def _recipe_footage_compatible(source_text, dish_kind, ingredient_tokens, ingred
         source_text = str(source_text) + " " + str(dish_kind)
         dish_kind, ingredient_tokens = ingredient_tokens, ingredients
     tokens=set(re.findall(r"[a-z]+",unquote(html.unescape(str(source_text))).lower()))
+    if tokens & {"chromatography","photosynthetic","pigments","laboratory","experiment","microscope",
+                 "science","chemistry","chromatogram","extraction","botany","photosynthesis","biology",
+                 "cartoon","timelapse","animation","gameplay","parody","trailer","documentary"}:
+        return False
+    if dish_kind in {"juice","smoothie"} and tokens & {"frying","saute","roasting","baked","grilling","simmer","fry","fried","stew","sauteed"}:
+        return False
     incompatible_dishes={
       "soup":{"salad","fries","burger","pizza","sandwich","picadillo","giniling","casserole"},
       "stew":{"salad","fries","burger","pizza","sandwich","smoothie","juice"},
@@ -495,6 +513,9 @@ def find_food_videos(recipe, directory, limit=5, exclude=None):
             code=_license_code(license_name)
             if not mime.startswith("video/") or not is_youtube_compatible_license(code): continue
             if int(info.get("size",0))>80_000_000 or min(int(info.get("width",0)),int(info.get("height",0)))<240: continue
+            if not commons_cooking_title(title,ingredient_tokens,dish_kind):
+                print(f"COMMONS_REJECT_NON_COOKING title={title!r}")
+                continue
             source_text=title+" "+candidates.get(title,"")
             # Score each source against every real recipe ingredient. The first
             # selected clip must establish the defining ingredient; subsequent
