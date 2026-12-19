@@ -12,6 +12,7 @@ ingrediente, contexto de comida e nenhum ingrediente ou prato que a receita não
 """
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 
@@ -136,7 +137,8 @@ def openverse_tags(item: dict) -> set[str]:
 
 def _openverse_dish(session, query, anchor, dish, tokens, allowed, used, directory, index):
     resp = session.get(OPENVERSE_API, params={"q": query, "license": OPENVERSE_LICENSES, "page_size": 20,
-                                              "mature": "false"}, timeout=30)
+                                              "mature": "false", "category": "photograph",
+                                              "excluded_source": "rawpixel"}, timeout=30)
     resp.raise_for_status()
     for item in resp.json().get("results") or []:
         tags = openverse_tags(item)
@@ -204,7 +206,9 @@ def recipe_story_extras(recipe, directory, tokens, anchor, dish_kind, existing_c
                 if image_key:
                     found = _pixabay_photo(session, image_key, query, anchor, tokens, allowed, used, directory, 2,
                                            "finished_dish", has_dish)
-                if not found:
+                # Openverse desligado por padrão (19/12/2026): o domínio público trazia gravuras e fotos
+                # antigas (rawpixel) com cara de oficina/serralheria no fim do Reels.
+                if not found and os.getenv("VIVALEVE_OPENVERSE_DISH", "").lower() == "true":
                     found = _openverse_dish(session, query, anchor, dish_kind, tokens, allowed, used, directory, 2)
             except Exception as exc:  # noqa: BLE001
                 print(f"RECIPE_STORY_DISH_SKIPPED {query!r}: {type(exc).__name__}: {exc}", flush=True)

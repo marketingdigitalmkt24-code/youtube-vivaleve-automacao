@@ -100,3 +100,26 @@ class BowlAnchorTests(unittest.TestCase):
         import pixabay_clips
         for tags in ("key, brass, bowl, vessel, semolina", "fitness, dumbbell, vegetables"):
             self.assertFalse(pixabay_clips.matches_recipe({"tags": tags}, "carrot", {"carrot", "broccoli", "rice"}))
+
+
+class WorkshopImageTests(unittest.TestCase):
+    """19/12/2026: Reels de suco de beterraba terminou numa foto com cara de serralheria."""
+
+    def test_workshop_and_vintage_photos_are_rejected(self):
+        for tags in ("beet, metal, workshop", "beetroot, vintage, illustration", "rice, harvesting, crops",
+                     "juice, tools, steel"):
+            self.assertFalse(matches_recipe({"tags": tags}, "beet", {"beet", "juice"}), tags)
+        self.assertTrue(matches_recipe({"tags": "beetroot, beet, juice, glass"}, "beet", {"beet", "juice"}))
+
+    def test_openverse_is_off_by_default(self):
+        import os
+        from unittest import mock
+        import recipe_story
+        with mock.patch.dict(os.environ, {"VIVALEVE_OPENVERSE_DISH": ""}), \
+                mock.patch.object(recipe_story, "_openverse_dish") as openverse, \
+                mock.patch.object(recipe_story, "_key", return_value=""):
+            import tempfile
+            with tempfile.TemporaryDirectory() as tmp:
+                recipe_story.recipe_story_extras({"title": "Suco de beterraba", "ingredients": ["beterraba"]},
+                                                 tmp, ["beet"], "beet", "juice", [])
+        openverse.assert_not_called()
