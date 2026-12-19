@@ -1,31 +1,31 @@
 # Relatório de SEO — vivaleve
 
-Gerado em 2026-12-18T11:26:29+00:00 · 160 vídeos públicos analisados
+Gerado em 2026-12-19T10:51:00+00:00 · 168 vídeos públicos analisados
 
-- Média: 17.298 visualizações/dia por vídeo (mediana 3.952)
+- Média: 15.454 visualizações/dia por vídeo (mediana 3.556)
 
 ## Recomendações aplicadas automaticamente
 
 - Títulos curtos (≤70) estão trazendo mais visualizações por dia.
-- Termos que puxam audiência (priorizados nas tags e na escolha de buscas): saudavel, macarrao, manha, cafe, leves, chia, frito, empanado, feijao, preto.
-- Termos abaixo da média (perdem prioridade): xicara, espinafre, limao, pollo, cebola, pimentao, natural, morango.
+- Termos que puxam audiência (priorizados nas tags e na escolha de buscas): saudavel, manha, cafe, leves, macarrao, chia, frito, empanado, preto, feijao.
+- Termos abaixo da média (perdem prioridade): pimentao, completa, moida, recheada, carne, lentilha, xicara, espinafre.
 - Gancho de título com melhor resultado: “fácil”.
-- Termos em alta nos Shorts virais (priorizam a escolha de receitas): lanche, batata, camilabeatriz, receitasdeminuto, leite, doces, receitasfaceis, recipe, saude, video.
+- Termos em alta nos Shorts virais (priorizam a escolha de receitas): receitasdeminuto, camilabeatriz, lanche, brigadeiro, food, batata, anos, jovem, manual, basico.
 
 ## Melhores vídeos
 
 | Vídeo | Views | Views/dia |
 |---|---|---|
-| [Smoothie Bowl de Açaí 🍓 Com Frutas, Chia e Granola | VivaLeve](https://youtu.be/6St5-UPN6C4) | 4321 | 215.853 |
-| [Caldo de Feijão Leve com Cenoura e Mandioquinha 🍲 Desse Jeito | VivaLeve](https://youtu.be/r6DVmL8voas) | 461 | 177.552 |
-| [Frango em Tiras Acebolado com Brócolis e Quiabo 🍗 Com Quiabos | VivaLeve](https://youtu.be/DjqhwXrXBIE) | 534 | 114.132 |
-| [Salada de Atum com Milho e Beterraba 🥗 Desse Jeito | VivaLeve](https://youtu.be/iZozc3N31SM) | 1084 | 93.314 |
-| [Salada de Frango com Pepino e Manga 🥗 Desse Jeito | VivaLeve](https://youtu.be/nVXCWiorDQM) | 1052 | 90.07 |
-| [Salada de Quinoa com Cenoura Ralada e Beterraba 🥗 Todo Mundo Ama | VivaLeve](https://youtu.be/8U22dFowbGA) | 1018 | 88.578 |
-| [Tapioca Proteica com Ovos e Cottage 🥚 Fácil e Rápida | VivaLeve](https://youtu.be/ADyt_s-tVzg) | 1744 | 87.761 |
-| [Caldo de Feijão Leve com Couve e Vagem 🍲 Com Alho e Cm de | VivaLeve](https://youtu.be/THPqTryo7Lk) | 165 | 85.563 |
-| [Sorvete de Fruta Congelada com Abacaxi e Frutas Vermelhas 🍨 Com Chia | VivaLeve](https://youtu.be/_Y_YLjqPSk0) | 471 | 82.339 |
-| [Overnight Oats com Maçã e Chia 🍎 Café da Manhã | VivaLeve](https://youtu.be/yoWbuv3XKbI) | 1694 | 81.731 |
+| [Smoothie Bowl de Açaí 🍓 Com Frutas, Chia e Granola | VivaLeve](https://youtu.be/6St5-UPN6C4) | 4321 | 205.824 |
+| [Caldo de Feijão Leve com Cenoura e Mandioquinha 🍲 Desse Jeito | VivaLeve](https://youtu.be/r6DVmL8voas) | 458 | 128.228 |
+| [Frango em Tiras Acebolado com Brócolis e Quiabo 🍗 Com Quiabos | VivaLeve](https://youtu.be/DjqhwXrXBIE) | 534 | 94.444 |
+| [Salada de Atum com Milho e Beterraba 🥗 Desse Jeito | VivaLeve](https://youtu.be/iZozc3N31SM) | 1084 | 86.086 |
+| [Tapioca Proteica com Ovos e Cottage 🥚 Fácil e Rápida | VivaLeve](https://youtu.be/ADyt_s-tVzg) | 1746 | 83.751 |
+| [Salada de Frango com Pepino e Manga 🥗 Desse Jeito | VivaLeve](https://youtu.be/nVXCWiorDQM) | 1052 | 83.128 |
+| [Salada de Quinoa com Cenoura Ralada e Beterraba 🥗 Todo Mundo Ama | VivaLeve](https://youtu.be/8U22dFowbGA) | 1018 | 81.649 |
+| [Salada de Frango com Pepino e Palmito 🥗 Com Alface e Suco de ½ Limão | VivaLeve](https://youtu.be/kgQcppUxTw0) | 120 | 78.546 |
+| [Overnight Oats com Maçã e Chia 🍎 Café da Manhã | VivaLeve](https://youtu.be/yoWbuv3XKbI) | 1697 | 78.196 |
+| [Panqueca de Banana Fit | VivaLeve](https://youtu.be/86VwVY_7zQs) | 1643 | 76.591 |
 
 ## Vídeos com menor alcance
 
@@ -46,11 +46,11 @@ Gerado em 2026-12-18T11:26:29+00:00 · 160 vídeos públicos analisados
 
 | Vídeos/dia | Dias medidos | Visualizações/dia do lote | Por vídeo |
 |---|---|---|---|
-| 6 | 11 | 153.31 | 37.78 |
-| 8 | 2 | 41.18 | 4.61 |
-| 10 | 6 | 71.97 | 7.2 |
+| 6 | 11 | 140.34 | 35.1 |
+| 8 | 2 | 33.12 | 3.71 |
+| 10 | 7 | 82.47 | 7.99 |
 | 12 | 0 | — | — |
-| 15 | 1 | 256.77 | 17.12 |
+| 15 | 1 | 213.72 | 14.25 |
 
-- Melhor até agora: **6 vídeos/dia** (153.31 visualizações/dia por lote).
-- Próximos dias: 19/12 = 15, 20/12 = 12, 21/12 = 8, 22/12 = 6, 23/12 = 10, 24/12 = 12, 25/12 = 15
+- Melhor até agora: **6 vídeos/dia** (140.34 visualizações/dia por lote).
+- Próximos dias: 20/12 = 12, 21/12 = 15, 22/12 = 8, 23/12 = 6, 24/12 = 10, 25/12 = 12, 26/12 = 15
