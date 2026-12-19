@@ -90,6 +90,8 @@ FOOD_CONTEXT = {
     "delicious", "tasty", "dining", "table", "cutting board", "homemade", "vegetarian", "vegan", "pan", "pot",
     "tea", "coffee", "beverage", "ingredient", "ingredients", "spice", "spices", "porridge", "oatmeal",
 }
+MIN_PHOTO_LIKES = 15
+
 REJECT_CONTEXT = {
     "bird", "birds", "animal", "animals", "wildlife", "parrot", "toucan", "monkey", "squirrel", "insect",
     "insects", "bee", "butterfly", "ant", "fly", "dog", "cat", "horse", "cow", "goat", "pig", "rooster", "hen",
@@ -103,6 +105,11 @@ REJECT_CONTEXT = {
     "alcohol", "alcoholic", "champagne", "cheers", "celebration", "celebrate", "party", "bar", "pub", "wedding",
     "bubbles", "cocktail", "liquor", "whiskey", "whisky", "vodka", "gin", "prosecco", "wine", "beer", "toasting",
     "anniversary", "nightlife",
+    # oficina/serralheria/gravura antiga (19/12/2026: foto com cara de serralheria no fim de um Reels)
+    "tool", "tools", "metal", "steel", "welding", "welder", "workshop", "hardware", "industrial", "industry",
+    "machine", "machinery", "construction", "rust", "rusty", "screw", "screws", "nail", "nails", "wire",
+    "factory", "engraving", "illustration", "drawing", "sketch", "painting", "vintage", "retro", "clipart",
+    "harvesting", "crops", "crop", "warehouse", "sack", "sacks",
 }
 # Palavras com dois sentidos: a cena só vale com uma etiqueta do sentido culinário.
 AMBIGUOUS_ANCHORS = {
@@ -360,6 +367,10 @@ def find_pixabay_food_photos(recipe, directory, ingredient_tokens, primary_ancho
             break
         time.sleep(0.2)
     hits.sort(key=lambda item: int(item[1].get("likes") or 0), reverse=True)
+    # Qualidade: fotos pouco curtidas no Pixabay costumam ser amadoras/genéricas; só entram se faltar opção.
+    liked = [h for h in hits if int(h[1].get("likes") or 0) >= MIN_PHOTO_LIKES]
+    if len(liked) >= limit:
+        hits = liked
 
     clips, credits = [], []
     for query, hit in hits:

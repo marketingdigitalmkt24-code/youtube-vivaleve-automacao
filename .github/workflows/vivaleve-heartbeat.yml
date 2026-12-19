@@ -61,8 +61,29 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
+      - name: Dependências do agendador dos posts extras do Instagram
+        run: python -m pip install --quiet requests pillow
       - name: Verificar horários a cada ${{ inputs.interval_minutes || '5' }} min
         run: |
+          # Posts extras do Instagram (22/dia): o cron do workflow deles quase não dispara nesta
+          # conta, então o relógio dispara o extra devido (um por vez; o ledger impede duplicados).
+          extra_tick() {
+            [ "$TEST_MODE" = "true" ] && return 0
+            python video-automation/cloud/instagram_extra.py due > "$RUNNER_TEMP/extra.log" 2>&1 || { cat "$RUNNER_TEMP/extra.log"; return 0; }
+            cat "$RUNNER_TEMP/extra.log"
+            local day idx busy
+            day=$(sed -n 's/.*INSTAGRAM_EXTRA_DUE: data=\([0-9-]*\) extra=\([0-9]*\).*/\1/p' "$RUNNER_TEMP/extra.log")
+            idx=$(sed -n 's/.*INSTAGRAM_EXTRA_DUE: data=\([0-9-]*\) extra=\([0-9]*\).*/\2/p' "$RUNNER_TEMP/extra.log")
+            if [ -z "$idx" ] || [ "$idx" = "0" ]; then return 0; fi
+            busy=0
+            for st in queued in_progress; do
+              n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/vivaleve-instagram-extra.yml/runs?status=$st&per_page=1" -q .total_count 2>/dev/null || echo 1)
+              busy=$((busy + n))
+            done
+            if [ "$busy" -gt 0 ]; then echo "INSTAGRAM_EXTRA_BUSY: extra $idx espera a execução em andamento"; return 0; fi
+            gh workflow run vivaleve-instagram-extra.yml --ref main -f date="$day" -f index="$idx" -f dry_run=false -f publish=true \
+              && echo "INSTAGRAM_EXTRA_DISPATCHED: $day extra $idx" || echo "::warning::Falha ao disparar o extra $idx"
+          }
           oauth_failures=0
           for i in $(seq 1 "$CYCLES"); do
             echo "::group::Verificação $i/$CYCLES — $(TZ=America/Sao_Paulo date '+%d/%m %H:%M') Brasília"
@@ -74,6 +95,7 @@ jobs:
             python video-automation/monitor/publication_monitor.py "${args[@]}" > "$RUNNER_TEMP/check.log" 2>&1 \
               || echo "::warning::Verificação $i falhou; a próxima tentará novamente."
             cat "$RUNNER_TEMP/check.log"
+            extra_tick || true
             echo "::endgroup::"
             # Os segredos ficam fixos durante a execução: se a credencial do YouTube foi renovada,
             # só uma execução nova a enxerga. Após 3 falhas seguidas de OAuth, encerra e religa.
